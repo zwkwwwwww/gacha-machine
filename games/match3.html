@@ -318,6 +318,7 @@
   }
 
   // ---------- 核心：尝试交换 ----------
+  function swap(g,a,b){ const ar=Math.floor(a/N), ac=a%N, br=Math.floor(b/N), bc=b%N; const t=g[ar][ac]; g[ar][ac]=g[br][bc]; g[br][bc]=t; }
   function trySwap(a,b){
     if(busy || !running) return;
     // 是否相邻

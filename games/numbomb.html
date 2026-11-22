@@ -294,7 +294,7 @@
     if(input===''){ log('⚠️ 请先输入一个数字。','sys'); return; }
     const g=parseInt(input,10);
     if(isNaN(g)){ log('⚠️ 输入无效。','sys'); input=''; return; }
-    if(g<lo||g>hi){ log('⚠️ '+g+' 不在当前范围 '+lo'~'+hi+' 内。','sys'); input=''; return; }
+    if(g<lo||g>hi){ log('⚠️ '+g+' 不在当前范围 '+lo+'~'+hi+' 内。','sys'); input=''; return; }
     input='';
     if(myTurn){
       myGuesses++; myLeft--;

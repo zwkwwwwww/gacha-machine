@@ -226,7 +226,7 @@ modeBtn.onclick=function(){mode=(mode==='fill'?'mark':'fill');render();};
 hintBtn.onclick=doHint;
 document.getElementById('checkBtn').onclick=doCheck;
 document.getElementById('clearBtn').onclick=function(){if(!started||over)return;player=emptyPlayer(size);status.textContent='已清空，重新涂吧';render();};
-render();
+newGame();
 }
 </script>
 </body>

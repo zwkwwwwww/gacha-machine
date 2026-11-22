@@ -479,7 +479,8 @@
  hint.innerHTML = "🔀 位置已打乱，答案还在里面哦！";
   }
 
-  // 键盘：1-9 快速选中所在行前9格  document.addEventListener("keydown", function(e){
+  // 键盘：1-9 快速选中所在行前9格
+  document.addEventListener("keydown", function(e){
     if(e.code === "Space"){
       e.preventDefault();
       if(state==="idle" || state==="over" || ov.classList.contains("show")){

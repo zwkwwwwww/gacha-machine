@@ -185,7 +185,6 @@ function update(){
         const d=Math.hypot(p.x-flying.x,p.y-flying.y);
         if(d<=2*R-2){collided=true;break;}
       }
-      if(collided) break?0:0;
     }
     if(collided){
       placeBubble(flying);
@@ -243,6 +242,7 @@ function draw(){
   }
 }
 function loop(){update();draw();requestAnimationFrame(loop);}
+initGrid();
 loop();
 </script>
 </body>

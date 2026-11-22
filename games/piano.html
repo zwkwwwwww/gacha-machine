@@ -247,7 +247,7 @@ function playNote(midi, dur=0.9, when=0, vel=1){
 /* ---------------- 键盘构建 ---------------- */
 const piano = document.getElementById('piano');
 const keyMap = new Map();      // midi -> element
-const whiteMidis = [];         // 顺序的白键 midi
+let whiteMidis = [];         // 顺序的白键 midi
 const blackEls = [];
 
 function buildPiano(){

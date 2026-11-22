@@ -190,7 +190,7 @@ const GENS=[
   // 隔项：两两一组
   ()=>{const a=rnd(2,9),b=rnd(2,9),c=rnd(2,9);
     const seq=[a,b,a+c,b+c,a+2*c,b+2*c];
-    return{seq:seq.slice(0,5),ans:seq[5],rule:`这是<b>隔项递增</b>：奇数位 ${a}, ${a+c}, ${a+2c}…；偶数位 ${b}, ${b+c}, ${b+2c}…（每两项一组，组内分别加 ${c}）。`};},
+    return{seq:seq.slice(0,5),ans:seq[5],rule:`这是<b>隔项递增</b>：奇数位 ${a}, ${a+c}, ${a+2*c}…；偶数位 ${b}, ${b+c}, ${b+2*c}…（每两项一组，组内分别加 ${c}）。`};},
   // 递推：a(n+1)=a(n)+n
   ()=>{let s=rnd(3,15);const seq=[s];for(let i=1;i<6;i++){s+=i;seq.push(s);}
     return{seq:seq.slice(0,5),ans:seq[5],rule:`这是<b>递推数列</b>：后一项 = 前一项 + 递增的数（依次 +1, +2, +3 …）。`};},
