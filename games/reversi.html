@@ -108,7 +108,7 @@ function aiMove(board){
  }
  return best;}
 
-var board=createBoard(), over=false, history=[], busy=false;
+var board=createBoard(), over=false, moveHistory=[], busy=false;
 var wins=0, losses=0, draws=0;
 try{var saved=JSON.parse(localStorage.getItem('reversi_score')||'null');
  if(saved){wins=saved.w||0;losses=saved.l||0;draws=saved.d||0;}}catch(e){}
@@ -141,8 +141,8 @@ function draw(){
   else{g.addColorStop(0,'#fff');g.addColorStop(1,'#bbb');}
   ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,21,0,Math.PI*2);ctx.fill();
  }
- if(history.length){
-  var last=history[history.length-1];
+ if(moveHistory.length){
+  var last=moveHistory[moveHistory.length-1];
   ctx.strokeStyle='#ffeb3b';ctx.lineWidth=2;
   ctx.strokeRect(PAD+last.c*CELL+3,PAD+last.r*CELL+3,CELL-6,CELL-6);
  }
@@ -175,7 +175,7 @@ function computerTurn(){
  setTimeout(function(){
   if(over)return;
   var flips=applyMove(board,m.r,m.c,WHITE);
-  history.push({r:m.r,c:m.c,flips:flips,color:WHITE});
+  moveHistory.push({r:m.r,c:m.c,flips:flips,color:WHITE});
   busy=false;renderCounts();
   if(maybeEnd())return;
   var pm=validMoves(board,BLACK);
@@ -196,7 +196,7 @@ canvas.addEventListener('click',function(e){
  if(!inBoard(r,c))return;
  var f=applyMove(board,r,c,BLACK);
  if(f<0){status.textContent='这里不能落子，要夹住白棋才行';return;}
- history.push({r:r,c:c,flips:f,color:BLACK});
+ moveHistory.push({r:r,c:c,flips:f,color:BLACK});
  renderCounts();
  if(maybeEnd())return;
  status.textContent='翻了 '+f+' 颗';
@@ -205,14 +205,14 @@ canvas.addEventListener('click',function(e){
 document.getElementById('startBtn').addEventListener('click',function(){newGame();});
 document.getElementById('restartBtn').addEventListener('click',function(){newGame();});
 document.getElementById('undoBtn').addEventListener('click',function(){
- if(over||busy||history.length<2)return;
+ if(over||busy||moveHistory.length<2)return;
  var m;
- m=history.pop();undoMove(board,m);
- m=history.pop();undoMove(board,m);
+ m=moveHistory.pop();undoMove(board,m);
+ m=moveHistory.pop();undoMove(board,m);
  info.textContent='轮到你落子（黑棋）';status.textContent='已悔棋，轮到你';
  renderCounts();draw();});
 function newGame(){
- board=createBoard();history=[];over=false;busy=false;
+ board=createBoard();moveHistory=[];over=false;busy=false;
  info.textContent='轮到你落子（黑棋）';status.textContent='点亮点提示的空格落子';
  document.getElementById('undoBtn').disabled=false;
  renderCounts();renderScore();draw();}
