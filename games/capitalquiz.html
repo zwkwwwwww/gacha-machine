@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>首都问答</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{
+  font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",sans-serif;
+  background:linear-gradient(135deg,#1e3c72,#2a5298 50%,#7e8ba3);
+  color:#fff;min-height:100vh;display:flex;align-items:center;justify-content:center;
+  padding:16px;user-select:none;-webkit-tap-highlight-color:transparent;
+}
+.card{
+  background:rgba(255,255,255,0.12);backdrop-filter:blur(8px);
+  border:1px solid rgba(255,255,255,0.25);border-radius:20px;
+  width:100%;max-width:460px;padding:24px 20px;box-shadow:0 12px 40px rgba(0,0,0,.35);
+}
+h1{text-align:center;font-size:28px;margin-bottom:6px;letter-spacing:2px;}
+.subtitle{text-align:center;opacity:.85;font-size:14px;margin-bottom:18px;}
+.screen{display:none;}.screen.active{display:block;}
+.btn{
+  display:block;width:100%;padding:14px 12px;margin:8px 0;border:none;border-radius:12px;
+  background:#fff;color:#1e3c72;font-size:17px;font-weight:bold;cursor:pointer;
+  transition:transform .1s,background .2s;box-shadow:0 4px 10px rgba(0,0,0,.2);
+}
+.btn:active{transform:scale(.97);}
+.btn.opt{background:rgba(255,255,255,0.92);color:#1e3c72;text-align:left;padding-left:18px;}
+.btn.opt.correct{background:#2ecc71;color:#fff;}
+.btn.opt.wrong{background:#e74c3c;color:#fff;}
+.btn.opt.disabled{pointer-events:none;opacity:.7;}
+.startbtn{background:linear-gradient(135deg,#f39c12,#e67e22);color:#fff;font-size:20px;padding:16px;}
+.progress{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:14px;opacity:.9;}
+.bar{height:8px;background:rgba(255,255,255,.2);border-radius:4px;overflow:hidden;margin-bottom:14px;}
+.barfill{height:100%;background:linear-gradient(90deg,#f1c40f,#e67e22);width:0%;transition:width .3s;}
+.question{font-size:22px;text-align:center;margin:18px 0 8px;}
+.qhint{text-align:center;font-size:13px;opacity:.75;margin-bottom:14px;}
+.feedback{text-align:center;font-size:18px;font-weight:bold;min-height:28px;margin:8px 0;}
+.result-score{text-align:center;font-size:46px;font-weight:bold;margin:10px 0;}
+.result-grade{text-align:center;font-size:22px;margin:6px 0 14px;}
+.result-detail{text-align:center;font-size:14px;opacity:.9;margin-bottom:16px;}
+.ops{font-size:12px;opacity:.75;line-height:1.6;margin-top:14px;text-align:center;}
+.kbd{display:inline-block;padding:1px 6px;border:1px solid rgba(255,255,255,.4);border-radius:4px;font-size:11px;margin:0 2px;}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>🌍 首都问答</h1>
+  <div class="subtitle">看国家，选首都，十题见真章</div>
+
+  <div id="screenStart" class="screen active">
+    <p style="text-align:center;margin:12px 0 18px;line-height:1.7;">
+      游戏共 10 题，每题给出一个国家名，<br>从四个选项中选出其首都。<br>答对计 1 分，答错 0 分，满分 10 分。
+    </p>
+    <button class="btn startbtn" id="btnStart">开始答题</button>
+    <div class="ops">
+      操作：点击/触屏选项；键盘 <span class="kbd">1</span><span class="kbd">2</span><span class="kbd">3</span><span class="kbd">4</span> 也可选择；<span class="kbd">Enter</span>/<span class="kbd">空格</span> 开始或重开。
+    </div>
+  </div>
+
+  <div id="screenQuiz" class="screen">
+    <div class="progress">
+      <span id="progressText">第 1 / 10 题</span>
+      <span id="scoreText">得分：0</span>
+    </div>
+    <div class="bar"><div class="barfill" id="barFill"></div></div>
+    <div class="question" id="question">—</div>
+    <div class="qhint">这个国家的首都是？</div>
+    <div id="options"></div>
+    <div class="feedback" id="feedback"></div>
+  </div>
+
+  <div id="screenResult" class="screen">
+    <div class="result-score" id="finalScore">0/10</div>
+    <div class="result-grade" id="finalGrade">—</div>
+    <div class="result-detail" id="finalDetail">—</div>
+    <button class="btn startbtn" id="btnRestart">再来一局</button>
+  </div>
+</div>
+
+<script>
+const QA = [
+  ["中国","北京"],["日本","东京"],["韩国","首尔"],["朝鲜","平壤"],
+  ["美国","华盛顿"],["加拿大","渥太华"],["墨西哥","墨西哥城"],["巴西","巴西利亚"],
+  ["阿根廷","布宜诺斯艾利斯"],["智利","圣地亚哥"],["秘鲁","利马"],["哥伦比亚","波哥大"],
+  ["英国","伦敦"],["法国","巴黎"],["德国","柏林"],["意大利","罗马"],
+  ["西班牙","马德里"],["葡萄牙","里斯本"],["荷兰","阿姆斯特丹"],["比利时","布鲁塞尔"],
+  ["瑞士","伯尔尼"],["奥地利","维也纳"],["希腊","雅典"],["土耳其","安卡拉"],
+  ["俄罗斯","莫斯科"],["乌克兰","基辅"],["波兰","华沙"],["捷克","布拉格"],
+  ["匈牙利","布达佩斯"],["罗马尼亚","布加勒斯特"],["保加利亚","索非亚"],["塞尔维亚","贝尔格莱德"],
+  ["埃及","开罗"],["南非","比勒陀利亚"],["尼日利亚","阿布贾"],["肯尼亚","内罗毕"],
+  ["摩洛哥","拉巴特"],["阿尔及利亚","阿尔及尔"],["埃塞俄比亚","亚的斯亚贝巴"],["坦桑尼亚","多多马"],
+  ["印度","新德里"],["巴基斯坦","伊斯兰堡"],["孟加拉国","达卡"],["斯里兰卡","斯里贾亚瓦德纳普拉科特"],
+  ["泰国","曼谷"],["越南","河内"],["印度尼西亚","雅加达"],["马来西亚","吉隆坡"],
+  ["菲律宾","马尼拉"],["新加坡","新加坡"],["澳大利亚","堪培拉"],["新西兰","惠灵顿"],
+  ["沙特阿拉伯","利雅得"],["伊朗","德黑兰"],["以色列","耶路撒冷"],["阿联酋","阿布扎比"],
+  ["卡塔尔","多哈"],["伊拉克","巴格达"],["叙利亚","大马士革"],["约旦","安曼"],
+  ["瑞典","斯德哥尔摩"],["挪威","奥斯陆"],["丹麦","哥本哈根"],["芬兰","赫尔辛基"],
+  ["冰岛","雷克雅未克"],["爱尔兰","都柏林"]
+];
+// 干扰项首都池
+const CAPS = [...new Set(QA.map(x=>x[1]))];
+
+const TOTAL = 10;
+let questions = [];
+let idx = 0;
+let score = 0;
+let locked = false;
+
+const $ = id => document.getElementById(id);
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function buildQuestions(){
+  const pool = shuffle([...QA]).slice(0,TOTAL);
+  questions = pool.map(([country,cap])=>{
+    const opts = new Set([cap]);
+    while(opts.size<4){
+      const c = CAPS[Math.floor(Math.random()*CAPS.length)];
+      opts.add(c);
+    }
+    return {country,cap,options:shuffle([...opts])};
+  });
+}
+
+function showScreen(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen'+name).classList.add('active');
+}
+
+function startGame(){
+  buildQuestions();
+  idx=0;score=0;locked=false;
+  showScreen('Quiz');
+  renderQuestion();
+}
+
+function renderQuestion(){
+  locked=false;
+  const q = questions[idx];
+  $('progressText').textContent = `第 ${idx+1} / ${TOTAL} 题`;
+  $('scoreText').textContent = `得分：${score}`;
+  $('barFill').style.width = (idx/TOTAL*100)+'%';
+  $('question').textContent = q.country;
+  $('feedback').textContent = '';
+  const box = $('options'); box.innerHTML='';
+  q.options.forEach((opt,i)=>{
+    const b = document.createElement('button');
+    b.className='btn opt';
+    b.textContent = `${i+1}. ${opt}`;
+    b.dataset.val = opt;
+    b.addEventListener('click',()=>answer(opt,b));
+    box.appendChild(b);
+  });
+}
+
+function answer(val,btn){
+  if(locked) return;
+  locked=true;
+  const q = questions[idx];
+  const btns = document.querySelectorAll('#options .btn');
+  btns.forEach(b=>b.classList.add('disabled'));
+  const correct = val===q.cap;
+  if(correct){score++;btn.classList.add('correct');$('feedback').textContent='✅ 正确！';$('feedback').style.color='#2ecc71';}
+  else{
+    btn.classList.add('wrong');
+    btns.forEach(b=>{if(b.dataset.val===q.cap)b.classList.add('correct');});
+    $('feedback').textContent=`❌ 错误，正确答案：${q.cap}`;
+    $('feedback').style.color='#e74c3c';
+  }
+  $('scoreText').textContent = `得分：${score}`;
+  setTimeout(()=>{
+    idx++;
+    if(idx<TOTAL){ renderQuestion(); }
+    else { finish(); }
+  },900);
+}
+
+function finish(){
+  $('barFill').style.width='100%';
+  showScreen('Result');
+  $('finalScore').textContent = `${score}/${TOTAL}`;
+  let grade,detail;
+  if(score===10){grade='🏆 地理大师';detail='满分！你对世界首都了如指掌。';}
+  else if(score>=8){grade='🌟 优秀';detail='表现优异，继续加油！';}
+  else if(score>=6){grade='👍 良好';detail='基础扎实，还有提升空间。';}
+  else if(score>=4){grade='🙂 及格';detail='继续学习，熟悉更多国家首都。';}
+  else{grade='📚 需努力';detail='多看看世界地图，下次会更好！';}
+  $('finalGrade').textContent = grade;
+  $('finalDetail').textContent = detail;
+}
+
+// 键盘支持
+document.addEventListener('keydown',e=>{
+  const ks = e.key;
+  if(!document.getElementById('screenStart').classList.contains('active') &&
+     !document.getElementById('screenResult').classList.contains('active')){
+    if(['1','2','3','4'].includes(ks)){
+      const btns = document.querySelectorAll('#options .btn');
+      const i = parseInt(ks)-1;
+      if(btns[i] && !locked) answer(btns[i].dataset.val, btns[i]);
+    }
+  }
+  if(ks==='Enter' || ks===' '){
+    if(document.getElementById('screenStart').classList.contains('active')) startGame();
+    else if(document.getElementById('screenResult').classList.contains('active')) startGame();
+  }
+});
+
+$('btnStart').addEventListener('click',startGame);
+$('btnRestart').addEventListener('click',startGame);
+</script>
+</body>
+</html>

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>五子棋对战</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:linear-gradient(135deg,#3e2723,#5d4037);color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:12px;}
+h1{margin:8px 0;font-size:26px;}
+.desc{font-size:14px;opacity:.9;text-align:center;max-width:520px;margin-bottom:10px;line-height:1.5;}
+.panel{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:10px;}
+button{padding:10px 16px;font-size:15px;border:none;border-radius:8px;background:#ff9800;color:#fff;cursor:pointer;touch-action:manipulation;}
+button:active{transform:scale(.97);}
+button.secondary{background:#0288d1;}
+button:disabled{opacity:.5;pointer-events:none;}
+.info{font-size:16px;margin:6px 0;font-weight:bold;}
+.status{min-height:22px;font-size:15px;color:#ffeb3b;margin:4px 0;text-align:center;}
+.score{font-size:14px;opacity:.9;margin-bottom:6px;}
+canvas{background:#e8b96f;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.4);max-width:100%;height:auto;touch-action:manipulation;cursor:pointer;}
+</style>
+</head>
+<body>
+<h1>五子棋对战 ⚫</h1>
+<div class="desc">操作说明：你是黑棋先行，点棋盘交叉点落子；电脑执白棋，会进攻也会堵你的棋。先连成五子者胜，棋盘下满无人连五则和棋。</div>
+<div class="panel">
+  <button id="startBtn">开始游戏</button>
+  <button id="undoBtn" class="secondary">悔棋</button>
+  <button id="restartBtn" class="secondary">重开一局</button>
+</div>
+<div class="info" id="info">轮到你落子（黑棋）</div>
+<div class="status" id="status">点棋盘上的交叉点落子</div>
+<div class="score" id="score">胜 0 · 负 0 · 和 0</div>
+<canvas id="game" width="424" height="424"></canvas>
+<script>
+var SIZE=15, CELL=28, PAD=16;
+var EMPTY=0, BLACK=1, WHITE=2;
+var DIRS=[[1,0],[0,1],[1,1],[1,-1]];
+function createBoard(){var b=[],r,c;for(r=0;r<SIZE;r++){b.push([]);for(c=0;c<SIZE;c++)b[r].push(EMPTY);}return b;}
+function inBoard(r,c){return r>=0&&r<SIZE&&c>=0&&c<SIZE;}
+function countDir(board,r,c,dr,dc,color){var n=0,rr=r+dr,cc=c+dc;while(inBoard(rr,cc)&&board[rr][cc]===color){n++;rr+=dr;cc+=dc;}return n;}
+function lineOpen(board,r,c,dr,dc,color){var open=0,rr,cc;
+ rr=r+dr;cc=c+dc;while(inBoard(rr,cc)&&board[rr][cc]===color){rr+=dr;cc+=dc;}
+ if(inBoard(rr,cc)&&board[rr][cc]===EMPTY)open++;
+ rr=r-dr;cc=c-dc;while(inBoard(rr,cc)&&board[rr][cc]===color){rr-=dr;cc-=dc;}
+ if(inBoard(rr,cc)&&board[rr][cc]===EMPTY)open++;
+ return open;}
+function lineCount(board,r,c,dr,dc,color){return 1+countDir(board,r,c,dr,dc,color)+countDir(board,r,c,-dr,-dc,color);}
+// 假设在 (r,c) 落 color 子，返回该方向的棋型分
+function patternScore(board,r,c,dr,dc,color){
+ var n=lineCount(board,r,c,dr,dc,color);
+ var open=lineOpen(board,r,c,dr,dc,color);
+ if(n>=5)return 100000;
+ if(n===4)return open===2?10000:(open===1?1000:100);
+ if(n===3)return open===2?500:(open===1?100:10);
+ if(n===2)return open===2?50:(open===1?10:2);
+ return open===2?5:1;}
+function evaluateCell(board,r,c,color){
+ var s=0,i;for(i=0;i<DIRS.length;i++)s+=patternScore(board,r,c,DIRS[i][0],DIRS[i][1],color);
+ return s;}
+function aiMove(board){
+ var best=null,bestScore=-1,r,c,atk,def,score,d;
+ for(r=0;r<SIZE;r++)for(c=0;c<SIZE;c++){
+  if(board[r][c]!==EMPTY)continue;
+  atk=evaluateCell(board,r,c,WHITE);
+  def=evaluateCell(board,r,c,BLACK);
+  score=atk*1.2+def;
+  d=Math.abs(r-7)+Math.abs(c-7);
+  score-=d*0.5;
+  if(score>bestScore){bestScore=score;best={r:r,c:c};}
+ }
+ return best;}
+function checkWin(board,r,c,color){
+ var i;for(i=0;i<DIRS.length;i++)
+  if(lineCount(board,r,c,DIRS[i][0],DIRS[i][1],color)>=5)return true;
+ return false;}
+function boardFull(board){var r,c;for(r=0;r<SIZE;r++)for(c=0;c<SIZE;c++)if(board[r][c]===EMPTY)return false;return true;}
+
+var board=createBoard(), over=false, history=[];
+var wins=0, losses=0, draws=0;
+try{var saved=JSON.parse(localStorage.getItem('gomoku_score')||'null');
+ if(saved){wins=saved.w||0;losses=saved.l||0;draws=saved.d||0;}}catch(e){}
+function saveScore(){try{localStorage.setItem('gomoku_score',JSON.stringify({w:wins,l:losses,d:draws}));}catch(e){}}
+
+if(typeof document!=='undefined'){
+var canvas=document.getElementById('game'), ctx=canvas.getContext('2d');
+var info=document.getElementById('info'), status=document.getElementById('status'), scoreEl=document.getElementById('score');
+function draw(){
+ var i,j,x,y;
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ ctx.fillStyle='#e8b96f';ctx.fillRect(0,0,canvas.width,canvas.height);
+ ctx.strokeStyle='#5d4037';ctx.lineWidth=1;
+ for(i=0;i<SIZE;i++){
+  ctx.beginPath();ctx.moveTo(PAD, PAD+i*CELL);ctx.lineTo(PAD+(SIZE-1)*CELL, PAD+i*CELL);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(PAD+i*CELL, PAD);ctx.lineTo(PAD+i*CELL, PAD+(SIZE-1)*CELL);ctx.stroke();
+ }
+ var stars=[[3,3],[3,11],[11,3],[11,11],[7,7]];
+ for(i=0;i<stars.length;i++){ctx.fillStyle='#5d4037';ctx.beginPath();ctx.arc(PAD+stars[i][1]*CELL,PAD+stars[i][0]*CELL,4,0,Math.PI*2);ctx.fill();}
+ for(i=0;i<SIZE;i++)for(j=0;j<SIZE;j++){
+  if(board[i][j]===EMPTY)continue;
+  x=PAD+j*CELL;y=PAD+i*CELL;
+  var g=ctx.createRadialGradient(x-4,y-4,2,x,y,12);
+  if(board[i][j]===BLACK){g.addColorStop(0,'#666');g.addColorStop(1,'#000');}
+  else{g.addColorStop(0,'#fff');g.addColorStop(1,'#ccc');}
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,12,0,Math.PI*2);ctx.fill();
+ }
+ if(history.length){
+  var last=history[history.length-1];
+  ctx.strokeStyle='#f44336';ctx.lineWidth=2;
+  ctx.strokeRect(PAD+last.c*CELL-13,PAD+last.r*CELL-13,26,26);
+ }
+}
+function renderScore(){scoreEl.textContent='胜 '+wins+' · 负 '+losses+' · 和 '+draws;}
+function endGame(msg,who){
+ over=true;info.textContent=msg;
+ if(who==='win'){wins++;status.textContent='好耶！你赢了 🎉';}
+ else if(who==='lose'){losses++;status.textContent='电脑连成五子，再来一局？';}
+ else{draws++;status.textContent='棋盘下满了，和棋 🤝';}
+ saveScore();renderScore();
+ document.getElementById('undoBtn').disabled=true;}
+function place(r,c,color){
+ board[r][c]=color;history.push({r:r,c:c});
+ if(checkWin(board,r,c,color)){
+  draw();
+  if(color===BLACK)endGame('你连成五子，获胜！','win');
+  else endGame('电脑连成五子，获胜！','lose');
+  return true;}
+ if(boardFull(board)){draw();endGame('棋盘下满，和棋！','draw');return true;}
+ return false;}
+function computerTurn(){
+ if(over)return;
+ var m=aiMove(board);
+ if(!m){endGame('棋盘下满，和棋！','draw');return;}
+ info.textContent='电脑思考中…';
+ setTimeout(function(){
+  if(over)return;
+  if(!place(m.r,m.c,WHITE)){info.textContent='轮到你落子（黑棋）';status.textContent='点棋盘上的交叉点落子';}
+  draw();
+ },250);}
+canvas.addEventListener('click',function(e){
+ if(over)return;
+ var rect=canvas.getBoundingClientRect();
+ var x=(e.clientX-rect.left)*(canvas.width/rect.width);
+ var y=(e.clientY-rect.top)*(canvas.height/rect.height);
+ var c=Math.round((x-PAD)/CELL), r=Math.round((y-PAD)/CELL);
+ if(!inBoard(r,c))return;
+ if(Math.abs(x-(PAD+c*CELL))>14||Math.abs(y-(PAD+r*CELL))>14)return;
+ if(board[r][c]!==EMPTY){status.textContent='这里已经有棋子了，换个点';return;}
+ if(!place(r,c,BLACK)){info.textContent='电脑思考中…';computerTurn();}
+ draw();});
+document.getElementById('startBtn').addEventListener('click',function(){newGame();status.textContent='点棋盘上的交叉点落子';});
+document.getElementById('restartBtn').addEventListener('click',function(){newGame();});
+document.getElementById('undoBtn').addEventListener('click',function(){
+ if(over||history.length<2)return;
+ var m=history.pop();board[m.r][m.c]=EMPTY;
+ m=history.pop();board[m.r][m.c]=EMPTY;
+ info.textContent='轮到你落子（黑棋）';status.textContent='已悔棋，轮到你';draw();});
+function newGame(){
+ board=createBoard();history=[];over=false;
+ info.textContent='轮到你落子（黑棋）';status.textContent='点棋盘上的交叉点落子';
+ document.getElementById('undoBtn').disabled=false;draw();}
+renderScore();draw();
+}
+</script>
+</body>
+</html>

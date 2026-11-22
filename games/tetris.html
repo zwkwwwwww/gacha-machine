@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>俄罗斯方块</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; }
+  body { font-family:"PingFang SC","Microsoft YaHei",sans-serif; background:#1a1f2e; color:#e8e8f0;
+         display:flex; flex-direction:column; align-items:center; padding:10px; min-height:100vh; touch-action:manipulation; }
+  h1 { font-size:22px; margin:6px 0; letter-spacing:4px; }
+  #wrap { display:flex; gap:10px; align-items:flex-start; }
+  #panel { background:#232a40; border-radius:10px; padding:10px; width:130px; font-size:14px; }
+  #panel .row { margin-bottom:8px; }
+  #panel .label { color:#8f9ac0; font-size:12px; }
+  #panel .val { font-size:20px; font-weight:bold; color:#ffd76e; }
+  canvas { display:block; background:#141826; border:3px solid #3a4568; border-radius:6px; }
+  #board { width:min(92vw, 240px); height:auto; }
+  #nextCv { width:88px; height:88px; }
+  #ctrls { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px; width:min(92vw,300px); }
+  .btn { background:#3a4568; color:#fff; border:none; border-radius:10px; padding:16px 0; font-size:20px;
+         font-weight:bold; cursor:pointer; touch-action:none; }
+  .btn:active { background:#5a6aa0; }
+  .btn.wide { grid-column:span 3; background:#2f8f6f; padding:12px 0; font-size:16px; }
+  .btn.wide:active { background:#3fb58c; }
+  #hint { font-size:12px; color:#8f9ac0; margin-top:10px; line-height:1.7; text-align:center; max-width:340px; }
+  #toast { position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.55); }
+  #toast .box { background:#232a40; padding:26px 34px; border-radius:14px; text-align:center; }
+  #toast .big { font-size:22px; font-weight:bold; margin-bottom:12px; color:#ffd76e; }
+  #toast button { background:#2f8f6f; color:#fff; border:none; border-radius:8px; padding:10px 26px; font-size:16px; cursor:pointer; }
+</style>
+</head>
+<body>
+<h1>俄罗斯方块</h1>
+<div id="wrap">
+  <canvas id="board" width="240" height="480"></canvas>
+  <div id="panel">
+    <div class="row"><div class="label">下一个</div><canvas id="nextCv" width="88" height="88"></canvas></div>
+    <div class="row"><div class="label">分数</div><div class="val" id="score">0</div></div>
+    <div class="row"><div class="label">等级</div><div class="val" id="level">1</div></div>
+    <div class="row"><div class="label">已消行</div><div class="val" id="lines">0</div></div>
+    <button class="btn wide" id="pauseBtn" style="width:100%;margin-top:4px">暂停</button>
+  </div>
+</div>
+<div id="ctrls">
+  <button class="btn" id="bL">◀</button>
+  <button class="btn" id="bR">▶</button>
+  <button class="btn" id="bRot">⟳</button>
+  <button class="btn" id="bD">▼</button>
+  <button class="btn" id="bDrop" style="grid-column:span 2">⤓ 硬降</button>
+  <button class="btn wide" id="startBtn">开始 / 重新开始</button>
+</div>
+<div id="hint">
+  键盘：← → 移动，↑ / ⟳ 旋转，↓ 软降，空格 硬降，P 暂停。<br>
+  触屏按钮可长按连续操作。每消 10 行升一级，速度加快，分数越高越好！
+</div>
+<div id="toast"><div class="box"><div class="big" id="toastTxt"></div><button id="toastBtn">确定</button></div></div>
+
+<script>
+(function(){
+const COLS=10, ROWS=20, CELL=24;
+const SHAPES=[
+ [[1,1,1,1]],                          // I
+ [[1,0,0],[1,1,1]],                    // J
+ [[0,0,1],[1,1,1]],                    // L
+ [[1,1],[1,1]],                        // O
+ [[0,1,1],[1,1,0]],                    // S
+ [[0,1,0],[1,1,1]],                    // T
+ [[1,1,0],[0,1,1]]                     // Z
+];
+const COLORS=[null,'#31c7ef','#5a6ade','#ef7921','#f7d308','#42b642','#ad4d9c','#ef2029'];
+const boardCv=document.getElementById('board'), bctx=boardCv.getContext('2d');
+const nextCv=document.getElementById('nextCv'), nctx=nextCv.getContext('2d');
+let grid, cur, next, bag=[], score=0, lines=0, level=1, over=false, paused=false, playing=false;
+let dropTimer=0, lastTime=0;
+
+function refillBag(){ bag=[0,1,2,3,4,5,6]; for(let i=bag.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[bag[i],bag[j]]=[bag[j],bag[i]];} }
+function takePiece(){ if(!bag.length) refillBag(); return bag.pop(); }
+function newPiece(t){ const m=SHAPES[t].map(r=>r.slice()); return {t:t, m:m, x:((COLS-m[0].length)/2)|0, y:0}; }
+function collide(p,g){ for(let r=0;r<p.m.length;r++)for(let c=0;c<p.m[r].length;c++){ if(!p.m[r][c])continue;
+  const x=p.x+c, y=p.y+r; if(x<0||x>=COLS||y>=ROWS) return true; if(y>=0&&g[y][x]) return true; } return false; }
+function rotate(p){ const m=p.m, h=m.length, w=m[0].length, n=[]; for(let c=0;c<w;c++){ n.push([]); for(let r=h-1;r>=0;r--) n[c].push(m[r][c]); }
+  return {t:p.t, m:n, x:p.x, y:p.y}; }
+function tryRotate(){ if(!playing||paused||over)return; const r=rotate(cur);
+  const kicks=[[0,0],[-1,0],[1,0],[0,-1],[-2,0],[2,0],[0,1]];
+  for(const [dx,dy] of kicks){ r.x=cur.x+dx; r.y=cur.y+dy; if(!collide(r,grid)){ cur=r; draw(); return; } } }
+function move(dx){ if(!playing||paused||over)return; const p={...cur,x:cur.x+dx}; if(!collide(p,grid)){ cur=p; draw(); } }
+function softDrop(fast){ if(!playing||paused||over)return; const p={...cur,y:cur.y+1};
+  if(!collide(p,grid)){ cur=p; if(fast){score++; updHUD();} draw(); return true; } lock(); return false; }
+function hardDrop(){ if(!playing||paused||over)return; let d=0; while(true){ const p={...cur,y:cur.y+1}; if(collide(p,grid))break; cur=p; d++; }
+  score+=d*2; lock(); }
+function lock(){
+  for(let r=0;r<cur.m.length;r++)for(let c=0;c<cur.m[r].length;c++) if(cur.m[r][c]){
+    const y=cur.y+r, x=cur.x+c; if(y<0){ gameOver(); return; } grid[y][x]=cur.t+1; }
+  let cleared=0;
+  for(let r=ROWS-1;r>=0;r--) if(grid[r].every(v=>v)){ grid.splice(r,1); grid.unshift(Array(COLS).fill(0)); cleared++; r++; }
+  if(cleared){ lines+=cleared; score+=[0,100,300,500,800][cleared]*level;
+    const nl=(lines/10|0)+1; if(nl>level) level=nl; }
+  cur=newPiece(next); next=takePiece();
+  if(collide(cur,grid)) gameOver();
+  updHUD(); draw(); drawNext();
+}
+function dropInterval(){ return Math.max(80, 800-(level-1)*70); }
+function gameOver(){ over=true; playing=false; showToast('游戏结束！得分：'+score); }
+function loop(t){
+  if(!lastTime) lastTime=t; const dt=t-lastTime; lastTime=t;
+  if(playing&&!paused&&!over){ dropTimer+=dt;
+    const iv=dropInterval();
+    while(dropTimer>=iv){ dropTimer-=iv; softDrop(false); if(over)break; }
+  }
+  requestAnimationFrame(loop);
+}
+function cell(ctx,x,y,c,s){ const cl=COLORS[c];
+  ctx.fillStyle=cl; ctx.fillRect(x*s,y*s,s-1,s-1);
+  ctx.fillStyle='rgba(255,255,255,.35)'; ctx.fillRect(x*s,y*s,s-1,3);
+  ctx.fillStyle='rgba(0,0,0,.25)'; ctx.fillRect(x*s,y*s+s-4,s-1,3); }
+function draw(){
+  bctx.fillStyle='#141826'; bctx.fillRect(0,0,240,480);
+  bctx.strokeStyle='rgba(255,255,255,.05)';
+  for(let x=1;x<COLS;x++){bctx.beginPath();bctx.moveTo(x*CELL,0);bctx.lineTo(x*CELL,480);bctx.stroke();}
+  for(let y=1;y<ROWS;y++){bctx.beginPath();bctx.moveTo(0,y*CELL);bctx.lineTo(240,y*CELL);bctx.stroke();}
+  if(grid) for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++) if(grid[r][c]) cell(bctx,c,r,grid[r][c],CELL);
+  if(cur){ for(let r=0;r<cur.m.length;r++)for(let c=0;c<cur.m[r].length;c++) if(cur.m[r][c]){
+      const y=cur.y+r,x=cur.x+c; if(y>=0) cell(bctx,x,y,cur.t+1,CELL); }
+    // 阴影提示
+    let gy=cur.y; while(!collide({...cur,y:gy+1})) gy++;
+    bctx.strokeStyle='rgba(255,255,255,.25)';
+    for(let r=0;r<cur.m.length;r++)for(let c=0;c<cur.m[r].length;c++) if(cur.m[r][c]){
+      const x=(cur.x+c)*CELL, y=(gy+r)*CELL; bctx.strokeRect(x+1.5,y+1.5,CELL-3,CELL-3); }
+  }
+}
+function drawNext(){ nctx.fillStyle='#141826'; nctx.fillRect(0,0,88,88); if(next===undefined)return;
+  const m=SHAPES[next], s=18, ox=(88-m[0].length*s)/2, oy=(88-m.length*s)/2;
+  for(let r=0;r<m.length;r++)for(let c=0;c<m[r].length;c++) if(m[r][c]){
+    nctx.fillStyle=COLORS[next+1]; nctx.fillRect(ox+c*s,oy+r*s,s-2,s-2); } }
+function updHUD(){ document.getElementById('score').textContent=score;
+  document.getElementById('level').textContent=level; document.getElementById('lines').textContent=lines; }
+function start(){
+  grid=Array.from({length:ROWS},()=>Array(COLS).fill(0));
+  bag=[]; score=0; lines=0; level=1; over=false; paused=false; playing=true; dropTimer=0;
+  cur=newPiece(takePiece()); next=takePiece();
+  document.getElementById('pauseBtn').textContent='暂停';
+  hideToast(); updHUD(); draw(); drawNext();
+}
+function togglePause(){ if(!playing||over)return; paused=!paused;
+  document.getElementById('pauseBtn').textContent=paused?'继续':'暂停'; }
+function showToast(txt){ document.getElementById('toastTxt').textContent=txt;
+  document.getElementById('toast').style.display='flex'; }
+function hideToast(){ document.getElementById('toast').style.display='none'; }
+
+document.getElementById('startBtn').addEventListener('click',start);
+document.getElementById('toastBtn').addEventListener('click',start);
+document.getElementById('pauseBtn').addEventListener('click',togglePause);
+
+// 长按重复
+function bindRepeat(id,fn,iv){
+  const el=document.getElementById(id); let timer=null, rep=null;
+  const stop=()=>{clearTimeout(timer);clearInterval(rep);timer=rep=null;};
+  el.addEventListener('pointerdown',e=>{e.preventDefault();fn();timer=setTimeout(()=>{rep=setInterval(fn,iv);},250);});
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,stop));
+}
+bindRepeat('bL',()=>move(-1),110);
+bindRepeat('bR',()=>move(1),110);
+bindRepeat('bD',()=>softDrop(true),60);
+document.getElementById('bRot').addEventListener('click',tryRotate);
+document.getElementById('bDrop').addEventListener('click',hardDrop);
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='p'||e.key==='P'){togglePause();return;}
+  if(!playing&&e.key===' '){start();return;}
+  switch(e.key){
+    case 'ArrowLeft': move(-1); break;
+    case 'ArrowRight': move(1); break;
+    case 'ArrowUp': tryRotate(); break;
+    case 'ArrowDown': softDrop(true); break;
+    case ' ': e.preventDefault(); hardDrop(); break;
+  }
+});
+
+grid=Array.from({length:ROWS},()=>Array(COLS).fill(0));
+draw(); drawNext();
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

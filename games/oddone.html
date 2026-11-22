@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>奇偶猜猜乐</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(135deg,#1a1a2e,#16213e);color:#fff;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
+.wrap{width:100%;max-width:420px;text-align:center}
+h1{font-size:28px;margin-bottom:6px;color:#f9ca24}
+.desc{font-size:14px;opacity:.85;margin-bottom:16px;line-height:1.5}
+.dice{width:140px;height:140px;background:#fff;border-radius:22px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:14px;margin:0 auto 16px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.dice .dot{width:20px;height:20px;border-radius:50%;background:#2d3436;margin:auto;opacity:0;transition:opacity .08s}
+.dice .dot.on{opacity:1}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.stat{background:rgba(255,255,255,.1);border-radius:10px;padding:8px;font-size:14px}
+.stat b{display:block;font-size:18px;color:#f9ca24}
+.controls{display:flex;gap:12px;justify-content:center;margin-bottom:12px}
+.controls button{flex:1;max-width:160px;padding:16px;font-size:20px;font-weight:bold;border:none;border-radius:12px;cursor:pointer;transition:transform .1s,filter .1s;touch-action:manipulation}
+.controls button:active{transform:scale(.96)}
+#odd{background:#e17055;color:#fff}
+#even{background:#0984e3;color:#fff}
+.controls button:disabled{opacity:.5;cursor:not-allowed}
+.meta{display:flex;gap:12px;justify-content:center;margin-bottom:12px}
+.meta button{padding:10px 20px;font-size:16px;border:none;border-radius:10px;cursor:pointer;background:#636e72;color:#fff;touch-action:manipulation}
+.meta button:active{transform:scale(.96)}
+#msg{min-height:48px;font-size:16px;margin-bottom:12px;line-height:1.4;color:#ffeaa7}
+.help{font-size:13px;opacity:.75;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎲 奇偶猜猜乐</h1>
+  <p class="desc">骰子滚动前猜点数奇偶。猜中加分，连对提高倍率。3 条命，猜错扣命，命尽结束。</p>
+  <div class="dice" id="dice"></div>
+  <div class="stats">
+    <div class="stat">分数<b id="score">0</b></div>
+    <div class="stat">连对<b id="combo">0</b></div>
+    <div class="stat">倍率<b id="mult">x1.0</b></div>
+    <div class="stat">生命<b id="lives">❤️❤️❤️</b></div>
+  </div>
+  <div class="controls">
+    <button id="odd" disabled>猜 奇</button>
+    <button id="even" disabled>猜 偶</button>
+  </div>
+  <div class="meta">
+    <button id="start">开始</button>
+    <button id="restart">重开</button>
+  </div>
+  <div id="msg">点击「开始」开始游戏</div>
+  <div class="help">操作说明：点击按钮或键盘 ← 猜奇 / → 猜偶。手机可直接触屏点按钮。</div>
+</div>
+<script>
+const dots=[];const dice=document.getElementById('dice');
+for(let i=0;i<9;i++){const d=document.createElement('div');d.className='dot';dice.appendChild(d);dots.push(d);}
+const faces={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,3,6,2,5,8]};
+function renderDice(v){dots.forEach((d,i)=>d.classList.toggle('on',faces[v].includes(i)));}
+renderDice(1);
+
+let score=0,combo=0,mult=1,lives=3,running=false,rolling=false;
+const scoreEl=document.getElementById('score');
+const comboEl=document.getElementById('combo');
+const multEl=document.getElementById('mult');
+const livesEl=document.getElementById('lives');
+const msgEl=document.getElementById('msg');
+const oddBtn=document.getElementById('odd');
+const evenBtn=document.getElementById('even');
+
+function updateUI(){
+  scoreEl.textContent=score;
+  comboEl.textContent=combo;
+  multEl.textContent='x'+mult.toFixed(1);
+  livesEl.textContent='❤️'.repeat(Math.max(0,lives)) || '—';
+  oddBtn.disabled=!running||rolling;
+  evenBtn.disabled=!running||rolling;
+}
+
+function resetGame(){
+  score=0;combo=0;mult=1;lives=3;running=true;rolling=false;
+  renderDice(1);
+  msgEl.textContent='游戏开始！猜奇还是偶？';
+  updateUI();
+}
+
+document.getElementById('start').addEventListener('click',()=>{
+  if(!running) resetGame();
+});
+document.getElementById('restart').addEventListener('click',resetGame);
+
+function finishRound(choice,result){
+  const parity = result%2===1?'odd':'even';
+  const correct = choice===parity;
+  if(correct){
+    combo++;
+    mult=Math.min(5,1+(combo-1)*0.5);
+    const gain=Math.round(10*mult);
+    score+=gain;
+    msgEl.textContent=`猜中！点数 ${result}，+${gain} 分`;
+    if(combo>=3) msgEl.textContent+=`，连对 ${combo}！`;
+  }else{
+    combo=0;mult=1;lives--;
+    msgEl.textContent=`猜错！点数 ${result}，扣 1 命`;
+    if(lives<=0){running=false;msgEl.textContent+=`  游戏结束，最终得分 ${score}`;}
+  }
+  rolling=false;
+  updateUI();
+}
+
+function guess(choice){
+  if(!running||rolling) return;
+  rolling=true;updateUI();
+  const result=1+Math.floor(Math.random()*6);
+  let ticks=0;
+  const iv=setInterval(()=>{
+    renderDice(1+Math.floor(Math.random()*6));
+    ticks++;
+    if(ticks>=10){
+      clearInterval(iv);
+      renderDice(result);
+      finishRound(choice,result);
+    }
+  },80);
+}
+
+oddBtn.addEventListener('click',()=>guess('odd'));
+evenBtn.addEventListener('click',()=>guess('even'));
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A'||e.key==='j'||e.key==='J') guess('odd');
+  if(e.key==='ArrowRight'||e.key==='d'||e.key==='D'||e.key==='k'||e.key==='K') guess('even');
+});
+</script>
+</body>
+</html>

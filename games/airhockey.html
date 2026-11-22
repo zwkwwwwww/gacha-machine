@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>空气曲棍球</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; overflow:hidden; background:#111; font-family:"PingFang SC","Microsoft YaHei",sans-serif; color:#eee; }
+  #wrap { position:relative; width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  #hud { width:100%; max-width:480px; display:flex; justify-content:space-between; align-items:center; padding:6px 14px; font-size:15px; }
+  #score { font-size:24px; font-weight:bold; letter-spacing:3px; color:#fff; }
+  #aiScore { color:#ff6b6b; } #meScore { color:#4dd8ff; }
+  #speed { font-size:12px; color:#999; }
+  canvas { display:block; background:#0e1a24; border:2px solid #333; border-radius:12px; touch-action:none; max-width:96vw; }
+  #overlay { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); text-align:center; background:rgba(0,0,0,.85); padding:26px 34px; border-radius:12px; border:1px solid #444; max-width:88vw; }
+  #overlay h1 { font-size:26px; margin-bottom:12px; color:#fff; }
+  #overlay p { font-size:14px; line-height:1.7; color:#bbb; margin-bottom:16px; }
+  #overlay .btn { display:inline-block; padding:10px 30px; font-size:17px; background:#4dd8ff; color:#000; border:none; border-radius:24px; font-weight:bold; cursor:pointer; }
+  #overlay .btn:active { transform:scale(.96); }
+  #msg { position:absolute; left:50%; top:20%; transform:translateX(-50%); font-size:22px; color:#fff; text-shadow:0 0 8px #000; pointer-events:none; }
+  #foot { font-size:12px; color:#666; padding:6px; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="hud">
+    <span>电脑 AI：<span id="aiScore">0</span></span>
+    <span id="score">0 : 0</span>
+    <span>玩家：<span id="meScore">0</span></span>
+  </div>
+  <canvas id="cv" width="480" height="640"></canvas>
+  <div id="foot">鼠标 / 手指拖动下方蓝色击球器，把冰球打进上方球门 · 先得 5 分胜 · 球速会越来越快 <span id="speed"></span></div>
+  <div id="overlay">
+    <h1>🏒 空气曲棍球</h1>
+    <p>拖动蓝色击球器撞击冰球<br>打进上方球门得分，守住下方球门<br>先得 5 分者获胜，球速递增！</p>
+    <button class="btn" id="startBtn">开始游戏</button>
+  </div>
+  <div id="msg"></div>
+</div>
+<script>
+'use strict';
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const W = cv.width, H = cv.height;
+const overlay = document.getElementById('overlay'), msg = document.getElementById('msg');
+const meScoreEl = document.getElementById('meScore'), aiScoreEl = document.getElementById('aiScore');
+const scoreEl = document.getElementById('score'), speedEl = document.getElementById('speed');
+const WIN = 5, GOAL_W = 170, PUCK_R = 14, MALLET_R = 28;
+let me = {x:W/2, y:H-90, r:MALLET_R, vx:0, vy:0, score:0};
+let ai = {x:W/2, y:90, r:MALLET_R, vx:0, vy:0, score:0};
+let puck = {x:W/2, y:H/2, r:PUCK_R, vx:0, vy:0};
+let playing = false, serving = 0, raf = null, speedMul = 1, target = {x:W/2, y:H-90};
+
+function fitScale(){
+  const availH = window.innerHeight - 130;
+  const s = Math.min(1, availH / H, (window.innerWidth - 20) / W);
+  cv.style.width = (W*s)+'px'; cv.style.height = (H*s)+'px';
+}
+window.addEventListener('resize', fitScale); fitScale();
+
+function resetPuck(dir){
+  puck.x = W/2; puck.y = H/2;
+  const ang = (Math.random()*0.8 - 0.4) + (dir > 0 ? Math.PI/2 : -Math.PI/2);
+  const sp = 4.5 * speedMul;
+  puck.vx = Math.cos(ang) * sp; puck.vy = Math.sin(ang) * sp;
+  serving = 40;
+}
+function startGame(){
+  me.score = 0; ai.score = 0; speedMul = 1;
+  meScoreEl.textContent = 0; aiScoreEl.textContent = 0; scoreEl.textContent = '0 : 0';
+  overlay.style.display = 'none';
+  playing = true;
+  resetPuck(Math.random()<0.5?1:-1);
+  if(!raf) loop();
+}
+document.getElementById('startBtn').addEventListener('click', startGame);
+
+function endGame(win){
+  playing = false;
+  overlay.querySelector('h1').textContent = win ? '🏆 你赢了！' : '😢 你输了';
+  overlay.querySelector('p').innerHTML = win ? '恭喜战胜电脑 AI！' : '再接再厉，挑战电脑 AI！';
+  overlay.querySelector('.btn').textContent = '再来一局';
+  overlay.style.display = 'block';
+}
+function showMsg(t){
+  msg.textContent = t; msg.style.opacity = 1;
+  setTimeout(()=>{ msg.style.opacity = 0; }, 900);
+}
+msg.style.transition = 'opacity .3s';
+
+function clampMallet(m, top, bottom){
+  m.x = Math.max(m.r, Math.min(W - m.r, m.x));
+  m.y = Math.max(top + m.r, Math.min(bottom - m.r, m.y));
+}
+function moveTarget(clientX, clientY){
+  const rect = cv.getBoundingClientRect();
+  target.x = (clientX - rect.left) * (W / rect.width);
+  target.y = (clientY - rect.top) * (H / rect.height);
+}
+window.addEventListener('mousemove', e => { if(playing) moveTarget(e.clientX, e.clientY); });
+cv.addEventListener('touchstart', e => { e.preventDefault(); if(playing) moveTarget(e.touches[0].clientX, e.touches[0].clientY); }, {passive:false});
+cv.addEventListener('touchmove', e => { e.preventDefault(); if(playing) moveTarget(e.touches[0].clientX, e.touches[0].clientY); }, {passive:false});
+
+function stepMallet(m, tx, ty, maxStep){
+  const dx = tx - m.x, dy = ty - m.y, d = Math.hypot(dx, dy);
+  const step = Math.min(d, maxStep);
+  m.vx = d > 0 ? dx / d * step : 0;
+  m.vy = d > 0 ? dy / d * step : 0;
+  m.x += m.vx; m.y += m.vy;
+}
+
+function collideMallet(m){
+  const dx = puck.x - m.x, dy = puck.y - m.y;
+  const d = Math.hypot(dx, dy), min = puck.r + m.r;
+  if(d >= min || d === 0) return false;
+  const nx = dx / d, ny = dy / d;
+  puck.x = m.x + nx * min; puck.y = m.y + ny * min;
+  const relVx = puck.vx - m.vx, relVy = puck.vy - m.vy;
+  const dot = relVx * nx + relVy * ny;
+  if(dot < 0){
+    puck.vx -= 2 * dot * nx; puck.vy -= 2 * dot * ny;
+  }
+  puck.vx += m.vx * 0.9; puck.vy += m.vy * 0.9;
+  speedMul = Math.min(1.8, speedMul + 0.03);
+  const sp = Math.hypot(puck.vx, puck.vy), cap = 13 * speedMul;
+  if(sp > cap){ puck.vx = puck.vx / sp * cap; puck.vy = puck.vy / sp * cap; }
+  if(sp < 2.5 && sp > 0){ puck.vx = puck.vx / sp * 2.5; puck.vy = puck.vy / sp * 2.5; }
+  return true;
+}
+
+function updateScore(){
+  meScoreEl.textContent = me.score; aiScoreEl.textContent = ai.score;
+  scoreEl.textContent = ai.score + ' : ' + me.score;
+  speedEl.textContent = '球速 x' + speedMul.toFixed(2);
+}
+
+function update(){
+  if(serving > 0){ serving--; return; }
+  // 玩家击球器跟随鼠标/触摸目标，限速 11
+  stepMallet(me, target.x, target.y, 11);
+  clampMallet(me, H/2, H);
+  // AI：球在上半场或向它飞来时追球，否则回中路防守
+  let atx, aty;
+  if(puck.y < H/2 + 40 || puck.vy < 0){ atx = puck.x; aty = Math.min(puck.y, H/2 - 30); }
+  else { atx = W/2; aty = 90; }
+  stepMallet(ai, atx, aty, 4.6);
+  clampMallet(ai, 0, H/2);
+  // 冰球移动 + 摩擦
+  puck.x += puck.vx; puck.y += puck.vy;
+  puck.vx *= 0.996; puck.vy *= 0.996;
+  // 左右墙反弹
+  if(puck.x - puck.r < 0){ puck.x = puck.r; puck.vx = Math.abs(puck.vx); }
+  if(puck.x + puck.r > W){ puck.x = W - puck.r; puck.vx = -Math.abs(puck.vx); }
+  collideMallet(me);
+  collideMallet(ai);
+  // 进球判定：上下边中段球门
+  const inGoal = puck.x > (W - GOAL_W)/2 && puck.x < (W + GOAL_W)/2;
+  if(puck.y - puck.r < 0){
+    if(inGoal){
+      me.score++; updateScore(); showMsg('你得分了！');
+      if(me.score >= WIN){ endGame(true); } else resetPuck(1);
+    } else { puck.y = puck.r; puck.vy = Math.abs(puck.vy); }
+  } else if(puck.y + puck.r > H){
+    if(inGoal){
+      ai.score++; updateScore(); showMsg('电脑得分！');
+      if(ai.score >= WIN){ endGame(false); } else resetPuck(-1);
+    } else { puck.y = H - puck.r; puck.vy = -Math.abs(puck.vy); }
+  }
+}
+
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle = '#2a4a5e'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0,H/2); ctx.lineTo(W,H/2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(W/2,H/2,52,0,Math.PI*2); ctx.stroke();
+  // 球门
+  ctx.fillStyle = '#123';
+  ctx.fillRect((W-GOAL_W)/2, 0, GOAL_W, 8);
+  ctx.fillRect((W-GOAL_W)/2, H-8, GOAL_W, 8);
+  ctx.fillStyle = '#ffd166';
+  ctx.fillRect((W-GOAL_W)/2, 0, GOAL_W, 3);
+  ctx.fillRect((W-GOAL_W)/2, H-3, GOAL_W, 3);
+  // 击球器
+  ctx.fillStyle = '#4dd8ff';
+  ctx.beginPath(); ctx.arc(me.x, me.y, me.r, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#0e1a24';
+  ctx.beginPath(); ctx.arc(me.x, me.y, 12, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#ff6b6b';
+  ctx.beginPath(); ctx.arc(ai.x, ai.y, ai.r, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#0e1a24';
+  ctx.beginPath(); ctx.arc(ai.x, ai.y, 12, 0, Math.PI*2); ctx.fill();
+  // 冰球
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(puck.x, puck.y, puck.r, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle = '#c00'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(puck.x, puck.y, 6, 0, Math.PI*2); ctx.stroke();
+}
+function loop(){
+  if(playing) update();
+  draw();
+  raf = requestAnimationFrame(loop);
+}
+draw();
+</script>
+</body>
+</html>

@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>心算挑战</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+    background: radial-gradient(circle at 20% 10%, #2b2f6b 0%, #171a3d 45%, #0d0f26 100%);
+    color: #fff; overflow: hidden; user-select: none; -webkit-user-select: none;
+  }
+  #app {
+    height: 100%; display: flex; flex-direction: column;
+    align-items: center; padding: 10px 12px; gap: 8px;
+    max-width: 520px; margin: 0 auto;
+  }
+  header {
+    width: 100%; display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; flex-wrap: wrap;
+  }
+  h1 {
+    font-size: 20px; margin: 0; letter-spacing: 2px;
+    background: linear-gradient(90deg,#ffd86f,#fc6262);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .hud { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip {
+    background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18);
+    border-radius: 999px; padding: 5px 12px; font-size: 13px;
+    display: flex; align-items: center; gap: 5px; backdrop-filter: blur(4px);
+  }
+  .chip b { font-size: 15px; color: #ffe08a; }
+  .chip.time b { color: #7ef0c0; }
+  .chip.time.warn { animation: pulse .6s infinite; border-color: #ff6b6b; }
+  .chip.time.warn b { color: #ff9d9d; }
+  @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.07)} }
+
+  #stage {
+    flex: 1; width: 100%; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 12px; min-height: 0;
+  }
+  .panel {
+    width: 100%; background: rgba(255,255,255,.07);
+    border: 1px solid rgba(255,255,255,.14); border-radius: 18px;
+    padding: 16px 14px; backdrop-filter: blur(6px);
+    box-shadow: 0 10px 30px rgba(0,0,0,.35);
+  }
+  #question {
+    font-size: clamp(34px, 11vw, 54px); font-weight: 800; text-align: center;
+    letter-spacing: 2px; line-height: 1.25; min-height: 1.3em;
+    text-shadow: 0 4px 14px rgba(0,0,0,.4);
+  }
+  #question .op { color: #ffd86f; }
+  #question .q { color: #8fe3ff; }
+  #answer {
+    margin-top: 10px; width: 100%; text-align: center;
+    font-size: clamp(26px, 8vw, 38px); font-weight: 700; color: #fff;
+    background: rgba(0,0,0,.28); border: 2px solid rgba(255,255,255,.2);
+    border-radius: 14px; padding: 10px 8px; outline: none;
+    font-family: inherit; letter-spacing: 1px;
+  }
+  #answer:focus { border-color: #ffd86f; }
+  #answer.correct { border-color: #58e08a; color: #b9ffd0; }
+  #answer.wrong { border-color: #ff6b6b; color: #ffc2c2; }
+  .hint { text-align: center; font-size: 13px; color: #b9c0e0; margin-top: 8px; min-height: 18px; }
+  .hint.ok { color: #6ff0a8; }
+  .hint.bad { color: #ff8f8f; }
+
+  .btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .key {
+    background: linear-gradient(180deg, rgba(255,255,255,.18), rgba(255,255,255,.06));
+    border: 1px solid rgba(255,255,255,.22); color: #fff; border-radius: 12px;
+    padding: 14px 0; font-size: 20px; font-weight: 700; cursor: pointer;
+    font-family: inherit; touch-action: manipulation;
+  }
+  .key:active { transform: translateY(2px) scale(.97); background: rgba(255,255,255,.28); }
+  .key.wide { grid-column: span 1; font-size: 17px; }
+  .key.del { color: #ffb3b3; }
+  .key.ok { color: #9dffc4; }
+
+  #progressWrap { width: 100%; height: 8px; background: rgba(255,255,255,.12); border-radius: 99px; overflow: hidden; }
+  #progressBar { height: 100%; width: 100%; background: linear-gradient(90deg,#ffd86f,#fc6262); transition: width .25s linear; }
+
+  #startScreen, #endScreen {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 14px; padding: 24px;
+    background: rgba(10,12,32,.92); text-align: center; z-index: 20;
+  }
+  .hidden { display: none !important; }
+  .big-title {
+    font-size: clamp(30px, 9vw, 46px); font-weight: 900; letter-spacing: 4px;
+    background: linear-gradient(90deg,#ffd86f,#fc6262,#b28bff);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .desc { font-size: 15px; color: #cfd5f5; line-height: 1.9; max-width: 380px; }
+  .desc b { color: #ffd86f; }
+  .primary {
+    background: linear-gradient(90deg,#ff9f43,#fc6262); border: none; color: #fff;
+    font-size: 20px; font-weight: 800; padding: 14px 42px; border-radius: 999px;
+    cursor: pointer; font-family: inherit; box-shadow: 0 8px 22px rgba(252,98,98,.35);
+    touch-action: manipulation;
+  }
+  .primary:active { transform: scale(.96); }
+  .rules {
+    background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14);
+    border-radius: 14px; padding: 12px 16px; font-size: 13.5px; color: #d7dcf7;
+    line-height: 1.85; text-align: left; max-width: 400px;
+  }
+  .rules .row { display: flex; justify-content: space-between; gap: 12px; }
+  .finalScore { font-size: 56px; font-weight: 900; color: #ffd86f; text-shadow: 0 6px 20px rgba(255,216,111,.3); }
+  .stat { font-size: 15px; color: #cfd5f5; }
+  .stat b { color: #8fe3ff; }
+  .newbest { color: #6ff0a8; font-weight: 800; font-size: 16px; }
+  .overlay-float {
+    position: absolute; pointer-events: none; font-weight: 900; font-size: 26px;
+    animation: floatUp 0.9s ease-out forwards; z-index: 15;
+  }
+  @keyframes floatUp {
+    0% { opacity: 0; transform: translateY(10px) scale(.8); }
+    25% { opacity: 1; transform: translateY(-6px) scale(1.1); }
+    100% { opacity: 0; transform: translateY(-60px) scale(1); }
+  }
+  .shake { animation: shake .35s; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(8px); }
+    60% { transform: translateX(-5px); }
+    80% { transform: translateX(5px); }
+  }
+  footer { font-size: 12px; color: #8b93bd; text-align: center; }
+  kbd { background: rgba(255,255,255,.15); border-radius: 5px; padding: 1px 6px; font-size: 12px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>心算挑战</h1>
+    <div class="hud">
+      <div class="chip">得分 <b id="score">0</b></div>
+      <div class="chip">答对 <b id="right">0</b></div>
+      <div class="chip">最高 <b id="best">0</b></div>
+      <div class="chip time" id="timeChip">剩余 <b id="time">60</b> 秒</div>
+    </div>
+  </header>
+
+  <div id="progressWrap"><div id="progressBar"></div></div>
+
+  <div id="stage">
+    <div class="panel" id="gamePanel">
+      <div id="question">准备好了吗？</div>
+      <input id="answer" type="text" inputmode="numeric" autocomplete="off" placeholder="?" disabled>
+      <div class="hint" id="hint">点击“开始挑战”开始游戏</div>
+      <div class="btns" id="pad">
+        <button class="key" data-k="1">1</button>
+        <button class="key" data-k="2">2</button>
+        <button class="key" data-k="3">3</button>
+        <button class="key" data-k="4">4</button>
+        <button class="key" data-k="5">5</button>
+        <button class="key" data-k="6">6</button>
+        <button class="key" data-k="7">7</button>
+        <button class="key" data-k="8">8</button>
+        <button class="key" data-k="9">9</button>
+        <button class="key" data-k="0">0</button>
+        <button class="key del" data-k="back">删除</button>
+        <button class="key ok" data-k="enter">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>键盘：数字键输入 · <kbd>Enter</kbd>/<kbd>空格</kbd> 确定 · <kbd>Backspace</kbd> 删除 · <kbd>Esc</kbd> 重新开始</footer>
+</div>
+
+<div id="startScreen">
+  <div class="big-title">心算挑战</div>
+  <div class="desc">在 <b>60 秒</b> 内回答随机加减乘除算式，<b>答对得分</b>，越快答对分越高，挑战你的最高分！</div>
+  <div class="rules">
+    <div class="row"><span>基础得分</span><span>答对 +10 分</span></div>
+    <div class="row"><span>速度奖励</span><span>剩余时间越多，额外加分越高</span></div>
+    <div class="row"><span>答错惩罚</span><span>-5 分（不会低于 0）</span></div>
+    <div class="row"><span>连击</span><span>连续答对 3 题进入连击，额外加分</span></div>
+    <div class="row"><span>操作</span><span>点数字键输入，回车确认</span></div>
+  </div>
+  <button class="primary" id="startBtn">开始挑战</button>
+</div>
+
+<div id="endScreen" class="hidden">
+  <div class="big-title">时间到！</div>
+  <div class="finalScore" id="finalScore">0</div>
+  <div class="stat">答对 <b id="finalRight">0</b> 题 · 答错 <b id="finalWrong">0</b> 题 · 正确率 <b id="finalAcc">0%</b></div>
+  <div class="newbest hidden" id="newBest">🎉 新纪录！</div>
+  <button class="primary" id="againBtn">再玩一次</button>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var TIME_LIMIT = 60;
+  var BASE = 10;
+
+  var elScore = document.getElementById('score');
+  var elRight = document.getElementById('right');
+  var elBest = document.getElementById('best');
+  var elTime = document.getElementById('time');
+  var elTimeChip = document.getElementById('timeChip');
+  var elQ = document.getElementById('question');
+  var elAns = document.getElementById('answer');
+  var elHint = document.getElementById('hint');
+  var elBar = document.getElementById('progressBar');
+  var elPad = document.getElementById('pad');
+  var elGamePanel = document.getElementById('gamePanel');
+  var startScreen = document.getElementById('startScreen');
+  var endScreen = document.getElementById('endScreen');
+
+  var best = 0;
+  try { best = parseInt(localStorage.getItem('xinsuan_best') || '0', 10) || 0; } catch (e) { best = 0; }
+  elBest.textContent = best;
+
+  var state = {
+    running: false,
+    score: 0,
+    right: 0,
+    wrong: 0,
+    combo: 0,
+    timeLeft: TIME_LIMIT,
+    cur: null,
+    tickId: null,
+    lastTick: 0,
+    questionStart: 0
+  };
+
+  function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+  // 生成一道题
+  function makeQuestion() {
+    var ops = ['+', '-', '*', '/'];
+    // 前期简单，后期加权难题
+    var diff = Math.min(1, (TIME_LIMIT - state.timeLeft) / TIME_LIMIT);
+    var op;
+    if (diff < 0.25) op = ops[randInt(0, 1)];
+    else if (diff < 0.55) op = ops[randInt(0, 2)];
+    else op = ops[randInt(0, 3)];
+
+    var a, b, res, text;
+    if (op === '+') {
+      a = randInt(2, diff < 0.5 ? 30 : 99);
+      b = randInt(2, diff < 0.5 ? 30 : 99);
+      res = a + b;
+      text = '<span class="q">' + a + '</span> <span class="op">+</span> <span class="q">' + b + '</span>';
+    } else if (op === '-') {
+      a = randInt(10, diff < 0.5 ? 60 : 200);
+      b = randInt(2, a - 1);
+      res = a - b;
+      text = '<span class="q">' + a + '</span> <span class="op">−</span> <span class="q">' + b + '</span>';
+    } else if (op === '*') {
+      a = randInt(2, diff < 0.5 ? 9 : 19);
+      b = randInt(2, diff < 0.5 ? 9 : 12);
+      res = a * b;
+      text = '<span class="q">' + a + '</span> <span class="op">×</span> <span class="q">' + b + '</span>';
+    } else {
+      b = randInt(2, diff < 0.5 ? 9 : 12);
+      res = randInt(2, diff < 0.5 ? 9 : 20);
+      a = b * res;
+      text = '<span class="q">' + a + '</span> <span class="op">÷</span> <span class="q">' + b + '</span>';
+    }
+    return { text: text, answer: res };
+  }
+
+  function nextQuestion() {
+    state.cur = makeQuestion();
+    elQ.innerHTML = state.cur.text + ' <span class="op">=</span> <span style="color:#ffd86f">?</span>';
+    elAns.value = '';
+    elAns.className = '';
+    elHint.textContent = '';
+    elHint.className = 'hint';
+    state.questionStart = Date.now();
+    if (isTouch()) {
+      elAns.blur();
+    } else {
+      try { elAns.focus(); } catch (e) {}
+    }
+  }
+
+  function isTouch() {
+    return ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+  }
+
+  function updateHud() {
+    elScore.textContent = state.score;
+    elRight.textContent = state.right;
+    elTime.textContent = Math.max(0, Math.ceil(state.timeLeft));
+    elBar.style.width = (state.timeLeft / TIME_LIMIT * 100) + '%';
+    if (state.timeLeft <= 10) elTimeChip.classList.add('warn');
+    else elTimeChip.classList.remove('warn');
+  }
+
+  function floatText(txt, color, x, y) {
+    var d = document.createElement('div');
+    d.className = 'overlay-float';
+    d.textContent = txt;
+    d.style.color = color;
+    d.style.left = x + 'px';
+    d.style.top = y + 'px';
+    document.body.appendChild(d);
+    setTimeout(function () { d.remove(); }, 900);
+  }
+
+  function showFloat(txt, color) {
+    var r = elGamePanel.getBoundingClientRect();
+    floatText(txt, color, r.left + r.width / 2 - 40 + randInt(-30, 30), r.top + 20);
+  }
+
+  function submit() {
+    if (!state.running || !state.cur) return;
+    var raw = elAns.value.trim();
+    if (raw === '') {
+      elHint.textContent = '请先输入答案哦';
+      elHint.className = 'hint bad';
+      return;
+    }
+    var val = Number(raw);
+    if (isNaN(val)) {
+      elHint.textContent = '只能输入数字哦';
+      elHint.className = 'hint bad';
+      elAns.value = '';
+      return;
+    }
+    var cost = Math.ceil(state.cur.answer / 10);
+    if (val === state.cur.answer) {
+      state.right++;
+      state.combo++;
+      var gain = BASE;
+      // 速度奖励：答得越快额外分越多（最多 +15）
+      var elapsed = (Date.now() - state.questionStart) / 1000;
+      var speed = Math.max(0, 15 - Math.floor(elapsed / 1.2) * 3);
+      gain += speed;
+      // 连击奖励
+      if (state.combo >= 3) {
+        gain += Math.min(10, (state.combo - 2) * 2);
+      }
+      state.score += gain;
+      elAns.className = 'correct';
+      elHint.textContent = '答对了！+' + gain + ' 分' + (state.combo >= 3 ? '　连击 x' + state.combo : '');
+      elHint.className = 'hint ok';
+      showFloat('+' + gain, '#6ff0a8');
+      if (state.combo >= 3) showFloat('连击x' + state.combo, '#ffd86f');
+    } else {
+      state.wrong++;
+      state.combo = 0;
+      state.score = Math.max(0, state.score - 5);
+      elAns.className = 'wrong';
+      elHint.textContent = '答错了，正确答案是 ' + state.cur.answer + '（-5 分）';
+      elHint.className = 'hint bad';
+      showFloat('-5', '#ff8f8f');
+      elGamePanel.classList.add('shake');
+      setTimeout(function () { elGamePanel.classList.remove('shake'); }, 380);
+    }
+    updateHud();
+    setTimeout(nextQuestion, 420);
+  }
+
+  function tick() {
+    if (!state.running) return;
+    var now = Date.now();
+    var dt = (now - state.lastTick) / 1000;
+    state.lastTick = now;
+    state.timeLeft -= dt;
+    if (state.timeLeft <= 0) {
+      state.timeLeft = 0;
+      updateHud();
+      endGame();
+      return;
+    }
+    updateHud();
+  }
+
+  function startGame() {
+    state.running = true;
+    state.score = 0;
+    state.right = 0;
+    state.wrong = 0;
+    state.combo = 0;
+    state.timeLeft = TIME_LIMIT;
+    state.lastTick = Date.now();
+    startScreen.classList.add('hidden');
+    endScreen.classList.add('hidden');
+    elAns.disabled = false;
+    updateHud();
+    nextQuestion();
+    if (state.tickId) clearInterval(state.tickId);
+    state.tickId = setInterval(tick, 100);
+  }
+
+  function endGame() {
+    state.running = false;
+    if (state.tickId) { clearInterval(state.tickId); state.tickId = null; }
+    elAns.disabled = true;
+    elAns.value = '';
+    elQ.innerHTML = '时间到！';
+    elHint.textContent = '';
+    document.getElementById('finalScore').textContent = state.score;
+    document.getElementById('finalRight').textContent = state.right;
+    document.getElementById('finalWrong').textContent = state.wrong;
+    var total = state.right + state.wrong;
+    document.getElementById('finalAcc').textContent = (total ? Math.round(state.right / total * 100) : 0) + '%';
+    var nb = document.getElementById('newBest');
+    if (state.score > best) {
+      best = state.score;
+      try { localStorage.setItem('xinsuan_best', String(best)); } catch (e) {}
+      elBest.textContent = best;
+      nb.classList.remove('hidden');
+    } else {
+      nb.classList.add('hidden');
+    }
+    endScreen.classList.remove('hidden');
+  }
+
+  // 触屏数字键盘
+  elPad.addEventListener('click', function (e) {
+    var btn = e.target.closest('.key');
+    if (!btn) return;
+    var k = btn.getAttribute('data-k');
+    if (k === 'back') {
+      elAns.value = elAns.value.slice(0, -1);
+    } else if (k === 'enter') {
+      submit();
+      return;
+    } else {
+      if (elAns.value.length < 6) elAns.value += k;
+    }
+    elAns.className = '';
+  });
+
+  // 键盘支持
+  window.addEventListener('keydown', function (e) {
+    if (!state.running) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        if (!endScreen.classList.contains('hidden')) startGame();
+        else startGame();
+      }
+      return;
+    }
+    if (/^[0-9]$/.test(e.key)) {
+      if (elAns.value.length < 6) elAns.value += e.key;
+      elAns.className = '';
+      e.preventDefault();
+    } else if (e.key === 'Backspace') {
+      elAns.value = elAns.value.slice(0, -1);
+      e.preventDefault();
+    } else if (e.key === 'Enter' || e.key === '=') {
+      submit();
+      e.preventDefault();
+    } else if (e.key === 'Escape') {
+      startGame();
+      e.preventDefault();
+    } else if (e.key === '-') {
+      elAns.value = '-' + elAns.value;
+    }
+  });
+
+  document.getElementById('startBtn').addEventListener('click', startGame);
+  document.getElementById('againBtn').addEventListener('click', startGame);
+  elAns.addEventListener('input', function () { elAns.className = ''; });
+
+  // 防止双击缩放
+  document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+  var lastTouch = 0;
+  document.addEventListener('touchend', function (e) {
+    var now = Date.now();
+    if (now - lastTouch < 300) e.preventDefault();
+    lastTouch = now;
+  }, { passive: false });
+})();
+</script>
+</body>
+</html>

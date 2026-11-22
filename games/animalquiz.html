@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-sidable=no">
+<title>动物知识赛</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;min-height:100%}
+  body{
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Heiti SC",sans-serif;
+    background:linear-gradient(160deg,#1f4037 0%,#2d6a4f 40%,#40916c 100%);
+    background-attachment:fixed;
+    color:#fff;display:flex;justify-content:center;align-items:flex-start;
+    padding:16px 12px 32px;
+  }
+  .wrap{width:100%;max-width:640px}
+  .card{
+    background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);
+    border-radius:20px;padding:18px 16px;backdrop-filter:blur(6px);
+    box-shadow:0 10px 30px rgba(0,0,0,.28);
+  }
+  h1{
+    margin:0 0 4px;font-size:26px;text-align:center;letter-spacing:2px;
+    text-shadow:0 2px 6px rgba(0,0,0,.35)
+  }
+  .sub{text-align:center;font-size:13px;opacity:.85;margin-bottom:14px}
+  .rules{
+    font-size:13.5px;line-height:1.7;background:rgba(0,0,0,.18);
+    border-radius:12px;padding:10px 12px;margin-bottom:14px;
+  }
+  .rules b{color:#ffd166}
+  .bar{height:10px;background:rgba(0,0,0,.25);border-radius:99px;overflow:hidden;margin:6px 0 14px}
+  .bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd166,#ff9f1c);transition:width .4s ease}
+  .meta{display:flex;justify-content:space-between;font-size:13px;opacity:.9;margin-bottom:6px}
+  .score{font-weight:700;color:#ffd166}
+  .qbox{
+    background:rgba(255,255,255,.95);color:#222;border-radius:14px;padding:14px;
+    margin-bottom:12px
+  }
+  .qtag{font-size:12px;color:#2d6a4f;font-weight:700;letter-spacing:1px}
+  .qtext{font-size:18px;font-weight:700;margin:6px 0 12px;line-height:1.5}
+  .opts{display:flex;flex-direction:column;gap:9px}
+  .opt{
+    display:flex;align-items:center;gap:10px;background:#f1f7f4;border:2px solid #d5e3dc;
+    border-radius:12px;padding:11px 12px;font-size:15.5px;cursor:pointer;
+    transition:transform .12s, background .2s, border-color .2s;color:#223;
+    user-select:none;text-align:left;width:100%;font-family:inherit  }
+  .opt:active{transform:scale(.98)}
+  .opt .k{
+    flex:0 0 26px;height:26px;border-radius:50%;background:#2d6a4f;color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700
+  }
+  .opt.right{background:#d7f5e3;border-color:#2d6a4f}
+  .opt.right .k{background:#2d6a4f}
+  .opt.wrong{background:#ffd9d9;border-color:#e03131}
+  .opt.wrong .k{background:#e03131}
+  .opt.locked{opacity:.75}
+  .fb{
+    margin-top:12px;border-radius:12px;padding:11px 12px;font-size:14.5px;line-height:1.65;
+    display:none
+  }
+  .fb.show{display:block}
+  .fb.ok{background:#e7f8ee;color:#1b5e38;border-left:5px solid #2d6a4f}
+  .fb.no{background:#ffe9e9;color:#8b1a1a;border-left:5px solid #e03131}
+  .fb .ans{font-weight:800}
+  .btn{
+    border:none;border-radius:14px;padding:14px 18px;font-size:17px;font-weight:700;
+    cursor:pointer;font-family:inherit;width:100%;
+    background:linear-gradient(90deg,#ffd166,#ff9f1c);color:#3b2a00;
+    box-shadow:0 5px 0 #d9822b;transition:transform .1s, box-shadow .1s
+  }
+  .btn:active{transform:translateY(3px);box-shadow:0 2px 0 #d9822b}
+  .btn.alt{background:linear-gradient(90deg,#8ecae6,#4dabf7);color:#06304a;box-shadow:0 5px 0 #2b7fc0}
+  .btn.alt:active{box-shadow:0 2px 0 #2b7fc0}
+  .btn.ghost{background:rgba(255,255,255,.14);color:#fff;box-shadow:none;border:1px solid rgba(255,255,255,.3);font-weight:600}
+  .btn.ghost:active{box-shadow:none;transform:translateY(2px)}
+  .row{display:flex;gap:10px}
+  .row .btn{flex:1}
+  .hint{font-size:12.5px;opacity:.8;text-align:center;margin-top:10px;line-height:1.6}
+  .result{display:none}
+  .result.show{display:block;animation:fade .35s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .big{text-align:center;font-size:52px;margin:6px 0}
+  .grade{text-align:center;font-size:22px;font-weight:800;color:#ffd166;margin-bottom:4px}
+  .greet{text-align:center;font-size:14.5px;opacity:.9;margin-bottom:14px}
+  .list{font-size:14px;line-height:1.75;max-height:52vh;overflow:auto;padding-right:4px}
+  .item{background:rgba(255,255,255,.1);border-radius:10px;padding:9px 11px;margin-bottom:8px;border-left:4px solid #888}
+  .item.ok{border-left-color:#6bdc8c}
+  .item.no{border-left-color:#ff7676}
+  .item .t{font-weight:700;font-size:14.5px;margin-bottom:2px}
+  .item .d{opacity:.9;font-size:13px}
+  .item .d .y{color:#8ff0ad;font-weight:700}
+  .item .d .n{color:#ffb3b3;font-weight:700}
+  .hidden{display:none !important}
+  .keys{margin-top:6px;font-size:12.5px;opacity:.85;line-height:1.7;background:rgba(0,0,0,.16);border-radius:10px;padding:9px 11px}
+  .keys kbd{background:rgba(255,255,255,.18);border-radius:5px;padding:1px 6px;font-family:inherit;font-size:12px}
+  @media (max-width:380px){ .qtext{font-size:16.5px} .opt{font-size:14.5px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 开始界面 -->
+  <div id="startScreen" class="card">
+    <h1>🐾 动物知识赛 🐾</h1>
+    <div class="sub">10 道动物常识题 · 看看你知道多少</div>
+    <div class="rules">
+      🎯 <b>玩法：</b>共<b>10 道</b>单选题，每题限时<b>20 秒</b>。<br>
+      ✅ 答对 +10 分（用时越快加分越多，最多 +15 分）<br>
+      ❌ 答错或超时不得分，可查看正确答案与解释。<br>
+      🏆 全部答完后结算总分、评级，并列出每题正确答案。<br>
+      ⌨️ 电脑可用 <b>1~4</b> 或 <b>A/B/C/D</b> 选择，<b>空格/回车</b> 下一题；手机请直接点按选项。
+    </div>
+    <div class="keys">
+      📱<b>手机操作：</b>直接点击选项作答 → 点击“下一题”继续 →结束后点击“再来一局”。<br>
+ 🖥️ <b>键盘操作：</b><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd> 选择答案，<kbd>空格</kbd> /<kbd>Enter</kbd> 下一题。
+    </div>
+    <div style="height:14px"></div>
+    <button class="btn" id="startBtn">开始比赛</button>
+  </div>
+
+  <!-- 答题界面 -->
+  <div id="playScreen" class="card hidden">
+    <div class="meta">
+      <span id="qIndex">第 1 / 10 题</span>
+      <span class="score">得分：<span id="scoreVal">0</span></span>
+    </div>
+    <div class="bar"><i id="timeBar"></i></div>
+    <div class="meta" style="margin-bottom:12px">
+      <span id="timerTxt">⏱ 20 秒</span>
+      <span id="comboTxt"></span>
+    </div>
+
+    <div class="qbox">
+      <div class="qtag" id="qTag">动物常识</div>
+      <div class="qtext" id="qText">题目加载中…</div>
+      <div class="opts" id="opts"></div>
+      <div class="fb" id="fb"></div>
+    </div>
+
+    <button class="btn hidden" id="nextBtn">下一题</button>
+    <div class="hint" id="hintTxt">点击选项作答 · 剩余 4 题</div>
+  </div>
+
+  <!-- 结算界面 -->
+  <div id="resultScreen" class="card result">
+    <h1>🎉 比赛结束 🎉</h1>
+    <div class="big" id="emoji">🏆</div>
+    <div class="grade" id="gradeText">优秀</div>
+    <div class="greet" id="greetText"></div>
+    <div class="qbox" style="text-align:center">
+      <div style="font-size:15px;color:#555">总分</div>
+      <div style="font-size:44px;font-weight:800;color:#2d6a4f;line-height:1.2" id="finalScore">0</div>
+      <div style="font-size:14px;color:#555" id="finalDetail"></div>
+    </div>
+    <div style="font-size:15px;font-weight:700;margin:14px 0 8px">📋 全部题目与正确答案</div>
+    <div class="list" id="reviewList"></div>
+    <div style="height:10px"></div>
+    <button class="btn" id="restartBtn">再来一局</button>
+    <div style="height:8px"></div>
+    <button class="btn ghost" id="backBtn">返回首页</button>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  const QUESTIONS = [
+    {
+      q: "世界上现存体型最大的动物是？",
+      opts: ["蓝鲸", "非洲象", "鲸鲨", "抹香鲸"],
+      a: 0,
+      tip: "蓝鲸是地球上已知最大的动物，体长可超过 30 米，体重可达 200 吨，比任何恐龙都重。"
+    },
+    {
+      q: "章鱼有几颗心脏？",
+      opts: ["1颗", "2 颗", "3 颗", "4 颗"],
+      a: 2,
+      tip: "章鱼有 3 颗心脏：2 颗鳃心负责把血液泵向鳃，1 颗体心负责把血液泵向全身。"
+    },
+    {
+      q: "大熊猫主要吃什么为生？",
+      opts: ["竹子", "鱼", "苹果", "竹笋和嫩竹叶"],
+      a: 3,
+      tip: "大熊猫 99% 的食物是竹子，一天要吃 12~38公斤；竹笋、嫩竹叶是它们的最爱。"
+    },
+    {
+      q: "蜂鸟是唯一能够_____的鸟类？",
+      opts: ["潜水", "倒着飞", "在空中悬停", "长距离滑翔"],
+      a: 2,
+      tip: "蜂鸟每秒振翅 50~80 次，可以像直升机一样在空中悬停，甚至能倒着飞，还能飞越喜马拉雅山。"
+    },
+    {
+      q: "以下哪种动物是“冬眠”而不是“夏眠”的？",
+      opts: ["蚂蚁", "睡鼠", "肺鱼（非洲肺鱼）", "罗非鱼"],
+      a: 1,
+      tip: "睡鼠和刺猬、熊一样会冬眠；非洲肺鱼和罗非鱼则是在炎热的旱季钻入泥中“夏眠”。"
+    },
+    {
+      q: "长颈鹿的颈椎有几块？",
+      opts: ["7 块", "14 块", "20 块", "32 块"],
+      a: 0,
+      tip: "长颈鹿和人一样只有 7 块颈椎，只是每一块都很长，可长达 30厘米左右。"
+    },
+    {
+      q: "哪种动物的舌头可以独立于身体运动？",
+      opts: ["变色龙", "蛇", "变色龙（正确答案见解析）", "壁虎"],
+      a: 0,
+      tip: "变色龙的舌头能弹出很远，可达体长的 1.5~2 倍，靠黏性和弹簧结构捕获昆虫。"
+    },
+    {
+      q: "猫头鹰的眼睛有什么特点？",
+      opts: ["只能分辨黑白", "瞳孔固定不能收缩", "可以转动眼球但转动幅度很小，靠头部转动看四周", "没有视网膜"],
+      a: 2,
+      tip: "猫头鹰的眼球几乎固定在眼眶中，只能转动头部来观察，视野非常宽广；它的脖子可旋转近 270 度。"
+    },
+    {
+      q: "地球上现存体型最大的灵长类动物是？",
+      opts: ["黑猩猩", "大猩猩", "红毛猩猩", "长臂猿"],
+      a: 1,
+      tip: "雄性东部低地大猩猩身高可达 1.8 米以上、体重超过 180 公斤，是现存最大的灵长类动物。"
+    },
+    {
+      q: "沙漠骆驼的驼峰主要用来储存什么？",
+      opts: ["水", "脂肪", "干草", "热量（正确答案见解析）"],
+      a: 1,
+      tip: "驼峰储存的是脂肪，在缺粮时可分解供能并产生代谢水；真正的水储存在血液和身体组织里。"
+    }
+  ];
+
+  // 修正两处含糊的选项文本
+  QUESTIONS[6].opts = ["变色龙", "蛇", "鳄鱼", "壁虎"];
+  QUESTIONS[9].opts = ["水", "脂肪", "干草", "电解质溶液"];
+
+  const TOTAL = QUESTIONS.length;
+  const TIME_LIMIT = 20;
+
+  const el = id => document.getElementById(id);
+  const startScreen = el("startScreen");
+  const playScreen = el("playScreen");
+  const resultScreen = el("resultScreen");
+  const optsBox = el("opts");
+  const fb = el("fb");
+  const nextBtn = el("nextBtn");
+  const timeBar = el("timeBar");
+  const timerTxt = el("timerTxt");
+
+  let idx = 0, score = 0, correctCount = 0, combo = 0, maxCombo = 0;
+  let answered = false, timerId = null, leftTime = TIME_LIMIT, startTime = 0;
+
+  function shuffle(arr){
+    const a = arr.slice();
+    for(let i=a.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [a[i],a[j]] = [a[j],a[i]];
+    }
+    return a;
+  }
+
+  function showStart(){
+    clearInterval(timerId);
+    startScreen.classList.remove("hidden");
+    playScreen.classList.add("hidden");
+    resultScreen.classList.remove("show");
+  }
+
+  function startGame(){
+    idx = 0; score = 0; correctCount = 0; combo = 0; maxCombo = 0;
+    startScreen.classList.add("hidden");
+    resultScreen.classList.remove("show");
+    playScreen.classList.remove("hidden");
+    renderQuestion();
+  }
+
+  function renderQuestion(){
+    const item = QUESTIONS[idx];
+    answered = false;
+    leftTime = TIME_LIMIT;
+    startTime = Date.now();
+
+    el("qIndex").textContent = "第 " + (idx+1) + " / " + TOTAL + " 题";
+    el("scoreVal").textContent = score;
+    el("comboTxt").textContent = combo >= 2 ? ("🔥 连对 " + combo + " 题！") : "";
+    el("qText").textContent = item.q;
+    fb.className = "fb";
+    fb.innerHTML = "";
+    nextBtn.classList.add("hidden");
+    el("hintTxt").textContent = "点击选项作答 · 还剩 " + (TOTAL - idx - 1) + " 题";
+
+    optsBox.innerHTML = "";
+    const order = shuffle(item.opts.map((t,i)=>({t,i})));
+    order.forEach((o,pos)=>{
+      const b = document.createElement("button");
+      b.className = "opt";
+      b.type = "button";
+      b.dataset.key = String(pos+1);
+      b.dataset.idx = String(o.i);
+      b.innerHTML = '<span class="k">' + "ABCD"[pos] + '</span><span>' + o.t + '</span>';
+      b.addEventListener("click", ()=>choose(o.i, pos));
+      optsBox.appendChild(b);
+    });
+
+    updateTimerUI();
+    clearInterval(timerId);
+    timerId = setInterval(()=>{
+      leftTime -= 0.1;
+      if(leftTime <= 0){
+        leftTime = 0;
+        clearInterval(timerId);
+        timeoutAnswer();
+      }
+      updateTimerUI();
+    }, 100);
+  }
+
+  function updateTimerUI(){
+    const pct = Math.max(0, leftTime / TIME_LIMIT) * 100;
+    timeBar.style.width = pct + "%";
+    timerTxt.textContent = "⏱ " + Math.ceil(leftTime) + " 秒";
+    if(leftTime <= 5) timerTxt.style.color = "#ff8a8a";
+    else timerTxt.style.color = "";
+  }
+
+  function choose(correctIdx, pos){
+    if(answered) return;
+    answered = true;
+    clearInterval(timerId);
+    const item = QUESTIONS[idx];
+    const used = Math.min(TIME_LIMIT, (Date.now() - startTime)/1000);
+    const isRight = correctIdx === item.a;
+
+    const btns = optsBox.querySelectorAll(".opt");
+    btns.forEach((b,i)=>{
+      const bi = Number(b.dataset.idx);
+      b.classList.add("locked");
+      if(bi === item.a) b.classList.add("right");
+      else if(i === pos) b.classList.add("wrong");
+      b.disabled = true;
+    });
+
+    if(isRight){
+      combo++; maxCombo = Math.max(maxCombo, combo);
+      correctCount++;
+      const bonus = Math.round(5 * (leftTime / TIME_LIMIT)); // 0~5
+      const gain = 10 + bonus;
+      score += gain;
+      fb.className = "fb ok show";
+      fb.innerHTML = "✅<b>回答正确！</b> 本题得分 <b>+" + gain + "</b> 分" +
+        (bonus > 0 ? "（含速度奖励 +" + bonus + "）" : "") +
+        "<br>📖 <b>解析：</b>" + item.tip;
+    }else{
+      combo = 0;
+      const ansTxt = item.opts[item.a];
+      fb.className = "fb no show";
+      fb.innerHTML = "❌ <b>回答错误。</b> 正确答案是 <span class='ans'>" + ansTxt + "</span><br>" +
+        "📖 <b>解析：</b>" + item.tip;
+    }
+    el("scoreVal").textContent = score;
+    el("comboTxt").textContent = combo >= 2 ? ("🔥 连对 " + combo + " 题！") : "";
+    nextBtn.classList.remove("hidden");
+    nextBtn.textContent = (idx === TOTAL-1) ? "查看成绩 🏁" : "下一题 ▶";
+    el("hintTxt").textContent = "点击按钮继续 · 剩余 " + (TOTAL - idx - 1) + " 题";
+  }
+
+  function timeoutAnswer(){
+    if(answered) return;
+    answered = true;
+    const item = QUESTIONS[idx];
+    combo = 0;
+    const btns = optsBox.querySelectorAll(".opt");
+    btns.forEach(b=>{
+      const bi = Number(b.dataset.idx);
+      b.classList.add("locked");
+      if(bi === item.a) b.classList.add("right");
+      b.disabled = true;
+    });
+    fb.className = "fb no show";
+    fb.innerHTML = "⏰ <b>时间到！</b> 正确答案是 <span class='ans'>" + item.opts[item.a] + "</span><br>" +
+      "📖 <b>解析：</b>" + item.tip;
+    nextBtn.classList.remove("hidden");
+    nextBtn.textContent = (idx === TOTAL-1) ? "查看成绩 🏁" : "下一题 ▶";
+    el("hintTxt").textContent = "点击按钮继续 · 剩余 " + (TOTAL - idx - 1) + " 题";
+  }
+
+  function nextQuestion(){
+    if(idx < TOTAL - 1){
+      idx++;
+      renderQuestion();
+    }else{
+      finish();
+    }
+  }
+
+  function finish(){
+    clearInterval(timerId);
+    playScreen.classList.add("hidden");
+    resultScreen.classList.add("show");
+
+    const maxScore = TOTAL * 15;
+    const rate = score / maxScore;
+    let grade, emoji, greet;
+    if(rate >= 0.85){ grade = "动物博士 🏆"; emoji = "🏆"; greet = "太厉害了！你几乎就是一本行走的动物百科。"; }
+    else if(rate >= 0.65){ grade = "优秀饲养员 ⭐"; emoji = "🎖️"; greet = "动物知识很扎实，再多了解一点就满分啦！"; }
+    else if(rate >= 0.4){ grade = "见习饲养员 🌱"; emoji = "🌿"; greet = "不错的开始，多看看下面的解析会更厉害！"; }
+    else { grade = "初次相遇 🐣"; emoji = "🥚"; greet = "别灰心，动物世界很有趣，多玩几次就熟啦！"; }
+
+    el("emoji").textContent = emoji;
+    el("gradeText").textContent = grade;
+    el("greetText").textContent = greet;
+    el("finalScore").textContent = score + " / " + maxScore;
+    el("finalDetail").textContent = "答对 " + correctCount + " / " + TOTAL + " 题 · 最高连对 " + maxCombo + " 题";
+
+    const list = el("reviewList");
+    list.innerHTML = "";
+    QUESTIONS.forEach((item,i)=>{
+      const div = document.createElement("div");
+      div.className = "item";
+      const right = item.opts[item.a];
+      div.innerHTML =
+        '<div class="t">' + (i+1) + '. ' + item.q + '</div>' +
+        '<div class="d">正确答案：<span class="y">' + right + '</span></div>' +
+        '<div class="d">' + item.tip + '</div>';
+      list.appendChild(div);
+    });
+    list.scrollTop = 0;
+  }
+
+  // 事件绑定
+  el("startBtn").addEventListener("click", startGame);
+  el("restartBtn").addEventListener("click", startGame);
+  el("backBtn").addEventListener("click", showStart);
+  nextBtn.addEventListener("click", nextQuestion);
+
+  document.addEventListener("keydown", function(e){
+    if(playScreen.classList.contains("hidden")) return;
+    const k = e.key.toLowerCase();
+    if(!answered){
+      let pos = -1;
+      if(["1","2","3","4"].indexOf(k) >= 0) pos = Number(k)-1;
+      else if(["a","b","c","d"].indexOf(k) >= 0) pos = "abcd".indexOf(k);
+      if(pos >= 0){
+        const b = optsBox.querySelectorAll(".opt")[pos];
+        if(b){ b.click(); e.preventDefault(); }
+      }
+    }else{
+      if(k === " " || k === "enter"){ nextQuestion(); e.preventDefault(); }
+    }
+  });
+
+  // 防止双击缩放（触屏体验）
+  document.addEventListener("gesturestart", function(e){ e.preventDefault(); });
+  let lastTouch = 0;
+  document.addEventListener("touchend", function(e){
+    const now = Date.now();
+    if(now - lastTouch < 300) e.preventDefault();
+    lastTouch = now;
+  }, false);
+})();
+</script>
+</body>
+</html>

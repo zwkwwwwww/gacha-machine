@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>过马路小鸡</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;background:#23313d;font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+    color:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none}
+  #wrap{display:flex;flex-direction:column;align-items:center;gap:8px;max-height:100vh;padding:6px}
+  #hud{width:360px;max-width:96vw;display:flex;justify-content:space-between;
+    font-size:16px;background:#16202a;border-radius:8px;padding:8px 14px}
+  #hud b{color:#ffd93d}
+  canvas{width:360px;max-width:96vw;height:auto;border-radius:10px;background:#7cb342;
+    display:block;touch-action:none;box-shadow:0 4px 18px rgba(0,0,0,.4)}
+  #pad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,52px);
+    gap:6px;justify-content:center}
+  #pad button{border:none;border-radius:10px;background:#3c5364;color:#fff;font-size:22px;
+    touch-action:manipulation;user-select:none}
+  #pad button:active{background:#ffd93d;color:#222}
+  #bU{grid-column:2}
+  #bL{grid-column:1;grid-row:2}#bD{grid-column:2;grid-row:2}#bR{grid-column:3;grid-row:2}
+  #overlay{position:fixed;inset:0;background:rgba(10,16,22,.82);display:flex;
+    align-items:center;justify-content:center;z-index:10}
+  #panel{background:#1d2a36;border-radius:14px;padding:28px 30px;text-align:center;max-width:88vw}
+  #panel h1{font-size:26px;margin-bottom:10px;color:#ffd93d}
+  #panel p{font-size:14px;line-height:1.8;margin-bottom:16px;color:#cfe0ee}
+  #panel .big{font-size:22px;color:#ffd93d;margin-bottom:14px}
+  #panel button{font-size:18px;padding:12px 36px;border:none;border-radius:10px;
+    background:#ffd93d;color:#222;font-weight:bold;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="hud"><span>得分：<b id="score">0</b></span><span>最高：<b id="best">0</b></span><span>速度：<b id="lv">1</b>x</span></div>
+  <canvas id="cv" width="360" height="640"></canvas>
+  <div id="pad">
+    <button id="bU">▲</button>
+    <button id="bL">◀</button><button id="bD">▼</button><button id="bR">▶</button>
+  </div>
+</div>
+<div id="overlay">
+  <div id="panel">
+    <h1>🐔 过马路小鸡</h1>
+    <p>方向键 / WASD 或 滑动屏幕 / 触屏按钮<br>控制小鸡躲避汽车，穿过马路！<br>每成功过一条马路 +1 分，车辆会越来越快！</p>
+    <div class="big" id="ovText"></div>
+    <button id="btnStart">开始游戏</button>
+  </div>
+</div>
+<script>
+(function(){
+"use strict";
+var W=360,H=640,T=40,ROWS=16,ROAD_TOP=3,ROAD_BOT=12;
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+var scoreEl=document.getElementById('score'),bestEl=document.getElementById('best'),lvEl=document.getElementById('lv');
+var overlay=document.getElementById('overlay'),panelBtn=document.getElementById('btnStart'),
+    ovText=document.getElementById('ovText'),panel=document.getElementById('panel');
+var state='start',score=0,best=0,speedMul=1,lanes=[],chick,anim=0;
+var CAR_COLORS=['#e53935','#1e88e5','#fbc02d','#8e24aa','#00897b','#f57c00','#546e7a'];
+
+try{best=parseInt(localStorage.getItem('chickBest')||'0',10)||0;}catch(e){}
+bestEl.textContent=best;
+
+function makeLanes(){
+  lanes=[];
+  for(var r=ROAD_TOP;r<=ROAD_BOT;r++){
+    var dir=(r%2===0)?1:-1;
+    var len=52+Math.random()*30;
+    var gap=110+Math.random()*160;
+    var n=Math.ceil((W+gap+120)/(len+gap));
+    var off=Math.random()*(len+gap);
+    var cars=[];
+    for(var i=0;i<n;i++)cars.push({x:off+i*(len+gap),c:CAR_COLORS[Math.floor(Math.random()*CAR_COLORS.length)]});
+    lanes.push({r:r,dir:dir,len:len,gap:gap,cars:cars,
+      base:(55+Math.random()*85)});
+  }
+}
+function resetChick(){
+  chick={gx:4,gr:0,px:4*T,py:H-T,tx:4*T,ty:H-T};
+}
+function startGame(){
+  makeLanes();resetChick();
+  score=0;speedMul=1;state='play';anim=0;
+  overlay.style.display='none';
+  scoreEl.textContent='0';lvEl.textContent='1';
+}
+function gameOver(){
+  state='over';
+  if(score>best){best=score;try{localStorage.setItem('chickBest',''+best);}catch(e){}}
+  bestEl.textContent=best;
+  ovText.innerHTML='本局得分：'+score+' 分<br>最高纪录：'+best+' 分';
+  panelBtn.textContent='重新开始';
+  overlay.style.display='flex';
+}
+function move(dx,dy){
+  if(state!=='play')return;
+  var nx=chick.gx+dx,ny=chick.gr+dy;
+  if(nx<0||nx>8||ny<0||ny>ROWS-1)return;
+  chick.gx=nx;chick.gr=ny;
+  chick.tx=nx*T;chick.ty=H-(ny+1)*T;
+  if(ny>=ROAD_TOP-1+0&&ny>ROAD_BOT){ // 到达顶部草地
+    score++;scoreEl.textContent=score;
+    speedMul=Math.min(3.2,speedMul*1.13);
+    lvEl.textContent=Math.round(speedMul*10)/10;
+    chick.gx=4;chick.gr=0;chick.tx=4*T;chick.ty=H-T;
+  }
+}
+function hit(){
+  var bx=chick.px+8,bw=24,by=chick.py+8,bh=24;
+  for(var i=0;i<lanes.length;i++){
+    var L=lanes[i],y=H-(L.r+1)*T;
+    if(by+bh<y||by>y+T)continue;
+    for(var j=0;j<L.cars.length;j++){
+      var cx=L.cars[j].x;
+      if(bx<cx+L.len&&bx+bw>cx)return true;
+    }
+  }
+  return false;
+}
+function update(dt){
+  if(state!=='play')return;
+  var k=Math.min(1,dt*14);
+  chick.px+=(chick.tx-chick.px)*k;
+  chick.py+=(chick.ty-chick.py)*k;
+  for(var i=0;i<lanes.length;i++){
+    var L=lanes[i],span=L.cars.length*(L.len+L.gap);
+    for(var j=0;j<L.cars.length;j++){
+      var c=L.cars[j];
+      c.x+=L.dir*L.base*speedMul*dt;
+      if(L.dir>0&&c.x>W+80)c.x-=span;
+      if(L.dir<0&&c.x<-L.len-80)c.x+=span;
+    }
+  }
+  if(hit())gameOver();
+}
+function drawGrass(y){
+  ctx.fillStyle='#7cb342';ctx.fillRect(0,y,W,T*3);
+  ctx.fillStyle='#689f38';
+  for(var x=6;x<W;x+=26)ctx.fillRect(x,y+10+((x/26)%2)*14,5,5);
+}
+function drawRoad(y){
+  ctx.fillStyle='#37474f';ctx.fillRect(0,y,W,T*(ROAD_BOT-ROAD_TOP+1));
+  ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=2;ctx.setLineDash([14,12]);
+  for(var r=ROAD_TOP+1;r<=ROAD_BOT;r++){
+    var ly=H-r*T;
+    ctx.beginPath();ctx.moveTo(0,ly);ctx.lineTo(W,ly);ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  ctx.strokeStyle='rgba(255,255,255,.35)';
+  ctx.strokeRect(0.5,y+0.5,W-1,T*(ROAD_BOT-ROAD_TOP+1)-1);
+}
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  var roadY=H-(ROAD_BOT+1)*T;
+  drawGrass(0);drawRoad(roadY);drawGrass(H-T);
+  // 顶部小旗
+  ctx.fillStyle='#d84315';ctx.fillRect(180,10,26,16);
+  ctx.fillStyle='#eceff1';ctx.fillRect(178,8,3,24);
+  // 车辆
+  for(var i=0;i<lanes.length;i++){
+    var L=lanes[i],y=H-(L.r+1)*T;
+    for(var j=0;j<L.cars.length;j++){
+      var c=L.cars[j],x=c.x;
+      ctx.fillStyle=c.c;
+      roundRect(x,y+6,L.len,T-12,6);
+      ctx.fillStyle='rgba(255,255,255,.85)';
+      if(L.dir>0)roundRect(x+L.len-16,y+11,10,T-22,3);
+      else roundRect(x+6,y+11,10,T-22,3);
+      ctx.fillStyle='#263238';
+      ctx.fillRect(x+8,y+T-11,10,5);
+      ctx.fillRect(x+L.len-18,y+T-11,10,5);
+      ctx.fillRect(x+8,y+6,10,4);
+      ctx.fillRect(x+L.len-18,y+6,10,4);
+    }
+  }
+  // 小鸡
+  var cx2=chick.px+20,cy2=chick.py+20;
+  ctx.fillStyle='#fff';ctx.beginPath();
+  ctx.ellipse(cx2,cy2+2,12,11,0,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(cx2,cy2-8,7,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#f57f17';
+  ctx.beginPath();ctx.moveTo(cx2+7,cy2-8);ctx.lineTo(cx2+13,cy2-6);ctx.lineTo(cx2+7,cy2-4);ctx.fill();
+  ctx.beginPath();ctx.moveTo(cx2-3,cy2-14);ctx.lineTo(cx2,cy2-19);ctx.lineTo(cx2+3,cy2-14);ctx.fill();
+  ctx.fillStyle='#e53935';ctx.beginPath();ctx.arc(cx2+2,cy2-2,3,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#263238';ctx.beginPath();ctx.arc(cx2+3,cy2-10,1.6,0,Math.PI*2);ctx.fill();
+}
+function roundRect(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();ctx.fill();
+}
+var last=0;
+function loop(ts){
+  var dt=Math.min(0.05,(ts-last)/1000||0.016);last=ts;
+  update(dt);draw();
+  requestAnimationFrame(loop);
+}
+// 键盘
+document.addEventListener('keydown',function(e){
+  var m={ArrowUp:[0,1],ArrowDown:[0,-1],ArrowLeft:[-1,0],ArrowRight:[1,0],
+    w:[0,1],s:[0,-1],a:[-1,0],d:[1,0],W:[0,1],S:[0,-1],A:[-1,0],D:[1,0]};
+  if(m[e.key]){e.preventDefault();move(m[e.key][0],m[e.key][1]);}
+  if(e.key===' '&&state!=='play'){e.preventDefault();startGame();}
+});
+// 触屏滑动
+var sx=0,sy0=0,st=false;
+cv.addEventListener('touchstart',function(e){e.preventDefault();
+  st=true;var t=e.touches[0];sx=t.clientX;sy0=t.clientY;},{passive:false});
+cv.addEventListener('touchend',function(e){e.preventDefault();
+  if(!st)return;st=false;var t=e.changedTouches[0];
+  var dx=t.clientX-sx,dy=t.clientY-sy0;
+  if(Math.abs(dx)<18&&Math.abs(dy)<18){move(0,1);return;}
+  if(Math.abs(dx)>Math.abs(dy))move(dx>0?1:-1,0);
+  else move(0,dy<0?1:-1);
+},{passive:false});
+// 触屏按钮
+function bindBtn(id,dx,dy){
+  document.getElementById(id).addEventListener('touchstart',function(e){
+    e.preventDefault();move(dx,dy);
+  },{passive:false});
+  document.getElementById(id).addEventListener('mousedown',function(e){
+    e.preventDefault();move(dx,dy);
+  });
+}
+bindBtn('bU',0,1);bindBtn('bD',0,-1);bindBtn('bL',-1,0);bindBtn('bR',1,0);
+panelBtn.addEventListener('click',startGame);
+makeLanes();resetChick();draw();
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

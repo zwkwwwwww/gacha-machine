@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>找规律数列</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  body{
+    min-height:100vh;
+    background:linear-gradient(160deg,#1b1040 0%,#2d1b5e 45%,#3d1f6b 100%);
+    color:#f4f0ff;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;
+    display:flex;align-items:center;justify-content:center;
+    padding:16px;
+  }
+  .wrap{width:100%;max-width:520px;}
+  .card{
+    background:rgba(255,255,255,.07);
+    border:1px solid rgba(255,255,255,.14);
+    border-radius:20px;
+    box-shadow:0 18px 50px rgba(0,0,0,.45);
+    backdrop-filter:blur(8px);
+    overflow:hidden;
+  }
+  header{
+    padding:18px 20px 14px;
+    background:linear-gradient(90deg,rgba(255,193,7,.22),rgba(255,105,180,.18));
+    border-bottom:1px solid rgba(255,255,255,.12);
+  }
+  h1{font-size:22px;letter-spacing:2px;display:flex;align-items:center;gap:8px;}
+  h1 .dot{width:10px;height:10px;border-radius:50%;background:#ffd166;box-shadow:0 0 12px #ffd166;}
+  .bar{display:flex;gap:8px;margin-top:12px;}
+  .stat{
+    flex:1;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.1);
+    border-radius:12px;padding:7px 6px;text-align:center;
+  }
+  .stat b{display:block;font-size:19px;color:#ffd166;font-variant-numeric:tabular-nums;}
+  .stat span{font-size:11px;opacity:.75;letter-spacing:1px;}
+  .track{height:8px;background:rgba(0,0,0,.3);border-radius:99px;margin-top:12px;overflow:hidden;}
+  .track i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd166,#ff7ab6);transition:width .35s ease;}
+  main{padding:20px;}
+  .tip{
+    font-size:13px;line-height:1.7;opacity:.82;
+    background:rgba(255,255,255,.06);border-left:3px solid #ffd166;
+    padding:9px 12px;border-radius:0 10px 10px 0;margin-bottom:16px;
+  }
+  .tip b{color:#ffd166;}
+  .seq{
+    display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;
+    background:rgba(0,0,0,.28);border-radius:16px;padding:18px 12px;margin-bottom:8px;
+    border:1px dashed rgba(255,255,255,.16);
+  }
+  .num{
+    min-width:46px;height:52px;padding:0 8px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;
+    background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.05));
+    border:1px solid rgba(255,255,255,.2);border-radius:12px;
+    animation:pop .3s ease both;
+  }
+  .num.q{background:linear-gradient(180deg,#ffd166,#f0a500);color:#3a2500;border-color:#ffe6a3;box-shadow:0 0 18px rgba(255,209,102,.5);}
+  .num.fade{opacity:.45;}
+  @keyframes pop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+  .ask{text-align:center;font-size:15px;margin:14px 0 14px;opacity:.95;}
+  .ask span{color:#ffd166;font-weight:700;}
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .opt{
+    padding:15px 10px;font-size:21px;font-weight:700;font-variant-numeric:tabular-nums;
+    background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.18);
+    border-radius:14px;color:#fff;cursor:pointer;position:relative;
+    transition:transform .12s ease,background .2s,border-color .2s;
+    user-select:none;
+  }
+  .opt:active{transform:scale(.96);}
+  .opt.right{background:linear-gradient(180deg,#4ade80,#16a34a);border-color:#86efac;animation:shake .35s;}
+  .opt.wrong{background:linear-gradient(180deg,#f87171,#dc2626);border-color:#fca5a5;}
+  .opt[disabled]{opacity:.55;cursor:not-allowed;}
+  .opt .mark{position:absolute;top:4px;right:8px;font-size:14px;}
+  .fb{
+    margin-top:16px;min-height:56px;padding:12px 14px;border-radius:14px;
+    font-size:14px;line-height:1.6;display:none;
+    background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);
+  }
+  .fb.show{display:block;animation:pop .3s ease both;}
+  .fb.ok{border-color:rgba(74,222,128,.6);background:rgba(74,222,128,.12);}
+  .fb.no{border-color:rgba(248,113,113,.6);background:rgba(248,113,113,.12);}
+  .fb .rule{color:#ffd166;font-weight:700;}
+  .next{
+    width:100%;margin-top:12px;padding:14px;font-size:16px;font-weight:700;letter-spacing:2px;
+    border:none;border-radius:14px;cursor:pointer;color:#3a2500;
+    background:linear-gradient(180deg,#ffd166,#f4a300);box-shadow:0 6px 16px rgba(0,0,0,.35);
+    transition:transform .12s;
+  }
+  .next:active{transform:scale(.97);}
+  .next.gray{background:linear-gradient(180deg,#8b8ba3,#5c5c74);color:#e6e6f0;}
+  .over{text-align:center;padding:8px 0 4px;}
+  .over .big{font-size:52px;font-weight:800;color:#ffd166;line-height:1.1;}
+  .over .s{font-size:15px;opacity:.85;margin:6px 0 14px;line-height:1.8;}
+  .badge{display:inline-block;padding:6px 16px;border-radius:99px;font-size:14px;font-weight:700;
+    background:linear-gradient(90deg,#ffd166,#ff7ab6);color:#2b1440;margin-bottom:12px;}
+  .keys{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap;}
+  .key{
+    min-width:52px;padding:9px 12px;border-radius:10px;font-size:15px;font-weight:700;
+    background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);cursor:pointer;
+    user-select:none;
+  }
+  .key:active{transform:scale(.94);background:rgba(255,255,255,.24);}
+  .key .lbl{display:block;font-size:10px;opacity:.7;font-weight:400;margin-top:2px;}
+  footer{padding:12px 20px 18px;font-size:11px;opacity:.6;text-align:center;line-height:1.7;}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  @media (max-width:360px){ .num{min-width:38px;height:46px;font-size:17px;} .opt{font-size:18px;padding:12px 6px;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <header>
+      <h1><span class="dot"></span>找规律数列</h1>
+      <div class="bar">
+        <div class="stat"><b id="qnum">0/10</b><span>题目</span></div>
+        <div class="stat"><b id="score">0</b><span>得分</span></div>
+        <div class="stat"><b id="combo">0</b><span>连对</span></div>
+        <div class="stat"><b id="timer">0.0</b><span>用时/题</span></div>
+      </div>
+      <div class="track"><i id="prog"></i></div>
+    </header>
+
+    <main>
+      <div id="playArea">
+        <div class="tip">
+          <b>玩法：</b>观察前面 5 个数之间的关系，选出<b>第 6 个数</b>。共 <b>10 题</b>，答对得 <b>10 分</b>（连对额外 <b>+2 分</b>），答错不扣分但会显示规律讲解。手机可直接点选，桌面可按 <b>1/2/3/4</b> 或 <b>A/B/C/D</b>。
+        </div>
+        <div class="seq" id="seq"></div>
+        <div class="ask">请问 <span>下一个数</span> 是？</div>
+        <div class="opts" id="opts"></div>
+        <div class="fb" id="fb"></div>
+        <button class="next gray" id="nextBtn" disabled>等待作答…</button>
+        <div class="keys">
+          <div class="key" data-k="1">1<span class="lbl">选项A</span></div>
+          <div class="key" data-k="2">2<span class="lbl">选项B</span></div>
+          <div class="key" data-k="3">3<span class="lbl">选项C</span></div>
+          <div class="key" data-k="4">4<span class="lbl">选项D</span></div>
+        </div>
+      </div>
+
+      <div id="overArea" style="display:none;">
+        <div class="over">
+          <div class="badge" id="rank">评级</div>
+          <div class="big" id="finalScore">0</div>
+          <div class="s" id="finalMsg"></div>
+          <button class="next" id="restartBtn">再来一局</button>
+        </div>
+      </div>
+    </main>
+
+    <footer>
+      每题随机生成 · 覆盖等差 / 等比 / 平方 / 立方 / 隔项 / 递推 / 交替 / 斐波那契 等规律<br>
+      全站无外部资源 · 支持键盘与触屏
+    </footer>
+  </div>
+</div>
+
+<script>
+/* ============ 工具 ============ */
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(0,i);[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+/* ============ 出题器：每个生成器返回 {seq:[5项], ans:第6项, rule:讲解} ============ */
+const GENS=[
+  // 等差
+  ()=>{const d=rnd(2,12)*(Math.random()<.5?-1:1);const s=rnd(1,20);const seq=[],ans=[];
+    for(let i=0;i<6;i++)seq.push(s+d*i);
+    return{seq:seq.slice(0,5),ans:seq[5],rule:`这是<b>等差数列</b>，公差 d = ${d}，每一项都加上 ${d}。`};},
+  // 等差（分数/小数）
+  ()=>{const d=rnd(1,5)*0.5;const s=rnd(2,10);const seq=[];
+    for(let i=0;i<6;i++)seq.push(+(s+d*i).toFixed(1));
+    return{seq:seq.slice(0,5),ans:seq[5],rule:`这是<b>等差数列</b>，公差 d = ${d}（小数每次加 ${d}）。`};},
+  // 等比
+  ()=>{const r=pick([2,3,1.5,0.5,-2]);const s=rnd(1,9);const seq=[];
+    for(let i=0;i<6;i++)seq.push(+(s*Math.pow(r,i)).toFixed(2));
+    return{seq:seq.slice(0,5),ans:seq[5],rule:`这是<b>等比数列</b>，公比 r = ${r}，每一项乘以 ${r}。`};},
+  // 平方
+  ()=>{const s=rnd(1,6);const seq=[];for(let i=0;i<6;i++)seq.push((s+i)*(s+i));
+    return{seq:seq.slice(0,5),ans:seq[5],rule:`这是<b>平方数列</b>：${seq[0]} = ${s}²，${seq[1]} = ${s+1}²，依次是连续整数的平方。`};},
+  // 立方
+  ()=>{const s=rnd(1,5);const seq=[];for(let i=0;i<6;i++)seq.push(Math.pow(s+i,3));
+    return{seq:seq.slice(0,5),ans:seq[5],rule:`这是<b>立方数列</b>：${seq[0]} = ${s}³，${seq[1]} = ${s+1}³，依次是连续整数的立方。`};},
+  // 隔项：两两一组
+  ()=>{const a=rnd(2,9),b=rnd(2,9),c=rnd(2,9);
+    const seq=[a,b,a+c,b+c,a+2*c,b+2*c];
+    return{seq:seq.slice(0,5),ans:seq[5],rule:`这是<b>隔项递增</b>：奇数位 ${a}, ${a+c}, ${a+2c}…；偶数位 ${b}, ${b+c}, ${b+2c}…（每两项一组，组内分别加 ${c}）。`};},
+  // 递推：a(n+1)=a(n)+n
+  ()=>{let s=rnd(3,15);const seq=[s];for(let i=1;i<6;i++){s+=i;seq.push(s);}
+    return{seq:seq.slice(0,5),ans:seq[5],rule:`这是<b>递推数列</b>：后一项 = 前一项 + 递增的数（依次 +1, +2, +3 …）。`};},
+  // 递推：a(n+1)=2a(n)+1
+  ()=>{let s=rnd(1,6);const seq=[s];for(let i=1;i<6;i++){s=s*2+1;seq.push(s);}
+    return{seq:seq.slice(0,5),ans:seq[5],rule:`这是<b>递推数列</b>：后一项 = 前一项 × 2 + 1。`};},
+  // 交替：两个等差交错
+  ()=>{const d1=rnd(2,8),d2=rnd(2,8);const a=rnd(1,10),b=rnd(1,10);
+    const seq=[a,b,a+d1,b+d2,a+2*d1,b+2*d2];
+    return{seq:seq.slice(0,5),ans:seq[5],rule:`这是<b>交替数列</b>：第1、3、5项每次 +${d1}；第2、4、6项每次 +${d2}。`};},
+  // 斐波那契
+  ()=>{let a=rnd(1,6),b=rnd(1,8);const seq=[a,b];for(let i=2;i<6;i++)seq.push(seq[i-1]+seq[i-2]);
+    return{seq:seq.slice(0,5),ans:seq[5],rule:`这是<b>斐波那契型</b>：后一项 = 前两项之和（${seq[0]} + ${seq[1]} = ${seq[2]}）。`};},
+  // 差分递增（三角数）
+  ()=>{const s=rnd(1,8);const seq=[];let v=s;for(let i=0;i<6;i++){seq.push(v);v+=i+1;}
+    return{seq:seq.slice(0,5),ans:seq[5],rule:`这是<b>三角数型</b>：相邻差依次为 +1, +2, +3, +4, +5（差值本身构成等差）。`};},
+  // 倍增递增：a(n+1)=a(n)*2+常数
+  ()=>{const c=rnd(0,3);let s=rnd(2,6);const seq=[s];for(let i=1;i<6;i++){s=s*2+c;seq.push(s);}
+    return{seq:seq.slice(0,5),ans:seq[5],rule:`这是<b>倍增递推</b>：后一项 = 前一项 × 2 + ${c}。`};},
+  // 数字和不变：末位+进位 (如 5,10,15...) 已由等差覆盖；这里用 各位数字和
+  ()=>{const base=rnd(2,9);const seq=[base,base+base,base+base*2,base+base*3,base+base*4,base+base*5];
+    return{seq:seq.slice(0,5),ans:seq[5],rule:`这是<b>倍数等差</b>：${base}, ${base*2}, ${base*3}…，每次增加 ${base}。`};},
+  // 乘 2 减 1 型
+  ()=>{let s=rnd(2,7);const seq=[s];for(let i=1;i<6;i++){s=s*2-1;seq.push(s);}
+    return{seq:seq.slice(0,5),ans:seq[5],rule:`这是<b>递推数列</b>：后一项 = 前一项 × 2 − 1。`};},
+  // 平方差：n²+1
+  ()=>{const s=rnd(1,5);const seq=[];for(let i=0;i<6;i++){const n=s+i;seq.push(n*n+1);}
+    return{seq:seq.slice(0,5),ans:seq[5],rule:`这是<b>平方变式</b>：${seq[0]} = ${s}²+1，${seq[1]} = ${s+1}²+1，依次类推。`};},
+  // 等差+平方混合：n² ± n
+  ()=>{const s=rnd(1,4);const seq=[];for(let i=0;i<6;i++){const n=s+i;seq.push(n*n-n);}
+    return{seq:seq.slice(0,5),ans:seq[5],rule:`这是<b>n² − n</b> 型：${seq[0]}=${s}×${s-1}，${seq[1]}=${s+1}×${s}，依次变化。`};},
+];
+
+/* ============ 状态 ============ */
+const TOTAL=10;
+let state={q:0,score:0,combo:0,best:0,cur:null,answered:false,t0:0,tt:0,timer:null};
+
+const $=id=>document.getElementById(id);
+const seqEl=$('seq'),optsEl=$('opts'),fbEl=$('fb'),nextBtn=$('nextBtn');
+const qnumEl=$('qnum'),scoreEl=$('score'),comboEl=$('combo'),timerEl=$('timer'),progEl=$('prog');
+
+function fmt(v){
+  if(Number.isInteger(v)) return String(v);
+  return String(+(+v).toFixed(2));
+}
+
+/* ============ 出一题 ============ */
+function makeOptions(ans,seq){
+  const set=new Set([ans]);
+  let guard=0;
+  while(set.size<4 && guard<300){
+    guard++;
+    const base=pick(seq);
+    let c;
+    const type=rnd(0,5);
+    if(type===0) c=ans+rnd(-8,8);
+    else if(type===1) c=ans+rnd(1,3)*pick([1,-1])*Math.max(1,Math.round(Math.abs(ans)*0.15));
+    else if(type===2) c=Math.round(ans*(pick([2,3,0.5,1.5,1.2])));
+    else if(type===3) c=base+rnd(-6,6);
+    else c=ans+rnd(-3,3);
+    c=Math.round(c*100)/100;
+    if(c!==ans) set.add(c);
+  }
+  let arr=[...set].slice(0,4);
+  while(arr.length<4) arr.push(ans+rnd(10,40));
+  return shuffle(arr);
+}
+
+function newQuestion(){
+  const gen=pick(GENS);
+  const r=gen();
+  state.cur={seq:r.seq,ans:r.ans,rule:r.rule,opts:makeOptions(r.ans,r.seq)};
+  state.answered=false;
+  state.q++;
+  state.t0=performance.now();
+  state.tt=0;
+  qnumEl.textContent=Math.min(state.q,TOTAL)+'/'+TOTAL;
+  progEl.style.width=(Math.min(state.q,TOTAL)/TOTAL*100)+'%';
+
+  seqEl.innerHTML='';
+  r.seq.forEach((v,i)=>{
+    const d=document.createElement('div');
+    d.className='num';d.style.animationDelay=(i*0.05)+'s';
+    d.textContent=fmt(v);
+    seqEl.appendChild(d);
+  });
+  const q=document.createElement('div');
+  q.className='num q';q.style.animationDelay='0.28s';
+  q.textContent='?';
+  seqEl.appendChild(q);
+
+  optsEl.innerHTML='';
+  state.cur.opts.forEach((v,i)=>{
+    const b=document.createElement('button');
+    b.className='opt';b.dataset.i=i;
+    b.innerHTML=fmt(v)+'<span class="mark"></span>';
+    b.addEventListener('click',()=>choose(i,b));
+    optsEl.appendChild(b);
+  });
+
+  fbEl.className='fb';
+  fbEl.innerHTML='';
+  nextBtn.disabled=true;
+  nextBtn.className='next gray';
+  nextBtn.textContent='等待作答…';
+
+  clearInterval(state.timer);
+  state.timer=setInterval(()=>{
+    state.tt=(performance.now()-state.t0)/1000;
+    timerEl.textContent=state.tt.toFixed(1);
+  },100);
+}
+
+/* ============ 作答 ============ */
+function choose(i,btn){
+  if(state.answered) return;
+  state.answered=true;
+  clearInterval(state.timer);
+  const ans=state.cur.ans;
+  const right=state.cur.opts[i]===ans;
+  const idx=state.cur.opts.indexOf(ans);
+
+  [...optsEl.children].forEach((el,k)=>{
+    el.disabled=true;
+    if(k===idx){el.classList.add('right');el.querySelector('.mark').textContent='✔';}
+    else if(k===i){el.classList.add('wrong');el.querySelector('.mark').textContent='✘';}
+  });
+
+  if(right){
+    state.combo++;
+    state.best=Math.max(state.best,state.combo);
+    const bonus=state.combo>=2?2:0;
+    state.score+=10+bonus;
+    fbEl.className='fb ok show';
+    fbEl.innerHTML=`<b>✔ 回答正确！</b> 本题 +${10+bonus} 分${bonus?`（连对 ${state.combo} 连击奖励 +${bonus}）`:''}。<br><span class="rule">规律：</span>${state.cur.rule}`;
+  }else{
+    state.combo=0;
+    fbEl.className='fb no show';
+    fbEl.innerHTML=`<b>✘ 回答错误。</b> 正确答案是 <b>${fmt(ans)}</b>。<br><span class="rule">规律：</span>${state.cur.rule}`;
+  }
+  scoreEl.textContent=state.score;
+  comboEl.textContent=state.combo;
+
+  // 把答案填进数列
+  const last=seqEl.lastElementChild;
+  last.classList.remove('q');
+  last.classList.add(right?'right':'wrong');
+  last.textContent=fmt(ans);
+
+  nextBtn.disabled=false;
+  nextBtn.className='next';
+  nextBtn.textContent = state.q>=TOTAL ? '查看成绩 →' : '下一题 →';
+}
+
+/* ============ 流程 ============ */
+nextBtn.addEventListener('click',()=>{
+  if(!state.answered) return;
+  if(state.q>=TOTAL){ showOver(); } else { newQuestion(); }
+});
+$('restartBtn').addEventListener('click',()=>{
+  state.q=0;state.score=0;state.combo=0;state.best=0;
+  scoreEl.textContent='0';comboEl.textContent='0';timerEl.textContent='0.0';
+  progEl.style.width='0%';
+  $('overArea').style.display='none';
+  $('playArea').style.display='';
+  newQuestion();
+});
+
+function showOver(){
+  clearInterval(state.timer);
+  $('playArea').style.display='none';
+  $('overArea').style.display='';
+  const s=state.score;
+  $('finalScore').textContent=s+' 分';
+  let rank,rankColor,msg;
+  if(s>=115){rank='规律大师';msg=`满分附近的表现！最高连对 ${state.best} 题，规律张口就来。`;}
+  else if(s>=100){rank='数列高手';msg=`非常棒！只有 1-2 处粗心，再练一局就满分啦。`;}
+  else if(s>=80){rank='渐入佳境';msg=`不错哦！注意看差值和倍率的规律，能更稳。`;}
+  else if(s>=60){rank='继续加油';msg=`基础还行，多练几局找出常见规律套路吧。`;}
+  else {rank='规律新手';msg=`别灰心！重点看：相邻两项的差、差是否成等差、是否隔项递增。`;}
+  const badge=$('rank');badge.textContent=rank;
+  badge.style.background='linear-gradient(90deg,#ffd166,#ff7ab6)';
+  $('finalMsg').innerHTML=`答对 <b>${state.score>=0?state.score:0}</b> 分 / 满分约 120 分<br>最高连对：<b>${state.best}</b> 题<br>${msg}`;
+}
+
+/* ============ 键盘 & 触屏按键 ============ */
+document.addEventListener('keydown',e=>{
+  if(e.key>='1'&&e.key<='4'){const b=optsEl.children[+e.key-1];if(b&&!b.disabled)choose(+e.key-1,b);}
+  else if(e.key>='a'&&e.key<='d'){const b=optsEl.children[e.key.charCodeAt(0)-97];if(b&&!b.disabled)choose(e.key.charCodeAt(0)-97,b);}
+  else if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!nextBtn.disabled)nextBtn.click();}
+});
+document.querySelectorAll('.key').forEach(k=>{
+  k.addEventListener('click',()=>{
+    const i=+k.dataset.k-1;const b=optsEl.children[i];
+    if(b&&!b.disabled)choose(i,b);
+  });
+});
+
+/* ============ 启动 ============ */
+(function init(){
+  $('playArea').style.display='';
+  $('overArea').style.display='none';
+  // 第一题前先显示欢迎（用第 0 题的样式提示）
+  seqEl.innerHTML='<div class="num fade">?</div><div class="num fade">?</div><div class="num fade">?</div><div class="num fade">?</div><div class="num fade">?</div>';
+  setTimeout(()=>{ state.q=0; newQuestion(); },700);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>反应大考验</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --bg1: #0f1225;
+    --bg2: #1b1040;
+    --accent: #6ee7ff;
+    --gold: #ffd166;
+    --green: #22c55e;
+    --red: #ef4444;
+    --text: #eef2ff;
+  }
+  html, body { height: 100%; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", system-ui, -apple-system, sans-serif;
+    background: radial-gradient(circle at 20% 10%, #2a1b5e 0%, var(--bg1) 45%, var(--bg2) 100%);
+    color: var(--text);
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100%;
+    padding: 16px;
+    overflow: hidden;
+    user-select: none;
+  }
+  .wrap { width: 100%; max-width: 520px; }
+  .card {
+    background: rgba(255,255,255,.06);
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 20px;
+    padding: 22px 20px 18px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 20px 50px rgba(0,0,0,.45);
+  }
+  h1 {
+    font-size: 28px; text-align: center; letter-spacing: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--gold));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    margin-bottom: 4px;
+  }
+  .sub { text-align: center; font-size: 13px; color: #a8b0d6; margin-bottom: 16px; }
+
+  /* 舞台 */
+  .stage {
+    position: relative;
+    height: 300px;
+    border-radius: 16px;
+    border: 2px solid rgba(255,255,255,.14);
+    background: #10132b;
+    overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    text-align: center;
+    cursor: pointer;
+    transition: background .12s ease, border-color .12s ease, box-shadow .12s ease;
+  }
+  .stage.wait { background: #10132b; }
+  .stage.go {
+    background: var(--green);
+    border-color: #86efac;
+    box-shadow: inset 0 0 60px rgba(0,0,0,.18), 0 0 40px rgba(34,197,94,.55);
+  }
+  .stage.early {
+    background: var(--red);
+    border-color: #fca5a5;
+    box-shadow: 0 0 40px rgba(239,68,68,.5);
+  }
+  .stage .msg { padding: 16px; }
+  .big {
+    font-size: 30px; font-weight: 800; letter-spacing: 3px;
+    text-shadow: 0 2px 10px rgba(0,0,0,.35);
+  }
+  .small { font-size: 15px; margin-top: 10px; opacity: .95; line-height: 1.6; }
+  .ms {
+    font-size: 62px; font-weight: 900; line-height: 1.05;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 4px 18px rgba(0,0,0,.4);
+  }
+  .ms small { font-size: 22px; font-weight: 700; margin-left: 4px; }
+  .grade {
+    display: inline-block; margin-top: 12px; padding: 6px 20px; border-radius: 999px;
+    font-size: 20px; font-weight: 800; letter-spacing: 2px;
+    background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.3);
+  }
+  .pulse { animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1 } 50% { opacity: .45 } }
+
+  /* 数据条 */
+  .stats { display: flex; gap: 10px; margin-top: 14px; }
+  .stat {
+    flex: 1; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1);
+    border-radius: 12px; padding: 9px 6px; text-align: center;
+  }
+  .stat .k { font-size: 11px; color: #9aa3c7; letter-spacing: 1px; }
+  .stat .v { font-size: 19px; font-weight: 800; margin-top: 3px; font-variant-numeric: tabular-nums; }
+
+  .btn {
+    width: 100%; margin-top: 14px; padding: 14px;
+    font-size: 18px; font-weight: 800; letter-spacing: 2px;
+    color: #06202a; cursor: pointer;
+    background: linear-gradient(135deg, var(--accent), #a78bfa);
+    border: none; border-radius: 14px;
+    box-shadow: 0 8px 20px rgba(110,231,255,.28);
+    transition: transform .12s ease, filter .15s ease;
+  }
+  .btn:hover { filter: brightness(1.08); }
+  .btn:active { transform: scale(.97); }
+  .btn.ghost {
+    background: rgba(255,255,255,.09); color: var(--text);
+    border: 1px solid rgba(255,255,255,.18); box-shadow: none;
+  }
+
+  .rules {
+    margin-top: 16px; font-size: 13px; line-height: 1.9; color: #b3bbdd;
+    background: rgba(0,0,0,.22); border-radius: 12px; padding: 12px 14px;
+    border: 1px solid rgba(255,255,255,.07);
+  }
+  .rules b { color: var(--gold); }
+  .rules .dot { color: var(--green); }
+  .rules .x { color: var(--red); }
+  .history { margin-top: 10px; font-size: 12px; color: #8f97bd; text-align: center; min-height: 18px; }
+  .tag { display:inline-block; padding: 2px 8px; border-radius: 8px; background: rgba(255,255,255,.08); margin: 0 3px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h1>反应大考验</h1>
+    <div class="sub">手速与专注力的终极测试</div>
+
+    <div class="stage wait" id="stage">
+      <div class="msg" id="msg">
+        <div class="big">点击开始</div>
+        <div class="small">屏幕变绿时立刻点击<br>点击越快，成绩越好</div>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="k">本局成绩</div><div class="v" id="sLast">--</div></div>
+      <div class="stat"><div class="k">历史最佳</div><div class="v" id="sBest">--</div></div>
+      <div class="stat"><div class="k">挑战次数</div><div class="v" id="sCount">0</div></div>
+    </div>
+
+    <button class="btn" id="btn">开 始 挑 战</button>
+    <button class="btn ghost" id="btnAgain" style="display:none">再 来 一 次</button>
+
+    <div class="rules">
+      <b>玩法说明：</b><br>
+      1. 点击「开始挑战」后，屏幕会在 <b>随机 1.2 ~ 5 秒</b> 之间由深蓝变为 <span class="dot">绿色</span>。<br>
+      2. 变绿瞬间 <b>立刻点击屏幕</b>，系统会记录你从变绿到点击的毫秒数。<br>
+      3. 抢跑（未变绿就点击）会判 <span class="x">犯规</span>，本局成绩作废。<br>
+      4. 最好成绩保存在浏览器本地（localStorage），刷新页面也不会丢。<br>
+      5. 评级：&lt;150ms 极速、&lt;220ms 超神、&lt;300ms 优秀、&lt;420ms 良好、&lt;600ms 合格、≥600ms 一般。
+    </div>
+    <div class="history" id="history">近 5 次成绩：<span style="color:#7b83ab">暂无</span></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var stage   = document.getElementById('stage');
+  var msg     = document.getElementById('msg');
+  var btn     = document.getElementById('btn');
+  var btnAgain= document.getElementById('btnAgain');
+  var sLast   = document.getElementById('sLast');
+  var sBest   = document.getElementById('sBest');
+  var sCount  = document.getElementById('sCount');
+  var history = document.getElementById('history');
+
+  var KEY_BEST  = 'reaction_best_ms';
+  var KEY_COUNT = 'reaction_count';
+  var KEY_HIST  = 'reaction_history';
+
+  var state = 'idle';   // idle | waiting | ready | done
+  var timer = null;
+  var greenAt = 0;
+  var best  = readNum(KEY_BEST, 0);
+  var count = readNum(KEY_COUNT, 0);
+  var hist  = readList(KEY_HIST);
+
+  function readNum(k, d){
+    try { var v = localStorage.getItem(k); var n = parseInt(v, 10); return isNaN(n) ? d : n; }
+    catch(e){ return d; }
+  }
+  function writeNum(k, v){
+    try { localStorage.setItem(k, String(v)); } catch(e){}
+  }
+  function readList(k){
+    try { var v = localStorage.getItem(k); var a = JSON.parse(v); return Array.isArray(a) ? a : []; }
+    catch(e){ return []; }
+  }
+  function writeList(k, v){
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){}
+  }
+
+  function grade(ms){
+    if (ms < 150) return {t:'极 速 反 应', c:'#ffd166'};
+    if (ms < 220) return {t:'超 神 反 应', c:'#ff9f43'};
+    if (ms < 300) return {t:'优 秀 反 应', c:'#6ee7ff'};
+    if (ms < 420) return {t:'良 好 反 应', c:'#a78bfa'};
+    if (ms < 600) return {t:'合 格 反 应', c:'#94a3b8'};
+    return {t:'一 般 反 应', c:'#64748b'};
+  }
+
+  function fmt(n){ return n + ' ms'; }
+
+  function renderStats(){
+    sBest.textContent  = best ? fmt(best) : '--';
+    sCount.textContent = count;
+    if (hist.length){
+      var html = hist.slice(-5).reverse().map(function(v){
+        if (v === null || v === 'foul') return '<span class="tag">犯规</span>';
+        var g = grade(v);
+        return '<span class="tag" style="color:'+g.c+'">'+v+'ms</span>';
+      }).join('');
+      history.innerHTML = '近 5 次成绩：' + html;
+    } else {
+      history.innerHTML = '近 5 次成绩：<span style="color:#7b83ab">暂无</span>';
+    }
+  }
+
+  function setStage(cls){
+    stage.className = 'stage ' + cls;
+  }
+
+  function start(){
+    if (state === 'waiting' || state === 'ready') return;
+    clearTimeout(timer);
+    state = 'waiting';
+    btn.style.display = 'none';
+    btnAgain.style.display = 'none';
+    setStage('wait');
+    msg.innerHTML = '<div class="big pulse">等 待 中…</div><div class="small">别急，等它变绿再点！<br>抢跑会被判犯规哦</div>';
+
+    var delay = 1200 + Math.random() * 3800;   // 1.2 ~ 5 秒
+    timer = setTimeout(goGreen, delay);
+  }
+
+  function goGreen(){
+    state = 'ready';
+    greenAt = performance.now();
+    setStage('go');
+    msg.innerHTML = '<div class="big">立 刻 点 击！</div>';
+  }
+
+  function handleTap(){
+    if (state === 'idle' || state === 'done'){ start(); return; }
+    if (state === 'waiting'){
+      // 抢跑
+      clearTimeout(timer);
+      state = 'done';
+      setStage('early');
+      msg.innerHTML = '<div class="big">抢 跑 犯 规！</div><div class="small">还没变绿就点击了，本局成绩作废</div>';
+      hist.push('foul'); if (hist.length > 20) hist.shift();
+      writeList(KEY_HIST, hist);
+      renderStats();
+      showButtons();
+      return;
+    }
+    if (state === 'ready'){
+      var ms = Math.round(performance.now() - greenAt);
+      if (ms < 1) ms = 1;
+      state = 'done';
+      setStage('');
+      var g = grade(ms);
+      msg.innerHTML =
+        '<div class="ms">' + ms + '<small>ms</small></div>' +
+        '<div class="grade" style="color:' + g.c + '">' + g.t + '</div>' +
+        (ms <= best ? '<div class="small" style="color:#ffd166">★ 新纪录！刷新了最好成绩</div>' : '<div class="small">历史最佳 ' + best + ' ms</div>');
+
+      count++; writeNum(KEY_COUNT, count);
+      hist.push(ms); if (hist.length > 20) hist.shift();
+      writeList(KEY_HIST, hist);
+      var isBest = !best || ms < best;
+      if (isBest){ best = ms; writeNum(KEY_BEST, best); }
+      sLast.textContent = fmt(ms);
+      renderStats();
+      showButtons();
+    }
+  }
+
+  function showButtons(){
+    btn.style.display = 'none';
+    btnAgain.style.display = 'block';
+    btnAgain.textContent = '再 来 一 次';
+  }
+
+  btn.addEventListener('click', function(e){ e.stopPropagation(); start(); });
+  btnAgain.addEventListener('click', function(e){ e.stopPropagation(); start(); });
+  stage.addEventListener('click', handleTap);
+  stage.addEventListener('touchstart', function(e){ e.preventDefault(); handleTap(); }, {passive:false});
+
+  // 键盘：空格/回车 开始或点击
+  document.addEventListener('keydown', function(e){
+    if (e.code === 'Space' || e.code === 'Enter'){
+      e.preventDefault();
+      if (state === 'idle' || state === 'done') start();
+      else handleTap();
+    }
+  });
+
+  // 防止多击缩放
+  document.addEventListener('dblclick', function(e){ e.preventDefault(); }, {passive:false});
+
+  renderStats();
+  sLast.textContent = '--';
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>贪吃蛇</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: "Microsoft YaHei", sans-serif;
+    background: #1a1f2e; color: #e8e8e8;
+    display: flex; flex-direction: column; align-items: center;
+    min-height: 100vh; padding: 12px; touch-action: manipulation;
+  }
+  h1 { margin: 8px 0 4px; font-size: 22px; color: #6ee86e; letter-spacing: 2px; }
+  .info { font-size: 14px; color: #aaa; margin-bottom: 8px; text-align: center; line-height: 1.6; }
+  .score-bar { display: flex; gap: 24px; font-size: 16px; margin-bottom: 8px; }
+  .score-bar b { color: #ffd54a; }
+  #wrap { position: relative; }
+  canvas {
+    background: #10141f; border: 3px solid #3a4a6a; border-radius: 6px;
+    display: block; max-width: 92vw; height: auto;
+  }
+  #overlay {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    justify-content: center; align-items: center; gap: 12px;
+    background: rgba(10,14,25,.82); border-radius: 6px; text-align: center; padding: 12px;
+  }
+  #overlay.hidden { display: none; }
+  #overlay .big { font-size: 26px; font-weight: bold; color: #ff6b6b; }
+  #overlay .msg { font-size: 15px; color: #ccc; line-height: 1.8; }
+  button.btn {
+    padding: 10px 28px; font-size: 16px; border: none; border-radius: 6px;
+    background: #6ee86e; color: #123; font-weight: bold; cursor: pointer;
+  }
+  button.btn:active { transform: scale(.95); }
+  #pad { display: grid; grid-template-columns: repeat(3, 64px); grid-template-rows: repeat(2, 52px);
+         gap: 8px; margin-top: 16px; }
+  #pad button {
+    font-size: 20px; border: none; border-radius: 10px; background: #33405e; color: #fff; cursor: pointer;
+  }
+  #pad button:active { background: #4d6398; }
+  #pad .up { grid-column: 2; grid-row: 1; }
+  #pad .left { grid-column: 1; grid-row: 2; }
+  #pad .down { grid-column: 2; grid-row: 2; }
+  #pad .right { grid-column: 3; grid-row: 2; }
+  @media (min-width: 768px) { #pad { display: none; } }
+  .keys { margin-top: 10px; font-size: 13px; color: #777; }
+</style>
+</head>
+<body>
+<h1>贪 吃 蛇</h1>
+<div class="score-bar">得分：<b id="score">0</b> 最高：<b id="best">0</b></div>
+<div id="wrap">
+  <canvas id="cv" width="400" height="400"></canvas>
+  <div id="overlay">
+    <div class="big" id="ovTitle">贪吃蛇</div>
+    <div class="msg" id="ovMsg">按 空格 或 点击「开始游戏」<br>吃食物变长，别撞墙、别咬自己！</div>
+    <button class="btn" id="ovBtn">开始游戏</button>
+  </div>
+</div>
+<div id="pad">
+  <button class="up" data-d="0,−1">▲</button>
+  <button class="left" data-d="-1,0">◀</button>
+  <button class="down" data-d="0,1">▼</button>
+  <button class="right" data-d="1,0">▶</button>
+</div>
+<div class="keys">操作：方向键 / WASD 移动 · 空格 开始 / 暂停 · 触屏可用下方按钮</div>
+
+<script>
+(function () {
+  var cv = document.getElementById('cv');
+  var ctx = cv.getContext('2d');
+  var CELL = 20, COLS = cv.width / CELL, ROWS = cv.height / CELL;
+  var snake, dir, nextDir, food, score, best = 0, timer, speed, running = false, dead = false;
+
+  var overlay = document.getElementById('overlay');
+  var ovTitle = document.getElementById('ovTitle');
+  var ovMsg = document.getElementById('ovMsg');
+  var ovBtn = document.getElementById('ovBtn');
+  var scoreEl = document.getElementById('score');
+  var bestEl = document.getElementById('best');
+
+  function reset() {
+    snake = [{x: 8, y: 10}, {x: 7, y: 10}, {x: 6, y: 10}];
+    dir = {x: 1, y: 0}; nextDir = {x: 1, y: 0};
+    score = 0; speed = 160; dead = false;
+    scoreEl.textContent = '0';
+    placeFood();
+  }
+
+  function placeFood() {
+    while (true) {
+      food = {x: Math.floor(Math.random() * COLS), y: Math.floor(Math.random() * ROWS)};
+      if (!snake.some(function (s) { return s.x === food.x && s.y === food.y; })) break;
+    }
+  }
+
+  function start() {
+    if (dead || !snake) reset();
+    overlay.classList.add('hidden');
+    running = true;
+    clearInterval(timer);
+    timer = setInterval(tick, speed);
+  }
+
+  function pause(showOv) {
+    running = false;
+    clearInterval(timer);
+    if (showOv) {
+      ovTitle.textContent = '已暂停';
+      ovMsg.innerHTML = '得分：' + score + '<br>按 空格 或 点击按钮继续';
+      ovBtn.textContent = '继续游戏';
+      overlay.classList.remove('hidden');
+    }
+  }
+
+  function gameOver() {
+    dead = true; running = false;
+    clearInterval(timer);
+    if (score > best) { best = score; bestEl.textContent = best; }
+    ovTitle.textContent = '游戏结束！';
+    ovMsg.innerHTML = '本局得分：' + score + '　最高分：' + best + '<br>按 空格 或 点击按钮重新开始';
+    ovBtn.textContent = '再来一局';
+    overlay.classList.remove('hidden');
+  }
+
+  function tick() {
+    dir = nextDir;
+    var head = {x: snake[0].x + dir.x, y: snake[0].y + dir.y};
+    if (head.x < 0 || head.x >= COLS || head.y < 0 || head.y >= ROWS ||
+        snake.some(function (s) { return s.x === head.x && s.y === head.y; })) {
+      gameOver(); draw(); return;
+    }
+    snake.unshift(head);
+    if (head.x === food.x && head.y === food.y) {
+      score++; scoreEl.textContent = score;
+      placeFood();
+      if (score % 5 === 0 && speed > 70) { // 每5分加速
+        speed -= 10;
+        clearInterval(timer);
+        timer = setInterval(tick, speed);
+      }
+    } else {
+      snake.pop();
+    }
+    draw();
+  }
+
+  function draw() {
+    ctx.fillStyle = '#10141f';
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    // 网格线
+    ctx.strokeStyle = '#1a2136'; ctx.lineWidth = 1;
+    for (var i = 1; i < COLS; i++) {
+      ctx.beginPath(); ctx.moveTo(i * CELL, 0); ctx.lineTo(i * CELL, cv.height); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, i * CELL); ctx.lineTo(cv.width, i * CELL); ctx.stroke();
+    }
+    // 食物
+    ctx.fillStyle = '#ff5b5b';
+    ctx.beginPath();
+    ctx.arc(food.x * CELL + CELL / 2, food.y * CELL + CELL / 2, CELL / 2 - 3, 0, Math.PI * 2);
+    ctx.fill();
+    // 蛇
+    snake.forEach(function (s, i) {
+      ctx.fillStyle = i === 0 ? '#aefbae' : '#6ee86e';
+      var p = i === 0 ? 1 : 2;
+      ctx.beginPath();
+      ctx.roundRect(s.x * CELL + p, s.y * CELL + p, CELL - p * 2, CELL - p * 2, 4);
+      ctx.fill();
+    });
+  }
+
+  function setDir(x, y) {
+    // 不能直接反向
+    if (dir && dir.x === -x && dir.y === -y) return;
+    nextDir = {x: x, y: y};
+  }
+
+  var keyMap = {
+    ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
+    w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0],
+    W: [0, -1], S: [0, 1], A: [-1, 0], D: [1, 0]
+  };
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === ' ') {
+      e.preventDefault();
+      if (dead) start();
+      else if (running) pause(true);
+      else start();
+      return;
+    }
+    var d = keyMap[e.key];
+    if (d) {
+      e.preventDefault();
+      setDir(d[0], d[1]);
+      if (!running && !dead) start();
+    }
+  });
+
+  ovBtn.addEventListener('click', function () {
+    if (dead) { reset(); start(); } else { start(); }
+  });
+
+  document.querySelectorAll('#pad button').forEach(function (b) {
+    var d = b.getAttribute('data-d').split(',').map(Number);
+    function go(e) { e.preventDefault(); setDir(d[0], d[1]); if (!running && !dead) start(); }
+    b.addEventListener('touchstart', go, {passive: false});
+    b.addEventListener('click', go);
+  });
+
+  // 初始化画面
+  reset();
+  ovTitle.textContent = '贪吃蛇';
+  ovMsg.innerHTML = '按 空格 或 点击「开始游戏」<br>吃食物变长，别撞墙、别咬自己！';
+  draw();
+})();
+</script>
+</body>
+</html>

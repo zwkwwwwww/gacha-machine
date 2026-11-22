@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>emoji算术</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(135deg, #fff7e6, #ffe0f0);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    user-select: none;
+  }
+  .card {
+    background: #fff;
+    border-radius: 20px;
+    padding: 24px;
+    max-width: 420px;
+    width: 100%;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+    text-align: center;
+  }
+  h1 { font-size: 28px; margin-bottom: 8px; color: #ff6b6b; }
+  .desc { color: #555; font-size: 14px; margin-bottom: 16px; line-height: 1.6; }
+  .progress { font-size: 16px; color: #888; margin-bottom: 12px; }
+  .score { font-size: 18px; font-weight: bold; color: #ff9f43; margin-bottom: 16px; }
+  .question {
+    font-size: 26px;
+    min-height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 20px;
+    padding: 12px;
+    background: #f7f7f7;
+    border-radius: 12px;
+    line-height: 1.4;
+  }
+  .ops {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .op {
+    padding: 18px;
+    font-size: 24px;
+    font-weight: bold;
+    border: none;
+    border-radius: 12px;
+    background: #4ecdc4;
+    color: #fff;
+    cursor: pointer;
+    transition: transform 0.1s, background 0.2s;
+    touch-action: manipulation;
+  }
+  .op:active { transform: scale(0.96); }
+  .op.correct { background: #2ecc71; }
+  .op.wrong { background: #e74c3c; }
+  .op:disabled { opacity: 0.7; cursor: default; }
+  .btn {
+    padding: 12px 28px;
+    font-size: 18px;
+    border: none;
+    border-radius: 12px;
+    background: #ff6b6b;
+    color: #fff;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .btn:active { transform: scale(0.96); }
+  .result { font-size: 22px; margin: 16px 0; color: #333; }
+  .hidden { display: none; }
+  .footer { font-size: 12px; color: #aaa; margin-top: 12px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>🧮 emoji算术</h1>
+  <p class="desc">看 emoji 的数量做算术，从四个选项中选出正确答案。共 10 题，答对得分。</p>
+  <div id="startScreen">
+    <p class="desc">操作：点击下方选项按钮选择答案，手机可直接触屏。</p>
+    <button class="btn" id="startBtn">开始游戏</button>
+  </div>
+  <div id="gameScreen" class="hidden">
+    <div class="progress" id="progress">第 1 / 10 题</div>
+    <div class="score" id="score">得分：0</div>
+    <div class="question" id="question"></div>
+    <div class="ops" id="ops"></div>
+  </div>
+  <div id="endScreen" class="hidden">
+    <div class="result" id="result"></div>
+    <button class="btn" id="restartBtn">重新开始</button>
+  </div>
+  <p class="footer">纯前端单文件 · 无外部资源</p>
+</div>
+<script>
+(function(){
+  const emojis = ['🍎','🍌','🍇','🍓','🍒','🍊','🍋','🍉','🥝','🍍','🍑','🍐','🥕','🍅','🌽','🍆','🥑','🥦','🍄','🌸'];
+  const ops = ['+','-'];
+  let questions = [];
+  let idx = 0;
+  let score = 0;
+  let locked = false;
+
+  function rand(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
+  function pick(arr){ return arr[rand(0,arr.length-1)]; }
+
+  function makeQuestion(){
+    const e1 = pick(emojis);
+    let e2 = pick(emojis);
+    while(e2===e1) e2 = pick(emojis);
+    const op = pick(ops);
+    let a,b,res;
+    if(op==='+'){
+      a = rand(1,5); b = rand(1,5); res = a+b;
+    } else {
+      a = rand(2,9); b = rand(1,a-1); res = a-b;
+    }
+    // build options
+    const set = new Set([res]);
+    while(set.size<4){
+      let x = res + rand(-3,3);
+      if(x<0) x = rand(0,9);
+      if(x!==res) set.add(x);
+    }
+    const options = [...set].sort(()=>Math.random()-0.5);
+    return {e1,a,e2,b,op,res,options};
+  }
+
+  function renderQuestion(){
+    locked = false;
+    const q = questions[idx];
+    const left = Array(q.a).fill(q.e1).join('');
+    const right = Array(q.b).fill(q.e2).join('');
+    document.getElementById('question').textContent = left + ' ' + q.op + ' ' + right + ' = ?';
+    document.getElementById('progress').textContent = '第 ' + (idx+1) + ' / 10 题';
+    document.getElementById('score').textContent = '得分：' + score;
+    const opsBox = document.getElementById('ops');
+    opsBox.innerHTML = '';
+    q.options.forEach(opt=>{
+      const btn = document.createElement('button');
+      btn.className = 'op';
+      btn.textContent = opt;
+      btn.addEventListener('click', ()=>answer(opt, btn));
+      opsBox.appendChild(btn);
+    });
+  }
+
+  function answer(val, btn){
+    if(locked) return;
+    locked = true;
+    const q = questions[idx];
+    const buttons = document.querySelectorAll('#ops .op');
+    buttons.forEach(b=>{
+      b.disabled = true;
+      if(Number(b.textContent)===q.res) b.classList.add('correct');
+    });
+    if(val===q.res){
+      score++;
+      btn.classList.add('correct');
+    } else {
+      btn.classList.add('wrong');
+    }
+    document.getElementById('score').textContent = '得分：' + score;
+    setTimeout(()=>{
+      idx++;
+      if(idx>=10){
+        endGame();
+      } else {
+        renderQuestion();
+      }
+    }, 900);
+  }
+
+  function startGame(){
+    questions = [];
+    for(let i=0;i<10;i++) questions.push(makeQuestion());
+    idx = 0; score = 0;
+    document.getElementById('startScreen').classList.add('hidden');
+    document.getElementById('endScreen').classList.add('hidden');
+    document.getElementById('gameScreen').classList.remove('hidden');
+    renderQuestion();
+  }
+
+  function endGame(){
+    document.getElementById('gameScreen').classList.add('hidden');
+    document.getElementById('endScreen').classList.remove('hidden');
+    document.getElementById('result').textContent = '完成！得分 ' + score + ' / 10';
+  }
+
+  document.getElementById('startBtn').addEventListener('click', startGame);
+  document.getElementById('restartBtn').addEventListener('click', startGame);
+})();
+</script>
+</body>
+</html>

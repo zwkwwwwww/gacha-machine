@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>节奏记忆</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    background:radial-gradient(circle at 50% 0%,#2a2350 0%,#151230 55%,#0b0a1c 100%);
+    color:#fff;display:flex;align-items:center;justify-content:center;
+    padding:12px;overflow:hidden;
+  }
+  .wrap{width:100%;max-width:460px;display:flex;flex-direction:column;gap:12px;align-items:stretch;}
+  header{text-align:center;}
+  h1{font-size:26px;letter-spacing:4px;
+     background:linear-gradient(90deg,#ff5f6d,#ffc371,#4facfe,#a78bfa);
+     -webkit-background-clip:text;background-clip:text;color:transparent;
+     text-shadow:0 0 18px rgba(120,140,255,.25);}
+  .sub{font-size:12px;color:#8d8ab5;margin-top:2px;letter-spacing:1px;}
+
+  .panel{
+    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);
+    border-radius:16px;padding:12px;backdrop-filter:blur(6px);
+  }
+  .hud{display:flex;justify-content:space-between;align-items:center;font-size:14px;}
+  .hud b{font-size:22px;display:block;line-height:1.1;}
+  .hud .lbl{font-size:11px;color:#8d8ab5;letter-spacing:1px;}
+  .badge{font-size:12px;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.08);
+         border:1px solid rgba(255,255,255,.12);white-space:nowrap;}
+  .badge.play{background:rgba(79,172,254,.18);border-color:rgba(79,172,254,.5);color:#9fd0ff;}
+  .badge.warn{background:rgba(255,95,109,.18);border-color:rgba(255,95,109,.5);color:#ff9aa4;}
+
+  .progress{height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:10px;}
+  .progress i{display:block;height:100%;width:0%;border-radius:99px;
+    background:linear-gradient(90deg,#ff5f6d,#ffc371,#4facfe,#a78bfa);transition:width .2s;}
+
+  #stage{position:relative;padding:14px;}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .pad{
+    position:relative;aspect-ratio:1/1;border-radius:22px;border:none;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    font-size:40px;font-weight:700;color:rgba(255,255,255,.55);
+    transition:transform .08s, box-shadow .12s, filter .12s, background .12s;
+    box-shadow:inset 0 -6px 0 rgba(0,0,0,.28), 0 6px 16px rgba(0,0,0,.35);
+    user-select:none;touch-action:manipulation;
+  }
+  .pad:active{transform:translateY(3px);}
+  .pad .ring{position:absolute;inset:0;border-radius:22px;border:3px solid rgba(255,255,255,.14);opacity:0;transition:opacity .2s;}
+  .pad.lit .ring{opacity:1;border-color:#fff;}
+  .pad.correct{filter:brightness(1.35);transform:translateY(3px);}
+  .pad.wrong{animation:shake .35s;}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}
+    40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+
+  .pad[data-i="0"]{background:linear-gradient(160deg,#ff6b81,#e03e56);}
+  .pad[data-i="1"]{background:linear-gradient(160deg,#ffd166,#f0a500);}
+  .pad[data-i="2"]{background:linear-gradient(160deg,#4facfe,#2b7cd3);}
+  .pad[data-i="3"]{background:linear-gradient(160deg,#a78bfa,#7c4ddb);}
+  .pad[data-i="0"].lit{background:#ff5f6d;box-shadow:0 0 40px #ff5f6d,inset 0 0 30px rgba(255,255,255,.4);}
+  .pad[data-i="1"].lit{background:#ffc371;box-shadow:0 0 40px #ffc371,inset 0 0 30px rgba(255,255,255,.4);}
+  .pad[data-i="2"].lit{background:#4facfe;box-shadow:0 0 40px #4facfe,inset 0 0 30px rgba(255,255,255,.4);}
+  .pad[data-i="3"].lit{background:#a78bfa;box-shadow:0 0 40px #a78bfa,inset 0 0 30px rgba(255,255,255,.4);}
+
+  .msg{min-height:22px;text-align:center;font-size:15px;color:#c9c6ea;letter-spacing:1px;}
+  .msg b{color:#ffd166;}
+  .msg.err{color:#ff8a95;}
+
+  .controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+  button.btn{
+    font-family:inherit;font-size:15px;letter-spacing:2px;cursor:pointer;color:#fff;
+    padding:11px 26px;border-radius:12px;border:1px solid rgba(255,255,255,.16);
+    background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.04));
+    transition:transform .08s,filter .12s;touch-action:manipulation;
+  }
+  button.btn:active{transform:translateY(2px);filter:brightness(1.2);}
+  button.btn.primary{background:linear-gradient(160deg,#6a5cff,#3d2fb8);border-color:rgba(160,150,255,.6);
+    box-shadow:0 6px 18px rgba(80,60,220,.4);}
+  button.btn:disabled{opacity:.4;cursor:not-allowed;}
+
+  .help{font-size:12.5px;line-height:1.7;color:#9a97c2;}
+  .help h3{font-size:13px;color:#d8d5f2;margin-bottom:4px;letter-spacing:1px;}
+  .help ul{list-style:none;}
+  .help li{padding-left:14px;position:relative;margin-bottom:2px;}
+  .help li:before{content:"•";position:absolute;left:2px;color:#6a5cff;}
+  kbd{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:5px;
+      padding:1px 6px;font-size:11px;font-family:inherit;}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:3px;vertical-align:1px;}
+  .overlay{
+    position:absolute;inset:0;border-radius:16px;display:none;flex-direction:column;
+    align-items:center;justify-content:center;gap:8px;text-align:center;
+    background:rgba(12,10,30,.86);backdrop-filter:blur(3px);padding:16px;z-index:5;
+  }
+  .overlay.show{display:flex;}
+  .overlay h2{font-size:26px;letter-spacing:3px;color:#ffd166;}
+  .overlay p{font-size:14px;color:#c9c6ea;line-height:1.8;}
+  .overlay .big{font-size:44px;font-weight:800;color:#fff;}
+  @media (max-height:700px){ .pad{font-size:32px;border-radius:18px} h1{font-size:22px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>节奏记忆</h1>
+    <div class="sub">四色方块 · 记住顺序 · 无限挑战</div>
+  </header>
+
+  <div class="panel">
+    <div class="hud">
+      <div><span class="lbl">当前轮次</span><b id="round">0</b></div>
+      <div style="text-align:center"><span class="lbl">最高分</span><b id="best">0</b></div>
+      <div style="text-align:right"><span class="lbl">本轮得分</span><b id="score">0</b></div>
+    </div>
+    <div class="progress"><i id="bar"></i></div>
+  </div>
+
+  <div class="panel" id="stage">
+    <div class="grid" id="grid">
+      <button class="pad" data-i="0"><span class="ring"></span>1</button>
+      <button class="pad" data-i="1"><span class="ring"></span>2</button>
+      <button class="pad" data-i="2"><span class="ring"></span>3</button>
+      <button class="pad" data-i="3"><span class="ring"></span>4</button>
+    </div>
+    <div class="msg" id="msg">点击「开始游戏」</div>
+    <div class="overlay" id="overlay">
+      <h2 id="ovTitle">准备开始</h2>
+      <div class="big" id="ovBig"></div>
+      <p id="ovText"></p>
+      <button class="btn primary" id="ovBtn">开始游戏</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn primary" id="startBtn">开始游戏</button>
+    <button class="btn" id="replayBtn">重播序列</button>
+    <button class="btn" id="muteBtn">🔊 音效开</button>
+  </div>
+
+  <div class="panel help">
+    <h3>玩法说明</h3>
+    <ul>
+      <li>四色按钮会按顺序亮起并发声，请<b>记住顺序</b>。</li>
+      <li>轮到你了，按相同的顺序依次点击四色按钮。</li>
+      <li>每复现成功一次，序列<b>加长一个</b>，得分累加。</li>
+      <li>点错则游戏结束，本轮得分即最终得分。</li>
+      <li>电脑演示时点击无效；<b>重播序列</b> 可再看一次（不扣分）。</li>
+      <li>键盘操作：<kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd> 或 <kbd>←</kbd><kbd>↓</kbd><kbd>↑</kbd><kbd>→</kbd> 对应四色按钮，<kbd>空格</kbd> 开始。</li>
+      <li>手机可直接触摸四色按钮游玩。</li>
+      <li>颜色：<span class="dot" style="background:#ff5f6d"></span>红 <span class="dot" style="background:#ffc371"></span>黄 <span class="dot" style="background:#4facfe"></span>蓝 <span class="dot" style="background:#a78bfa"></span>紫</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  const COLORS = [
+    {name:"红", freq:329.63},
+    {name:"黄", freq:392.00},
+    {name:"蓝", freq:493.88},
+    {name:"紫", freq:587.33}
+  ];
+
+  const pads = Array.from(document.querySelectorAll(".pad"));
+  const grid = document.getElementById("grid");
+  const msg = document.getElementById("msg");
+  const overlay = document.getElementById("overlay");
+  const ovTitle = document.getElementById("ovTitle");
+  const ovBig = document.getElementById("ovBig");
+  const ovText = document.getElementById("ovText");
+  const ovBtn = document.getElementById("ovBtn");
+  const startBtn = document.getElementById("startBtn");
+  const replayBtn = document.getElementById("replayBtn");
+  const muteBtn = document.getElementById("muteBtn");
+  const roundEl = document.getElementById("round");
+  const bestEl = document.getElementById("best");
+  const scoreEl = document.getElementById("score");
+  const bar = document.getElementById("bar");
+
+  // ---- 状态 ----
+  let seq = [];        // 当前序列
+  let inputPos = 0;    // 玩家已输入位置
+  let round = 0;       // 轮次(序列长度)
+  let score = 0;
+  let best = +(localStorage.getItem("rm_best") || 0);
+  let state = "idle";  // idle | show | input | over
+  let muted = false;
+  let timers = [];
+  let audioCtx = null;
+
+  bestEl.textContent = best;
+
+  // ---- 音频 ----
+  function ac(){
+    if(!audioCtx){
+      try{ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return null; }
+    }
+    if(audioCtx.state === "suspended"){ audioCtx.resume(); }
+    return audioCtx;
+  }
+  function tone(freq, dur, delay, type){
+    if(muted) return;
+    const c = ac(); if(!c) return;
+    const t0 = c.currentTime + (delay||0);
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = type || "triangle";
+    osc.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.28, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g); g.connect(c.destination);
+    osc.start(t0); osc.stop(t0 + dur + 0.03);
+  }
+  function chord(i, delay){
+    const f = COLORS[i].freq;
+    tone(f, 0.28, delay||0);
+    tone(f*2, 0.18, (delay||0));
+  }
+  function wrongSound(){
+    if(muted) return;
+    const c = ac(); if(!c) return;
+    const t0 = c.currentTime;
+    const osc = c.createOscillator(), g = c.createGain();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(220, t0);
+    osc.frequency.exponentialRampToValueAtTime(70, t0 + 0.45);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.25, t0 + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.5);
+    osc.connect(g); g.connect(c.destination);
+    osc.start(t0); osc.stop(t0 + 0.55);
+  }
+  function winSound(){
+    [523.25,659.25,783.99].forEach((f,i)=>tone(f,0.22,i*0.09,"sine"));
+  }
+
+  function clearTimers(){ timers.forEach(clearTimeout); timers = []; }
+  function later(fn, ms){ timers.push(setTimeout(fn, ms)); }
+
+  // ---- UI ----
+  function setMsg(text, cls){
+    msg.textContent = text;
+    msg.className = "msg" + (cls ? " " + cls : "");
+  }
+  function updateHud(){
+    roundEl.textContent = round;
+    scoreEl.textContent = score;
+    bestEl.textContent = best;
+    const p = seq.length ? (state === "input" ? inputPos/seq.length : 0) : 0;
+    bar.style.width = (state==="input" ? Math.round(p*100) : 0) + "%";
+  }
+  function light(i, ms){
+    const pad = pads[i];
+    pad.classList.add("lit");
+    chord(i);
+    later(()=>pad.classList.remove("lit"), ms||300);
+  }
+
+  // ---- 游戏流程 ----
+  function startGame(){
+    clearTimers();
+    ac();
+    seq = [];
+    inputPos = 0;
+    round = 0;
+    score = 0;
+    state = "idle";
+    overlay.classList.remove("show");
+    updateHud();
+    nextRound();
+  }
+
+  function nextRound(){
+    round++;
+    seq.push(Math.floor(Math.random()*4));
+    inputPos = 0;
+    state = "show";
+    updateHud();
+    setMsg("记住顺序…");
+    showSequence();
+  }
+
+  function showSequence(){
+    const step = 620;
+    seq.forEach((c, idx)=>{
+      later(()=>{
+        light(c, 320);
+        setMsg("第 " + (round) + " 轮 · 第 " + (idx+1) + "/" + seq.length + " 个");
+      }, 480 + idx*step);
+    });
+    later(()=>{
+      state = "input";
+      inputPos = 0;
+      updateHud();
+      setMsg("轮到你了！按顺序点击（共 " + seq.length + " 下）");
+    }, 480 + seq.length*step + 120);
+  }
+
+  function playerPress(i){
+    if(state !== "input") return;
+    ac();
+    const pad = pads[i];
+    chord(i, 0);
+    pad.classList.add("correct");
+    later(()=>pad.classList.remove("correct"), 120);
+
+    if(seq[inputPos] === i){
+      inputPos++;
+      score += 10 * round;
+      updateHud();
+      bar.style.width = Math.round(inputPos/seq.length*100) + "%";
+      if(inputPos === seq.length){
+        state = "idle";
+        winSound();
+        setMsg("<b>正确！</b> 下一轮更长了…");
+        later(nextRound, 900);
+      }else{
+        setMsg("正确 " + inputPos + " / " + seq.length);
+      }
+    }else{
+      gameOver(i);
+    }
+  }
+
+  function gameOver(wrongIdx){
+    state = "over";
+    wrongSound();
+    if(wrongIdx !== undefined && wrongIdx !== null){
+      pads[wrongIdx].classList.add("wrong");
+      later(()=>pads[wrongIdx].classList.remove("wrong"), 400);
+    }
+    if(score > best){
+      best = score;
+      localStorage.setItem("rm_best", best);
+    }
+    updateHud();
+    setMsg("错了！游戏结束", "err");
+    later(()=>{
+      ovTitle.textContent = "游戏结束";
+      ovBig.textContent = score + " 分";
+      ovText.innerHTML = "你复现到第 <b>" + round + "</b> 轮，序列长度 <b>" + seq.length + "</b><br>" +
+                        "最高分：" + best + " 分" + (score===best && score>0 ? "（新纪录！）" : "");
+      ovBtn.textContent = "再来一局";
+      overlay.classList.add("show");
+    }, 700);
+  }
+
+  // ---- 事件 ----
+  pads.forEach((p,i)=>{
+    p.addEventListener("click", ()=>playerPress(i));
+  });
+
+  startBtn.addEventListener("click", ()=>{
+    if(state === "over"){ startGame(); }
+    else if(state === "idle" || state === "show" || state === "input"){ startGame(); }
+  });
+  ovBtn.addEventListener("click", ()=>startGame());
+  replayBtn.addEventListener("click", ()=>{
+    if(state === "idle" || state === "show" || state === "input"){
+      // 重新演示当前序列
+      clearTimers();
+      state = "show";
+      setMsg("重播序列…");
+      showSequence();
+    }else{
+      setMsg("先开始一局游戏吧");
+    }
+  });
+  muteBtn.addEventListener("click", ()=>{
+    muted = !muted;
+    muteBtn.textContent = muted ? "🔇 音效关" : "🔊 音效开";
+  });
+
+  document.addEventListener("keydown", (e)=>{
+    const map = {"1":0,"2":1,"3":2,"4":3,"ArrowLeft":0,"ArrowDown":1,"ArrowUp":2,"ArrowRight":3};
+    if(e.code === "Space"){
+      e.preventDefault();
+      if(!overlay.classList.contains("show")) startGame();
+      return;
+    }
+    let idx = map[e.key];
+    if(idx !== undefined){
+      e.preventDefault();
+      playerPress(idx);
+    }
+  });
+
+  // 防止移动端双击缩放/滚动干扰
+  document.addEventListener("touchstart", (e)=>{ if(e.target.closest(".pad")||e.target.closest("button")) e.preventDefault(); }, {passive:false});
+  document.addEventListener("gesturestart", (e)=>e.preventDefault());
+
+  updateHud();
+  ovTitle.textContent = "节奏记忆";
+  ovBig.textContent = "";
+  ovText.innerHTML = "四个彩色方块会依次亮起并发出声音<br>记住顺序，然后原样复现！<br>序列会越来越长，看你能撑到第几轮。";
+  ovBtn.textContent = "开始游戏";
+  overlay.classList.add("show");
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>猜大小牌</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; }
+  body {
+    font-family: "PingFang SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;
+    background: radial-gradient(circle at 50% 10%, #2a6f5e 0%, #123c33 45%, #0a2420 100%);
+    color:#f2f7f5;
+    display:flex; flex-direction:column; align-items:center;
+    padding:12px 12px 20px;
+    min-height:100%;
+    user-select:none;
+  }
+  h1 {
+    font-size:24px; letter-spacing:4px; text-align:center;
+    text-shadow:0 3px 0 rgba(0,0,0,.35);
+    margin-bottom:4px;
+  }
+  .sub { font-size:13px; opacity:.75; text-align:center; margin-bottom:10px; }
+  .hud {
+    width:100%; max-width:420px;
+    display:flex; gap:8px; margin-bottom:10px;
+  }
+  .hud div {
+    flex:1; background:rgba(255,255,255,.10);
+    border:1px solid rgba(255,255,255,.16);
+    border-radius:12px; padding:8px 4px; text-align:center;
+  }
+  .hud span { display:block; font-size:11px; opacity:.75; }
+  .hud b { font-size:20px; color:#ffe08a; }
+
+  .table {
+    width:100%; max-width:420px;
+    background:rgba(0,0,0,.18);
+    border:1px solid rgba(255,255,255,.14);
+    border-radius:18px;
+    padding:14px 12px;
+    display:flex; flex-direction:column; align-items:center;
+  }
+  .cards { display:flex; gap:14px; align-items:center; justify-content:center; height:170px; margin-bottom:6px; }
+  .card {
+    width:96px; height:134px; border-radius:12px;
+    background:#fff; color:#1a1a1a;
+    box-shadow:0 6px 16px rgba(0,0,0,.4);
+    display:flex; flex-direction:column; justify-content:space-between;
+    padding:8px; font-weight:700; position:relative;
+    transition:transform .25s;
+  }
+  .card.back {
+    background:
+      repeating-linear-gradient(45deg,#c0392b 0 6px,#8e2a20 6px 12px);
+    border:3px solid #f4e3c1;
+    color:#f4e3c1;
+  }
+  .card .corner { font-size:16px; line-height:1; }
+  .card .mid { font-size:40px; text-align:center; }
+  .card .corner.br { align-self:flex-end; transform:rotate(180deg); }
+  .card.red { color:#d0342c; }
+  .card .flip { animation:flip .45s ease; }
+  @keyframes flip {
+    0% { transform:rotateY(0) scale(1); }
+    50% { transform:rotateY(90deg) scale(1.1); }
+    100% { transform:rotateY(0) scale(1); }
+  }
+  .card.pop { animation:pop .35s ease; }
+  @keyframes pop { 0%{transform:scale(1);} 50%{transform:scale(1.18);} 100%{transform:scale(1);} }
+
+  .vs { font-size:15px; opacity:.8; margin:0 2px; }
+
+  .msg {
+    min-height:44px; display:flex; align-items:center; justify-content:center;
+    text-align:center; font-size:15px; padding:4px 8px; line-height:1.4;
+  }
+  .msg.good { color:#8ef5a8; font-weight:700; }
+  .msg.bad { color:#ff9b8f; font-weight:700; }
+
+  .buttons { display:flex; gap:10px; width:100%; max-width:400px; margin-top:12px; }
+  .btn {
+    flex:1; border:none; border-radius:14px; padding:16px 6px;
+    font-size:19px; font-weight:700; cursor:pointer; color:#fff;
+    box-shadow:0 5px 0 rgba(0,0,0,.28);
+    transition:transform .08s, box-shadow .08s, filter .15s;
+    touch-action:manipulation;
+  }
+  .btn:active { transform:translateY(4px); box-shadow:0 1px 0 rgba(0,0,0,.28); }
+  .btn.small { font-size:15px; }
+  .btn:disabled { filter:grayscale(.6) brightness(.75); cursor:not-allowed; }
+  .bigger { background:linear-gradient(#3ddc84,#1e9e58); }
+  .smaller { background:linear-gradient(#4aa8ff,#1e6fc0); }
+  .start { background:linear-gradient(#ffcf5c,#e79b1f); color:#4a3200; }
+  .ghost { background:linear-gradient(#8e9aa5,#5b6670); }
+
+  .help {
+    width:100%; max-width:420px; margin-top:14px;
+    background:rgba(255,255,255,.08);
+    border:1px solid rgba(255,255,255,.14);
+    border-radius:14px; padding:12px 14px; font-size:13px; line-height:1.75;
+  }
+  .help b { color:#ffe08a; }
+  .help kbd {
+    background:rgba(255,255,255,.16); border-radius:5px; padding:1px 6px;
+    font-family:inherit; font-size:12px; border:1px solid rgba(255,255,255,.2);
+  }
+  .overlay {
+    position:fixed; inset:0; background:rgba(4,16,14,.86);
+    display:flex; align-items:center; justify-content:center; padding:20px;
+    z-index:10;
+  }
+  .overlay.hidden { display:none; }
+  .panel {
+    width:100%; max-width:380px; background:#12423a;
+    border:2px solid rgba(255,255,255,.2); border-radius:20px;
+    padding:22px 18px; text-align:center;
+    box-shadow:0 12px 40px rgba(0,0,0,.5);
+  }
+  .panel h2 { font-size:26px; margin-bottom:10px; color:#ffe08a; letter-spacing:2px; }
+  .panel p { font-size:15px; line-height:1.7; margin-bottom:6px; }
+  .panel .big { font-size:40px; font-weight:800; color:#fff; margin:6px 0; }
+  .panel ul { text-align:left; font-size:14px; line-height:1.8; margin:10px 0 14px 18px; }
+</style>
+</head>
+<body>
+
+<h1>猜 大 小 牌</h1>
+<div class="sub">翻开一张牌，猜下一张比它大还是小</div>
+
+<div class="hud">
+  <div><span>得分</span><b id="score">0</b></div>
+  <div><span>连赢</span><b id="streak">0</b></div>
+  <div><span>最高分</span><b id="best">0</b></div>
+  <div><span>第几张</span><b id="round">0</b></div>
+</div>
+
+<div class="table">
+  <div class="cards">
+    <div class="card back" id="card1"><div class="corner">★</div><div class="mid">?</div><div class="corner br">★</div></div>
+    <div class="vs">VS</div>
+    <div class="card back" id="card2"><div class="corner">★</div><div class="mid">?</div><div class="corner br">★</div></div>
+  </div>
+  <div class="msg" id="msg">点击下方「开始游戏」</div>
+</div>
+
+<div class="buttons">
+  <button class="btn smaller" id="btnSmaller" disabled>↓ 更小</button>
+  <button class="btn bigger" id="btnBigger" disabled>↑ 更大</button>
+</div>
+<div class="buttons">
+  <button class="btn ghost small" id="btnStart">开始游戏</button>
+  <button class="btn ghost small" id="btnRestart">重新开始</button>
+</div>
+
+<div class="help">
+  <b>玩法说明：</b><br>
+  1. 点击「开始游戏」，系统翻开第一张牌（<span id="firstInfo">A</span>）。<br>
+  2. 看着当前牌，点击「↑ 更大」或「↓ 更小」，猜下一张牌比当前牌大还是小。<br>
+  3. 猜对得分 <b>+10</b>，连赢每次额外 <b>+5</b>（连赢 2 次起叠加）。猜错扣 <b>5</b> 分，连赢清零。<br>
+  4. 牌只发 <b>13 张</b>（A 到 K 各一张），抽完即结束，结算得分。<br>
+  5. 键盘操作：<kbd>↑</kbd> 或 <kbd>W</kbd> 猜更大，<kbd>↓</kbd> 或 <kbd>S</kbd> 猜更小，<kbd>空格</kbd> 翻开/开始，<kbd>R</kbd> 重开。<br>
+  <span style="opacity:.7">手机上直接点屏幕上的大按钮即可。</span>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="panel">
+    <h2 id="ovTitle">猜 大 小 牌</h2>
+    <p id="ovText">翻开一张牌，猜下一张是更大还是更小！</p>
+    <ul id="ovList">
+      <li>猜对 +10 分，连赢有额外加成</li>
+      <li>猜错 -5 分，连赢归零</li>
+      <li>共 13 张牌，抽完结算</li>
+    </ul>
+    <button class="btn start" id="ovBtn">开始游戏</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  const RANKS = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+  const SUITS = ['♠','♥','♦','♣'];
+  const VALUES = { 'A':1,'2':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8,'9':9,'10':10,'J':11,'Q':12,'K':13 };
+
+  const $ = id => document.getElementById(id);
+  const card1 = $('card1'), card2 = $('card2'), msg = $('msg');
+  const btnBigger = $('btnBigger'), btnSmaller = $('btnSmaller');
+  const btnStart = $('btnStart'), btnRestart = $('btnRestart');
+  const overlay = $('overlay'), ovBtn = $('ovBtn');
+
+  let deck = [], curCard = null, nextCard = null;
+  let score = 0, streak = 0, best = 0, round = 0, state = 'idle';
+  let awaitingGuess = false;
+
+  try { best = parseInt(localStorage.getItem('gsdx_best') || '0') || 0; } catch(e){ best = 0; }
+  $('best').textContent = best;
+
+  function shuffle(a){
+    for(let i=a.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [a[i],a[j]] = [a[j],a[i]];
+    }
+    return a;
+  }
+  function newDeck(){
+    deck = [];
+    for(const s of SUITS) for(const r of RANKS) deck.push({r, s});
+    return shuffle(deck);
+  }
+  function cardHTML(c){
+    const red = (c.s === '♥' || c.s === '♦');
+    return '<div class="corner '+(red?'red':'')+'">'+c.s+'<br>'+c.r+'</div>'+
+           '<div class="mid" style="color:'+(red?'#d0342c':'#1a1a1a')+'">'+c.s+'</div>'+
+           '<div class="corner br '+(red?'red':'')+'">'+c.r+'<br>'+c.s+'</div>';
+  }
+  function showCard(el, c, flip){
+    el.className = 'card' + (red(c) ? ' red' : '');
+    el.innerHTML = cardHTML(c);
+    if(flip){ el.classList.add('flip'); setTimeout(()=>el.classList.remove('flip'), 460); }
+  }
+  function red(c){ return c.s==='♥'||c.s==='♦'; }
+
+  function updateHud(){
+    $('score').textContent = score;
+    $('streak').textContent = streak;
+    $('best').textContent = best;
+    $('round').textContent = round;
+  }
+
+  function setMsg(text, type){
+    msg.textContent = text;
+    msg.className = 'msg' + (type ? ' '+type : '');
+  }
+
+  function resetGame(){
+    deck = newDeck();
+    curCard = deck.pop();
+    nextCard = null;
+    score = 0; streak = 0; round = 1;
+    awaitingGuess = true;
+    state = 'playing';
+    card2.className = 'card back';
+    card2.innerHTML = '<div class="corner">★</div><div class="mid">?</div><div class="corner br">★</div>';
+    showCard(card1, curCard, true);
+    $('firstInfo').textContent = curCard.r + curCard.s;
+    setMsg('当前牌：' + curCard.r + curCard.s + ' —— 猜下一张更大还是更小？');
+    btnBigger.disabled = false;
+    btnSmaller.disabled = false;
+    updateHud();
+  }
+
+  function guess(isBigger){
+    if(state!=='playing' || !awaitingGuess) return;
+    awaitingGuess = false;
+    btnBigger.disabled = true;
+    btnSmaller.disabled = true;
+
+    nextCard = deck.pop();
+    const cv = VALUES[curCard.r], nv = VALUES[nextCard.r];
+    let correct = isBigger ? nv > cv : nv < cv;
+
+    showCard(card2, nextCard, true);
+    card2.classList.add('pop');
+    setTimeout(()=>card2.classList.remove('pop'), 360);
+
+    round++;
+    if(correct){
+      streak++;
+      const gain = 10 + Math.max(0, (streak-1))*5;
+      score += gain;
+      setMsg('✅ 猜对了！' + curCard.r + ' → ' + nextCard.r + nextCard.s + '，+' + gain + ' 分' + (streak>1 ? '（连赢 '+streak+'）' : ''), 'good');
+    } else {
+      streak = 0;
+      score = Math.max(0, score - 5);
+      setMsg('❌ 猜错了！' + curCard.r + ' → ' + nextCard.r + nextCard.s + (nv===cv ? '（一样大）' : (isBigger ? '，其实更小' : '，其实更大')) + '，-5 分', 'bad');
+    }
+    if(score > best){
+      best = score;
+      try { localStorage.setItem('gsdx_best', String(best)); } catch(e){}
+    }
+    curCard = nextCard;
+    updateHud();
+
+    if(deck.length === 0){
+      setTimeout(endGame, 900);
+    } else {
+      setTimeout(()=>{
+        if(state!=='playing') return;
+        showCard(card1, curCard, true);
+        awaitingGuess = true;
+        btnBigger.disabled = false;
+        btnSmaller.disabled = false;
+        setMsg('当前牌：' + curCard.r + curCard.s + ' —— 继续猜下一张！');
+      }, 750);
+    }
+  }
+
+  function endGame(){
+    state = 'over';
+    awaitingGuess = false;
+    btnBigger.disabled = true;
+    btnSmaller.disabled = true;
+    if(score > best){
+      best = score;
+      try { localStorage.setItem('gsdx_best', String(best)); } catch(e){}
+      updateHud();
+    }
+    $('ovTitle').textContent = '游戏结束';
+    $('ovText').innerHTML = '本局得分 <span class="big">' + score + '</span> 分';
+    $('ovList').innerHTML = '<li>共猜了 ' + Math.max(0, round-1) + ' 次</li>'+
+                            '<li>最高分：' + best + ' 分</li>'+
+                            '<li>' + (score>=100?'太强了！牌神级预测 👑':(score>=50?'不错哦，继续挑战！':'再来一局，冲击更高分！')) + '</li>';
+    ovBtn.textContent = '再来一局';
+    overlay.classList.remove('hidden');
+  }
+
+  function startGame(){
+    overlay.classList.add('hidden');
+    resetGame();
+  }
+
+  btnBigger.addEventListener('click', ()=>guess(true));
+  btnSmaller.addEventListener('click', ()=>guess(false));
+  btnStart.addEventListener('click', ()=>{
+    if(state==='playing' && !awaitingGuess) return;
+    startGame();
+  });
+  btnRestart.addEventListener('click', ()=>{
+    overlay.classList.add('hidden');
+    resetGame();
+  });
+  ovBtn.addEventListener('click', startGame);
+
+  document.addEventListener('keydown', e=>{
+    const k = e.key.toLowerCase();
+    if(k==='arrowup' || k==='w'){ e.preventDefault(); guess(true); }
+    else if(k==='arrowdown' || k==='s'){ e.preventDefault(); guess(false); }
+    else if(k===' ' || k==='enter'){
+      e.preventDefault();
+      if(!overlay.classList.contains('hidden')){ startGame(); }
+      else if(state!=='playing' || !awaitingGuess){ startGame(); }
+    }
+    else if(k==='r'){ e.preventDefault(); overlay.classList.add('hidden'); resetGame(); }
+  });
+
+  updateHud();
+})();
+</script>
+</body>
+</html>

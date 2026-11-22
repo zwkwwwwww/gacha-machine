@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>躲避陨石</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+    background: #05060f; color: #e8f0ff;
+    font-family: "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+    touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+  #wrap {
+    position: relative; width: 100%; height: 100%;
+    background: radial-gradient(ellipse at 50% 0%, #131b3d 0%, #070a18 55%, #03040c 100%);
+    overflow: hidden;
+  }
+  canvas { display: block; width: 100%; height: 100%; }
+  .hud {
+    position: absolute; top: 0; left: 0; right: 0;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    padding: 10px 14px; pointer-events: none; z-index: 5;
+    font-size: 15px; letter-spacing: 1px;
+  }
+  .hud .box {
+    background: rgba(10,16,38,.55); border: 1px solid rgba(120,170,255,.28);
+    border-radius: 10px; padding: 6px 12px; backdrop-filter: blur(4px);
+    box-shadow: 0 0 14px rgba(60,120,255,.15) inset;
+  }
+  .hud b { color: #7fd3ff; font-size: 17px; }
+  .hud .lbl { color: #8ea2c8; font-size: 12px; margin-right: 6px; }
+  .panel {
+    position: absolute; inset: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(3,5,14,.82); backdrop-filter: blur(3px);
+    padding: 20px;
+  }
+  .panel.hidden { display: none; }
+  .card {
+    width: min(460px, 92vw); text-align: center;
+    background: linear-gradient(160deg, rgba(24,34,72,.96), rgba(10,14,32,.96));
+    border: 1px solid rgba(120,170,255,.35); border-radius: 18px;
+    padding: 26px 22px; box-shadow: 0 0 40px rgba(40,90,200,.25);
+  }
+  .card h1 {
+    margin: 0 0 6px; font-size: 30px; letter-spacing: 4px;
+    background: linear-gradient(90deg,#7fd3ff,#b28bff,#ff9ec7);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .card h2 { margin: 0 0 12px; font-size: 24px; color: #ffb0b0; letter-spacing: 2px; }
+  .card p { margin: 8px 0; font-size: 14px; color: #b9c8e6; line-height: 1.7; }
+  .card .keys { color: #8ea2c8; font-size: 13px; }
+  .btn {
+    display: inline-block; margin-top: 16px; cursor: pointer;
+    background: linear-gradient(180deg, #3b7bff, #1f47b8);
+    color: #fff; border: none; border-radius: 999px;
+    padding: 13px 34px; font-size: 17px; letter-spacing: 3px;
+    box-shadow: 0 6px 20px rgba(40,90,220,.45);
+    box-shadow: 0 6px 20px rgba(40,90,220,.45);
+  }
+  .btn:active { transform: translateY(2px); }
+  .final {
+    font-size: 44px; font-weight: bold; color: #ffd166; margin: 6px 0 2px;
+    text-shadow: 0 0 18px rgba(255,190,60,.45);
+  }
+  .rec { color: #7fd3ff; font-size: 14px; }
+  #pads {
+    position: absolute; bottom: 0; left: 0; right: 0; z-index: 8;
+    display: flex; justify-content: space-between; padding: 14px 16px 22px;
+    pointer-events: none;
+  }
+  .pad {
+    pointer-events: auto; width: 84px; height: 84px; border-radius: 50%;
+    background: rgba(30,50,110,.45); border: 2px solid rgba(140,190,255,.4);
+    color: #dcecff; font-size: 30px; display: flex; align-items: center; justify-content: center;
+    backdrop-filter: blur(3px);
+  }
+  .pad:active, .pad.on { background: rgba(90,140,255,.65); box-shadow: 0 0 22px rgba(80,140,255,.6); }
+  #flash {
+    position: absolute; inset: 0; z-index: 15; pointer-events: none;
+    background: radial-gradient(circle at 50% 60%, rgba(255,80,60,.0), rgba(255,60,50,.5));
+    opacity: 0; transition: opacity .25s;
+  }
+  .tip {
+    position: absolute; bottom: 112px; left: 0; right: 0; text-align: center;
+    color: rgba(190,210,255,.5); font-size: 12px; z-index: 4; pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="cv"></canvas>
+
+  <div class="hud">
+    <div class="box"><span class="lbl">得分</span><b id="score">0</b></div>
+    <div class="box"><span class="lbl">最佳</span><b id="best">0</b></div>
+    <div class="box"><span class="lbl">时间</span><b id="time">0.0s</b></div>
+  </div>
+
+  <div id="flash"></div>
+
+  <div class="tip">按住左 / 右（或方向键）移动飞船，长按可连续移动</div>
+
+  <div id="pads">
+    <div class="pad" id="padL">◀</div>
+    <div class="pad" id="padR">▶</div>
+  </div>
+
+  <div class="panel" id="startPanel">
+    <div class="card">
+      <h1>躲避陨石</h1>
+      <p>驾驶小飞船左右移动，躲开不断坠落的陨石。<br>存活越久，得分越高；被陨石撞到即结束。</p>
+      <p class="keys">操作说明：<br>
+        · 电脑：<b>← →</b> 方向键 或 <b>A / D</b> 键移动<br>
+        · 手机：点击屏幕左右下方的 <b>◀ ▶</b> 按钮（或在屏幕任意处拖动）<br>
+        · 击碎蓝色能量水晶可获得额外加分</p>
+      <button class="btn" id="startBtn">开始游戏</button>
+    </div>
+  </div>
+
+  <div class="panel hidden" id="overPanel">
+    <div class="card">
+      <h2>游戏结束</h2>
+      <div class="final" id="finalScore">0</div>
+      <p id="finalTime">存活 0.0 秒</p>
+      <p class="rec" id="recTip">最佳记录：0</p>
+      <button class="btn" id="againBtn">重新开始</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const wrap = document.getElementById('wrap');
+
+  const scoreEl = document.getElementById('score');
+  const bestEl  = document.getElementById('best');
+  const timeEl  = document.getElementById('time');
+  const startPanel = document.getElementById('startPanel');
+  const overPanel  = document.getElementById('overPanel');
+  const startBtn   = document.getElementById('startBtn');
+  const againBtn   = document.getElementById('againBtn');
+  const finalScore = document.getElementById('finalScore');
+  const finalTime  = document.getElementById('finalTime');
+  const recTip     = document.getElementById('recTip');
+  const flash      = document.getElementById('flash');
+  const padL = document.getElementById('padL');
+  const padR = document.getElementById('padR');
+
+  let W = 0, H = 0, DPR = 1;
+  let running = false, over = false;
+  let score = 0, best = 0, elapsed = 0;
+  let lastTs = 0, spawnAcc = 0, starTimer = 0, crystals = [];
+  let meteors = [], stars = [], parts = [];
+  let shake = 0;
+
+  const ship = {
+    x: 0, y: 0, w: 40, h: 46,
+    vx: 0, targetX: 0,
+    tilt: 0, alive: true, cool: 0
+  };
+
+  const keys = { left:false, right:false };
+  const touch = { left:false, right:false, dragId:null, dragX:0 };
+  let bestKey = 'dodgeMeteorsBest';
+  try { best = parseInt(localStorage.getItem(bestKey) || '0', 10) || 0; } catch(e){ best = 0; }
+  bestEl.textContent = best;
+
+  function resize(){
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = wrap.getBoundingClientRect();
+    W = Math.max(300, Math.floor(rect.width));
+    H = Math.max(400, Math.floor(rect.height));
+    cv.width = Math.floor(W * DPR);
+    cv.height = Math.floor(H * DPR);
+    cv.style.width = W + 'px';
+    cv.style.height = H + 'px';
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+    ship.w = Math.max(30, Math.min(46, W*0.09));
+    ship.h = ship.w * 1.15;
+    if(!running){
+      ship.x = W/2; ship.y = H - ship.h*1.6; ship.targetX = ship.x;
+    }
+    // 重新生成背景星
+    stars = [];
+    for(let i=0;i<Math.floor(W*H/9000);i++){
+      stars.push({x:Math.random()*W, y:Math.random()*H, r:Math.random()*1.6+0.4, s:Math.random()*18+6});
+    }
+  }
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', function(){ setTimeout(resize, 200); });
+
+  // ---------- 输入 ----------
+  function press(dir, on){
+    if(dir < 0) keys.left = on; else keys.right = on;
+    const p = dir < 0 ? padL : padR;
+    if(p) p.classList.toggle('on', on);
+  }
+  window.addEventListener('keydown', function(e){
+    if(e.code === 'ArrowLeft' || e.code === 'KeyA'){ keys.left = true; padL.classList.add('on'); e.preventDefault(); }
+    if(e.code === 'ArrowRight' || e.code === 'KeyD'){ keys.right = true; padR.classList.add('on'); e.preventDefault(); }
+    if(e.code === 'Space' || e.code === 'Enter'){
+      if(!running){ startGame(); e.preventDefault(); }
+    }
+  });
+  window.addEventListener('keyup', function(e){
+    if(e.code === 'ArrowLeft' || e.code === 'KeyA'){ keys.left = false; padL.classList.remove('on'); }
+    if(e.code === 'ArrowRight' || e.code === 'KeyD'){ keys.right = false; padR.classList.remove('on'); }
+  });
+
+  function bindPad(el, dir){
+    const down = function(e){ e.preventDefault(); press(dir, true); };
+    const up = function(e){ e.preventDefault(); press(dir, false); };
+    el.addEventListener('touchstart', down, {passive:false});
+    el.addEventListener('touchend', up, {passive:false});
+    el.addEventListener('touchcancel', up, {passive:false});
+    el.addEventListener('mousedown', down);
+    el.addEventListener('mouseup', up);
+    el.addEventListener('mouseleave', up);
+  }
+  bindPad(padL, -1);
+  bindPad(padR, 1);
+
+  // 屏幕拖动控制
+  function posX(e){
+    if(e.touches && e.touches.length) return e.touches[0].clientX;
+    if(e.changedTouches && e.changedTouches.length) return e.changedTouches[0].clientX;
+    return e.clientX;
+  }
+  wrap.addEventListener('touchstart', function(e){
+    if(!running) return;
+    if(e.target && (e.target === padL || e.target === padR)) return;
+    touch.dragId = 't';
+    touch.dragX = posX(e);
+    e.preventDefault();
+  }, {passive:false});
+  wrap.addEventListener('touchmove', function(e){
+    if(touch.dragId === null || !running) return;
+    const x = posX(e);
+    ship.targetX = x - ship.w/2;
+    e.preventDefault();
+  }, {passive:false});
+  wrap.addEventListener('touchend', function(e){
+    touch.dragId = null;
+    if(e.target === padL) press(-1,false);
+    if(e.target === padR) press(1,false);
+  });
+
+  // 鼠标拖动
+  let mouseDown = false;
+  wrap.addEventListener('mousedown', function(e){
+    if(!running) return;
+    if(e.target === padL || e.target === padR) return;
+    mouseDown = true; ship.targetX = e.clientX - ship.w/2;
+  });
+  window.addEventListener('mousemove', function(e){
+    if(mouseDown && running) ship.targetX = e.clientX - ship.w/2;
+  });
+  window.addEventListener('mouseup', function(){ mouseDown = false; });
+
+  // ---------- 游戏逻辑 ----------
+  function startGame(){
+    meteors = []; crystals = []; parts = [];
+    score = 0; elapsed = 0; spawnAcc = 0; over = false; shake = 0;
+    ship.x = W/2; ship.targetX = W/2; ship.y = H - ship.h*1.6;
+    ship.vx = 0; ship.tilt = 0; ship.alive = true; ship.cool = 0;
+    running = true;
+    scoreEl.textContent = '0'; timeEl.textContent = '0.0s';
+    startPanel.classList.add('hidden');
+    overPanel.classList.add('hidden');
+    lastTs = performance.now();
+    requestAnimationFrame(loop);
+  }
+
+  function endGame(){
+    running = false; over = true;
+    const s = Math.floor(score);
+    if(s > best){
+      best = s;
+      try { localStorage.setItem(bestKey, String(best)); } catch(e){}
+      recTip.textContent = '新纪录！最佳：' + best;
+    } else {
+      recTip.textContent = '最佳记录：' + best;
+    }
+    bestEl.textContent = best;
+    finalScore.textContent = s;
+    finalTime.textContent = '存活 ' + elapsed.toFixed(1) + ' 秒';
+    overPanel.classList.remove('hidden');
+    flash.style.opacity = '1';
+    setTimeout(function(){ flash.style.opacity = '0'; }, 220);
+    // 爆炸粒子
+    for(let i=0;i<40;i++){
+      const a = Math.random()*Math.PI*2, sp = Math.random()*4+1;
+      parts.push({x:ship.x+ship.w/2, y:ship.y+ship.h/2, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, life:1, r:Math.random()*3+1, c:'#ff9a4d'});
+    }
+  }
+
+  function spawnMeteor(){
+    const t = Math.min(1, elapsed/70);
+    const size = Math.random()*(16 + 26*t) + 10;
+    const speed = (60 + Math.random()*70) * (1 + t*1.25);
+    const x = Math.random()*(W + 80) - 40;
+    meteors.push({
+      x: x, y: -size - Math.random()*120,
+      r: size/2,
+      vx: (Math.random()-0.5) * 40,
+      vy: speed,
+      rot: Math.random()*Math.PI*2,
+      vr: (Math.random()-0.5)*2.4,
+      hot: Math.random(),
+      trail: []
+    });
+  }
+
+  function spawnCrystal(){
+    if(Math.random() > 0.55) return;
+    crystals.push({
+      x: Math.random()*(W-60)+30,
+      y: -30,
+      vy: 55 + Math.random()*45,
+      r: 11,
+      ph: Math.random()*Math.PI*2
+    });
+  }
+
+  function boom(x,y,color,n){
+    for(let i=0;i<n;i++){
+      const a = Math.random()*Math.PI*2, sp = Math.random()*3.5+0.6;
+      parts.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:1,r:Math.random()*2.6+0.8,c:color});
+    }
+  }
+
+  function update(dt){
+    elapsed += dt;
+    // 得分：存活时间
+    score += dt * 10;
+    scoreEl.textContent = Math.floor(score);
+    timeEl.textContent = elapsed.toFixed(1) + 's';
+
+    // 飞船移动
+    const accel = 2600, maxV = 620, friction = 0.86;
+    if(keys.left || touch.left) ship.vx -= accel*dt;
+    if(keys.right || touch.right) ship.vx += accel*dt;
+    // 拖动目标平滑
+    if(touch.dragId !== null || mouseDown){
+      const diff = ship.targetX - ship.x;
+      ship.vx += diff * 14 * dt * 12;
+    }
+    ship.vx *= Math.pow(friction, dt*60);
+    ship.vx = Math.max(-maxV, Math.min(maxV, ship.vx));
+    ship.x += ship.vx * dt;
+    const half = ship.w/2;
+    if(ship.x < half){ ship.x = half; ship.vx = 0; }
+    if(ship.x > W-half){ ship.x = W-half; ship.vx = 0; }
+    ship.tilt += (ship.vx/maxV*0.35 - ship.tilt) * Math.min(1, dt*10);
+    ship.y = H - ship.h*1.6;
+
+    // 生成陨石
+    const t = Math.min(1, elapsed/70);
+    spawnAcc += dt;
+    const interval = Math.max(0.16, 0.85 - t*0.62);
+    if(spawnAcc >= interval){
+      spawnAcc = 0;
+      const count = (t>0.35 && Math.random()<t*0.6) ? 2 : 1;
+      for(let i=0;i<count;i++) spawnMeteor();
+    }
+    spawnCrystal();
+
+    // 更新陨石
+    const sx = ship.x + ship.w/2, sy = ship.y + ship.h/2;
+    for(let i=meteors.length-1;i>=0;i--){
+      const m = meteors[i];
+      m.trail.push({x:m.x,y:m.y});
+      if(m.trail.length > 8) m.trail.shift();
+      m.x += m.vx*dt;
+      m.y += m.vy*dt;
+      m.rot += m.vr*dt;
+      if(m.x < -m.r-40) m.vx = Math.abs(m.vx);
+      if(m.x > W+m.r+40) m.vx = -Math.abs(m.vx);
+      if(m.y > H+60){ meteors.splice(i,1); continue; }
+      // 碰撞（圆 vs 飞船三角形的近似圆）
+      const dx = m.x - sx, dy = m.y - sy;
+      const rr = m.r*0.82 + ship.w*0.32;
+      if(dx*dx + dy*dy < rr*rr){
+        boom(m.x, m.y, '#ff8a3d', 26);
+        boom(sx, sy, '#ffd166', 34);
+        shake = 14;
+        endGame();
+        return;
+      }
+    }
+
+    // 星星向下
+    starTimer += dt;
+    for(const s of stars){ s.y += s.s*dt; if(s.y > H+3){ s.y = -3; s.x = Math.random()*W; } }
+
+    // 水晶
+    for(let i=crystals.length-1;i>=0;i--){
+      const c = crystals[i];
+      c.y += c.vy*dt; c.ph += dt*4;
+      if(c.y > H+30){ crystals.splice(i,1); continue; }
+      const dx = c.x - sx, dy = c.y - sy;
+      if(dx*dx + dy*dy < (c.r + ship.w*0.34)*(c.r + ship.w*0.34)){
+        crystals.splice(i,1);
+        score += 50;
+        scoreEl.textContent = Math.floor(score);
+        boom(c.x, c.y, '#7fd3ff', 20);
+        continue;
+      }
+    }
+
+    // 粒子
+    for(let i=parts.length-1;i>=0;i--){
+      const p = parts[i];
+      p.x += p.vx*dt; p.y += p.vy*dt;
+      p.vy += 30*dt;
+      p.life -= dt*1.6;
+      if(p.life <= 0) parts.splice(i,1);
+    }
+
+    if(shake > 0) shake = Math.max(0, shake - dt*40);
+  }
+
+  // ---------- 绘制 ----------
+  function drawBackground(){
+    ctx.clearRect(0,0,W,H);
+    // 远景星
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    for(const s of stars){
+      ctx.globalAlpha = 0.25 + 0.55*Math.abs(Math.sin(s.y*0.01 + s.x));
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    // 底部星云
+    const g = ctx.createLinearGradient(0, H*0.55, 0, H);
+    g.addColorStop(0, 'rgba(60,30,120,0)');
+    g.addColorStop(1, 'rgba(80,40,160,0.22)');
+    ctx.fillStyle = g; ctx.fillRect(0, H*0.55, W, H*0.45);
+  }
+
+  function drawMeteor(m){
+    // 尾焰
+    if(m.trail.length > 1){
+      for(let i=0;i<m.trail.length;i++){
+        const p = m.trail[i];
+        const a = (i/m.trail.length)*0.35;
+        ctx.fillStyle = 'rgba(255,' + (140 - i*6) + ',60,' + a + ')';
+        ctx.beginPath(); ctx.arc(p.x, p.y, m.r*0.85*(i/m.trail.length), 0, Math.PI*2); ctx.fill();
+      }
+    }
+    ctx.save();
+    ctx.translate(m.x, m.y);
+    ctx.rotate(m.rot);
+    const g = ctx.createRadialGradient(-m.r*0.3, -m.r*0.3, m.r*0.15, 0, 0, m.r);
+    if(m.hot > 0.6){
+      g.addColorStop(0, '#ffd9a0'); g.addColorStop(0.45, '#e07a3a'); g.addColorStop(1, '#5a2c18');
+    } else {
+      g.addColorStop(0, '#cbb3a0'); g.addColorStop(0.45, '#8b6f5d'); g.addColorStop(1, '#3b2a22');
+    }
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    // 不规则多边形石头
+    const n = 9;
+    for(let i=0;i<=n;i++){
+      const a = (i/n)*Math.PI*2;
+      const rr = m.r * (0.78 + 0.22*Math.sin(i*2.7 + m.rot*3) * 0.9 + 0.1*Math.cos(i*5.1));
+      const px = Math.cos(a)*rr, py = Math.sin(a)*rr;
+      if(i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+    }
+    ctx.closePath(); ctx.fill();
+    // 陨石坑
+    ctx.fillStyle = 'rgba(40,26,18,0.55)';
+    ctx.beginPath(); ctx.arc(-m.r*0.2, m.r*0.15, m.r*0.2, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(m.r*0.3, -m.r*0.25, m.r*0.13, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,190,120,0.25)'; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawCrystal(c){
+    const pulse = 1 + Math.sin(c.ph)*0.12;
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.rotate(c.ph*0.3);
+    const r = c.r*pulse;
+    const g = ctx.createRadialGradient(0,0,1,0,0,r*2.2);
+    g.addColorStop(0, 'rgba(160,230,255,0.85)');
+    g.addColorStop(1, 'rgba(60,140,255,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0,0,r*2.2,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#9fe6ff';
+    ctx.beginPath();
+    ctx.moveTo(0,-r); ctx.lineTo(r*0.65,0); ctx.lineTo(0,r); ctx.lineTo(-r*0.65,0);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#e8fbff'; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawShip(){
+    const w = ship.w, h = ship.h;
+    ctx.save();
+    ctx.translate(ship.x + w/2, ship.y + h/2);
+    ctx.rotate(ship.tilt);
+    const hw = w/2, hh = h/2;
+    // 引擎尾焰
+    const flick = 0.75 + Math.random()*0.5;
+    const fg = ctx.createLinearGradient(0, hh*0.4, 0, hh*(1.1+0.5*flick));
+    fg.addColorStop(0, 'rgba(255,220,120,0.95)');
+    fg.addColorStop(0.5, 'rgba(255,140,50,0.6)');
+    fg.addColorStop(1, 'rgba(255,60,30,0)');
+    ctx.fillStyle = fg;
+    ctx.beginPath();
+    ctx.moveTo(-hw*0.28, hh*0.25);
+    ctx.lineTo(hw*0.28, hh*0.25);
+    ctx.lineTo(0, hh*(0.9 + 0.55*flick));
+    ctx.closePath(); ctx.fill();
+    // 机翼
+    ctx.fillStyle = '#4a7dd6';
+    ctx.beginPath();
+    ctx.moveTo(-hw*0.95, hh*0.35);
+    ctx.lineTo(-hw*0.12, -hh*0.1);
+    ctx.lineTo(-hw*0.12, hh*0.5);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(hw*0.95, hh*0.35);
+    ctx.lineTo(hw*0.12, -hh*0.1);
+    ctx.lineTo(hw*0.12, hh*0.5);
+    ctx.closePath(); ctx.fill();
+    // 机身
+    const bg = ctx.createLinearGradient(0,-hh,0,hh);
+    bg.addColorStop(0, '#dff2ff'); bg.addColorStop(0.55,'#8fd0ff'); bg.addColorStop(1,'#4a86d8');
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    ctx.moveTo(0, -hh);
+    ctx.lineTo(hw*0.62, hh*0.25);
+    ctx.lineTo(hw*0.3, hh*0.72);
+    ctx.lineTo(-hw*0.3, hh*0.72);
+    ctx.lineTo(-hw*0.62, hh*0.25);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1.2; ctx.stroke();
+    // 座舱
+    ctx.fillStyle = 'rgba(30,60,120,0.9)';
+    ctx.beginPath(); ctx.ellipse(0, -hh*0.18, hw*0.22, hh*0.26, 0, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = 'rgba(140,240,255,0.85)';
+    ctx.beginPath(); ctx.ellipse(-hw*0.06, -hh*0.24, hw*0.09, hh*0.12, 0, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawParts(){
+    for(const p of parts){
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle = p.c;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r*p.life, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function render(){
+    ctx.save();
+    if(shake > 0){
+      ctx.translate((Math.random()-0.5)*shake, (Math.random()-0.5)*shake);
+    }
+    drawBackground();
+    for(const m of meteors) drawMeteor(m);
+    for(const c of crystals) drawCrystal(c);
+    if(running || !over) drawShip();
+    drawParts();
+    ctx.restore();
+  }
+
+  function loop(ts){
+    if(!running) return;
+    let dt = (ts - lastTs)/1000;
+    lastTs = ts;
+    if(dt > 0.05) dt = 0.05;
+    if(dt < 0) dt = 0;
+    update(dt);
+    render();
+    if(running) requestAnimationFrame(loop);
+  }
+
+  startBtn.addEventListener('click', startGame);
+  againBtn.addEventListener('click', startGame);
+  startBtn.addEventListener('touchend', function(e){ e.preventDefault(); startGame(); });
+  againBtn.addEventListener('touchend', function(e){ e.preventDefault(); startGame(); });
+
+  // 初始静态画面
+  resize();
+  ship.x = W/2; ship.targetX = W/2; ship.y = H - ship.h*1.6;
+  (function idle(){
+    drawBackground(); drawShip();
+    requestAnimationFrame(idle);
+  })();
+})();
+</script>
+</body>
+</html>

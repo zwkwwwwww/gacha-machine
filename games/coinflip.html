@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-slimit-scalable=no">
+<title>抛硬币猜正反</title>
+<style>
+  :root{
+    --bg:#0e1420;
+    --bg2:#182238;
+    --card:#1c2942;
+    --line:#2f4468;
+    --text:#eaf1ff;
+    --muted:#9fb2d4;
+    --gold:#ffd166;
+    --green:#4ade80;
+    --red:#fb7185;
+    --blue:#60a5fa;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    background:
+      radial-gradient(1200px 600px at 50% -10%, #24365c 0%, transparent 60%),
+      linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%);
+    color:var(--text);
+    min-height:100%;
+    display:flex;flex-direction:column;align-items:center;
+    padding:12px 12px calc(14px + env(safe-area-inset-bottom));
+    overflow-x:hidden;
+    user-select:none;
+  }
+  .wrap{width:100%;max-width:520px;display:flex;flex-direction:column;gap:12px;}
+
+  header{text-align:center;}
+  h1{
+    margin:4px 0 2px;font-size:clamp(20px,6vw,28px);letter-spacing:2px;
+    background:linear-gradient(90deg,var(--gold),#ffe9a8,var(--gold));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .sub{color:var(--muted);font-size:13px;}
+
+  .scoreboard{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:8px;
+  }
+  .stat{
+    background:linear-gradient(180deg,var(--card),#16203a);
+    border:1px solid var(--line);border-radius:12px;
+    padding:8px 4px;text-align:center;
+  }
+  .stat .v{font-size:clamp(16px,4.6vw,22px);font-weight:700;color:var(--gold);line-height:1.2;}
+  .stat .k{font-size:11px;color:var(--muted);margin-top:2px;}
+
+  .table{
+    position:relative;background:
+      radial-gradient(400px 220px at 50% 20%, #2b4570 0%, transparent 70%),
+      linear-gradient(180deg,#1a2947,#132038);
+    border:1px solid var(--line);border-radius:18px;
+    padding:10px;min-height:270px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    overflow:hidden;
+  }
+  .table::after{
+    content:"";position:absolute;left:0;right:0;bottom:0;height:46px;
+    background:repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 18px,transparent 18px 36px);
+    pointer-events:none;
+  }
+  .coin{
+    width:120px;height:120px;border-radius:50%;
+    background:
+      radial-gradient(circle at 32% 28%, #fff3c4 0%, #ffd166 34%, #d99b1f 72%, #8a5f0d 100%);
+    box-shadow:0 10px 26px rgba(0,0,0,.55), inset 0 0 0 4px rgba(255,255,255,.28);
+    display:flex;align-items:center;justify-content:center;
+    font-size:52px;font-weight:800;color:#6b4a06;
+    text-shadow:0 1px 0 rgba(255,255,255,.5);
+    margin:8px 0 4px;
+    transition:transform .18s ease;
+  }
+  .coin.spin{animation:spin .75s linear infinite;}
+  .coin.flip{animation:flipAnim .8s cubic-bezier(.3,.8,.4,1) forwards;}
+  @keyframes spin{from{transform:rotateY(0) scale(1);}to{transform:rotateY(360deg) scale(1.05);}}
+  @keyframes flipAnim{
+    0%{transform:rotateY(0) translateY(0) scale(1);}
+    45%{transform:rotateY(1080deg) translateY(-70px) scale(1.16);}
+    100%{transform:rotateY(1800deg) translateY(0) scale(1);}
+  }
+  .result{
+    min-height:44px;text-align:center;font-size:clamp(16px,4.4vw,20px);font-weight:700;
+    display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;
+  }
+  .result .tip{font-size:12px;color:var(--muted);font-weight:400;}
+
+  .guessrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  button{
+    font-family:inherit;font-size:clamp(15px,4vw,18px);font-weight:700;
+    border:none;border-radius:14px;padding:14px 10px;color:#10182a;
+    cursor:pointer;transition:transform .1s ease, filter .15s ease, opacity .15s;
+    box-shadow:0 4px 0 rgba(0,0,0,.35);
+    touch-action:manipulation;
+  }
+  button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.35);}
+  button:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none;}
+  .b-head{background:linear-gradient(180deg,#ffe08a,#ffc93c);}
+  .b-tail{background:linear-gradient(180deg,#9fc4ff,#5b8def);}
+  .b-flip{background:linear-gradient(180deg,#7dd3fc,#38bdf8);color:#06283d;}
+  .b-reset{background:linear-gradient(180deg,#8fa3c4,#6b7f9f);color:#0d1422;}
+  .b-head.sel,.b-tail.sel{outline:3px solid var(--green);outline-offset:2px;}
+  .b-head.wrong{animation:shake .4s;}
+  .b-tail.wrong{animation:shake .4s;}
+  @keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-8px);}75%{transform:translateX(8px);}}
+
+  .bar{
+    display:flex;gap:8px;
+  }
+  .bar button{flex:1;}
+
+  .history{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;
+  }
+  .history h3{margin:0 0 8px;font-size:13px;color:var(--muted);font-weight:600;letter-spacing:1px;}
+  .dots{display:flex;flex-wrap:wrap;gap:5px;min-height:24px;}
+  .dot{
+    width:22px;height:22px;border-radius:50%;font-size:11px;line-height:22px;text-align:center;
+    font-weight:700;color:#0d1422;background:var(--muted);
+  }
+  .dot.win{background:var(--green);}
+  .dot.lose{background:var(--red);}
+  .dot.cur{box-shadow:0 0 0 3px var(--gold);}
+  .empty{color:var(--muted);font-size:12px;}
+
+  .rules{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;
+    font-size:13px;color:var(--muted);line-height:1.85;
+  }
+  .rules b{color:var(--gold);}
+  .rules .k{
+    display:inline-block;background:#0f1728;border:1px solid var(--line);border-radius:6px;
+    padding:0 6px;color:var(--text);font-size:12px;margin:0 2px;
+  }
+  .best{
+    display:flex;justify-content:space-between;align-items:center;gap:8px;
+    background:linear-gradient(90deg,rgba(255,209,102,.12),rgba(255,209,102,.02));
+    border:1px solid rgba(255,209,102,.35);border-radius:12px;padding:8px 12px;
+    font-size:13px;color:var(--gold);
+  }
+  .best .big{font-size:20px;font-weight:800;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>抛硬币猜正反</h1>
+    <div class="sub">先猜正反，再抛硬币 · 猜对加分 · 挑战最长连对纪录</div>
+  </header>
+
+  <div class="scoreboard">
+    <div class="stat"><div class="v" id="sScore">0</div><div class="k">当前得分</div></div>
+    <div class="stat"><div class="v" id="sBest">0</div><div class="k">最高分</div></div>
+    <div class="stat"><div class="v" id="sStreak">0</div><div class="k">当前连对</div></div>
+    <div class="stat"><div class="v" id="sMax">0</div><div class="k">最长连对</div></div>
+  </div>
+
+  <div class="best">
+    <span>🏆 最长连对纪录</span>
+    <span class="big" id="sRec">0</span>
+  </div>
+
+  <div class="table">
+    <div class="coin" id="coin">正</div>
+    <div class="result" id="result">先猜一个方向吧！</div>
+  </div>
+
+  <div class="guessrow">
+    <button class="b-head" id="btnHead">正面 ▲</button>
+    <button class="b-tail" id="btnTail">反面 ▼</button>
+  </div>
+
+  <div class="bar">
+    <button class="b-flip" id="btnFlip">抛 硬 币</button>
+    <button class="b-reset" id="btnReset">重新开始</button>
+  </div>
+
+  <div class="history">
+    <h3>最近战绩（绿=猜对，红=猜错）</h3>
+    <div class="dots" id="dots"><span class="empty">还没有记录，开始你的第一抛吧！</span></div>
+  </div>
+
+  <div class="rules">
+    <b>玩法说明</b><br>
+    1. 点击 <span class="k">正面 ▲</span> 或 <span class="k">反面 ▼</span> 选择你要猜的方向。<br>
+    2. 点击 <span class="k">抛硬币</span>（或键盘 <span class="k">空格</span> / <span class="k">↑↓←→</span>）让硬币旋转落定。<br>
+    3. 猜对 <b>+10 分</b>，连对额外奖励：连对 2 连击 +5、3 连击 +10、4 连击 +15……每多一连额外 +5 分。<br>
+    4. 猜错扣 <b>5 分</b>，连对归零，但最长连对纪录会被永久保存（刷新不丢，存本地）。<br>
+    5. 想重新挑战，点击 <span class="k">重新开始</span> 会清空当前分数与纪录。
+  </div>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var el = function(id){ return document.getElementById(id); };
+  var coin = el('coin'), result = el('result'),
+      sScore = el('sScore'), sBest = el('sBest'), sStreak = el('sStreak'),
+      sMax = el('sMax'), sRec = el('sRec'), dots = el('dots'),
+      btnHead = el('btnHead'), btnTail = el('btnTail'),
+      btnFlip = el('btnFlip'), btnReset = el('btnReset');
+
+  var LS_REC = 'coinflip_best_streak_v1';
+  var LS_BEST = 'coinflip_best_score_v1';
+
+  var state = {
+    guess: null,        // 'head' | 'tail'
+    score: 0,
+    streak: 0,
+    maxStreak: 0,      // 本局最长连对
+    record: 0,         // 历史最长连对纪录
+    bestScore: 0,      // 历史最高分
+    round: 0,
+    busy: false,
+    history: []
+  };
+
+  function loadLS(){
+    try{
+      var r = parseInt(localStorage.getItem(LS_REC),10);
+      if(!isNaN(r) && r>0) state.record = r;
+      var b = parseInt(localStorage.getItem(LS_BEST),10);
+      if(!isNaN(b) && b>0) state.bestScore = b;
+    }catch(e){}
+  }
+  function saveLS(){
+    try{
+      localStorage.setItem(LS_REC, String(state.record));
+      localStorage.setItem(LS_BEST, String(state.bestScore));
+    }catch(e){}
+  }
+  loadLS();
+
+  function render(){
+    sScore.textContent = state.score;
+    sBest.textContent = state.bestScore;
+    sStreak.textContent = state.streak;
+    sMax.textContent = state.maxStreak;
+    sRec.textContent = state.record;
+    btnHead.classList.toggle('sel', state.guess==='head');
+    btnTail.classList.toggle('sel', state.guess==='tail');
+
+    if(dots.children.length===0 || (dots.children.length===1 && dots.firstElementChild.classList.contains('empty'))){
+      dots.innerHTML = '<span class="empty">还没有记录，开始你的第一抛吧！</span>';
+    }
+  }
+
+  function renderDots(){
+    if(state.history.length===0){
+      dots.innerHTML = '<span class="empty">还没有记录，开始你的第一抛吧！</span>';
+      return;
+    }
+    var show = state.history.slice(-40);
+    var html = '';
+    for(var i=0;i<show.length;i++){
+      var h = show[i];
+      var cls = h.win ? 'win' : 'lose';
+      if(i===show.length-1) cls += ' cur';
+      html += '<div class="dot '+cls+'" title="第'+(state.history.length-show.length+i+1)+'次">'+ (h.win?'✓':'✕') +'</div>';
+    }
+    dots.innerHTML = html;
+  }
+
+  function setGuess(g){
+    if(state.busy) return;
+    state.guess = g;
+    coin.textContent = (g==='head') ? '正' : '反';
+    result.innerHTML = '已选择：<span style="color:'+(g==='head'?'var(--gold)':'var(--blue)')+'">'+(g==='head'?'正面 ▲':'反面 ▼')+'</span><span class="tip">现在点击「抛硬币」</span>';
+    render();
+  }
+
+  function flip(){
+    if(state.busy) return;
+    if(!state.guess){
+      result.innerHTML = '<span style="color:var(--red)">请先猜正反面！</span><span class="tip">点击上面的「正面 ▲」或「反面 ▼」</span>';
+      btnHead.classList.add('wrong');
+      btnTail.classList.add('wrong');
+      setTimeout(function(){ btnHead.classList.remove('wrong'); btnTail.classList.remove('wrong'); }, 420);
+      return;
+    }
+    state.busy = true;
+    btnFlip.disabled = true; btnHead.disabled = true; btnTail.disabled = true;
+    state.round++;
+    result.innerHTML = '硬币旋转中…<span class="tip">叮——</span>';
+    coin.classList.add('spin');
+
+    var isHead = Math.random() < 0.5;
+    var faces = ['正','反'];
+    var spinCount = 6 + Math.floor(Math.random()*6);
+    var delay = 60;
+    var timer = setInterval(function(){
+      coin.textContent = faces[Math.floor(Math.random()*2)];
+      delay += 25;
+    }, 70);
+
+    setTimeout(function(){
+      clearInterval(timer);
+      coin.classList.remove('spin');
+      coin.classList.add('flip');
+      coin.textContent = isHead ? '正' : '反';
+
+      setTimeout(function(){
+        coin.classList.remove('flip');
+        settle(isHead);
+      }, 800);
+    }, 750);
+  }
+
+  function settle(isHead){
+    var truth = isHead ? 'head' : 'tail';
+    var win = (truth === state.guess);
+    var gained = 0;
+
+    if(win){
+      state.streak++;
+      gained = 10 + Math.max(0, state.streak-1) * 5;
+      state.score += gained;
+      if(state.streak > state.maxStreak) state.maxStreak = state.streak;
+      if(state.maxStreak > state.record){
+        state.record = state.maxStreak;
+        result.innerHTML = '🎉 恭喜！新纪录！连对 <span style="color:var(--gold)">'+state.record+'</span> 次<span class="tip">获得 +'+gained+' 分</span>';
+      }else{
+        result.innerHTML = '✅ 猜对了！硬币是 <span style="color:'+(isHead?'var(--gold)':'var(--blue')+'">'+(isHead?'正面':'反面')+'</span><span class="tip">获得 +'+gained+' 分 · 连对 '+state.streak+' 次</span>';
+      }
+    }else{
+      state.streak = 0;
+      gained = -5;
+      state.score = Math.max(0, state.score - 5);
+      result.innerHTML = '❌ 猜错了…硬币是 <span style="color:'+(isHead?'var(--gold)':'var(--blue')+'">'+(isHead?'正面':'反面')+'</span><span class="tip">扣 5 分 · 连对归零</span>';
+    }
+
+    if(state.score > state.bestScore) state.bestScore = state.score;
+    saveLS();
+
+    state.history.push({win:win, truth:truth, guess:state.guess});
+    renderDots();
+    render();
+
+    state.busy = false;
+    btnFlip.disabled = false; btnHead.disabled = false; btnTail.disabled = false;
+  }
+
+  function reset(){
+    state.guess = null;
+    state.score = 0;
+    state.streak = 0;
+    state.maxStreak = 0;
+    state.round = 0;
+    state.busy = false;
+    state.history = [];
+    coin.textContent = '正';
+    coin.classList.remove('spin','flip');
+    result.innerHTML = '新的一局！先猜一个方向吧！<span class="tip">历史最长连对纪录已保留</span>';
+    btnFlip.disabled = false; btnHead.disabled = false; btnTail.disabled = false;
+    renderDots();
+    render();
+  }
+
+  btnHead.addEventListener('click', function(){ setGuess('head'); });
+  btnTail.addEventListener('click', function(){ setGuess('tail'); });
+  btnFlip.addEventListener('click', flip);
+  btnReset.addEventListener('click', reset);
+
+  document.addEventListener('keydown', function(e){
+    var k = e.key;
+    if(k===' ' || k==='Spacebar' || k==='Enter'){
+      e.preventDefault(); flip();
+    }else if(k==='ArrowUp' || k==='w' || k==='W' || k==='1'){
+      e.preventDefault(); setGuess('head');
+    }else if(k==='ArrowDown' || k==='s' || k==='S' || k==='2'){
+      e.preventDefault(); setGuess('tail');
+    }else if(k==='ArrowLeft' || k==='a' || k==='A' || k==='r' || k==='R'){
+      e.preventDefault(); reset();
+    }
+  });
+
+  // 防止双击缩放（移动端）
+  var lastTouch = 0;
+  document.addEventListener('touchend', function(e){
+    var now = Date.now();
+    if(now - lastTouch < 300) e.preventDefault();
+    lastTouch = now;
+  }, {passive:false});
+
+  render();
+  renderDots();
+})();
+</script>
+</body>
+</html>

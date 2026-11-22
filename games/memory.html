@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>记忆翻牌</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Microsoft YaHei", sans-serif;
+    background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+  }
+  h1 { color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,.4); margin-bottom: 10px; }
+  .info-bar {
+    display: flex; gap: 20px; color: #fff; font-size: 18px;
+    background: rgba(0,0,0,.3); padding: 8px 24px; border-radius: 20px; margin-bottom: 15px;
+  }
+  .tips { color: rgba(255,255,255,.9); font-size: 14px; margin-bottom: 15px; text-align: center; }
+  #grid {
+    display: grid;
+    grid-template-columns: repeat(4, 90px);
+    grid-template-rows: repeat(4, 90px);
+    gap: 10px;
+  }
+  .card {
+    perspective: 600px;
+    cursor: pointer;
+  }
+  .card-inner {
+    width: 100%; height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform .4s;
+  }
+  .card.flipped .card-inner { transform: rotateY(180deg); }
+  .face {
+    position: absolute; inset: 0;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    backface-visibility: hidden;
+    font-size: 44px;
+    box-shadow: 0 4px 8px rgba(0,0,0,.3);
+  }
+  .face.back {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: #fff; font-size: 36px; font-weight: bold;
+  }
+  .face.front {
+    background: #fff;
+    transform: rotateY(180deg);
+  }
+  .card.matched { pointer-events: none; }
+  .card.matched .card-inner {
+    transition: transform .4s, opacity .5s .4s;
+    opacity: 0;
+  }
+  #overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.6);
+    display: none;
+    align-items: center; justify-content: center;
+  }
+  #overlay.show { display: flex; }
+  .panel {
+    background: #fff; border-radius: 16px;
+    padding: 30px 40px; text-align: center;
+    box-shadow: 0 10px 30px rgba(0,0,0,.5);
+  }
+  .panel h2 { color: #e67e22; margin-bottom: 12px; }
+  .panel p { font-size: 18px; margin: 6px 0; color: #333; }
+  .panel button {
+    margin-top: 16px; padding: 10px 30px;
+    font-size: 18px; border: none; border-radius: 8px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: #fff; cursor: pointer;
+  }
+  .panel button:hover { opacity: .9; }
+  @media (max-width: 460px) {
+    #grid { grid-template-columns: repeat(4, 70px); grid-template-rows: repeat(4, 70px); gap: 8px; }
+    .face { font-size: 32px; }
+    .face.back { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+  <h1>🃏 记忆翻牌</h1>
+  <div class="info-bar">
+    <span>步数：<b id="moves">0</b></span>
+    <span>用时：<b id="time">0</b> 秒</span>
+    <span>已配对：<b id="pairs">0</b>/8</span>
+  </div>
+  <div class="tips">操作说明：点击卡牌翻开图案，每次翻开两张，图案相同即配对成功并消失，全部配对即获胜。计时从第一次点击开始。</div>
+  <div id="grid"></div>
+  <div id="overlay">
+    <div class="panel">
+      <h2>🎉 恭喜获胜！</h2>
+      <p>总步数：<span id="finalMoves"></span></p>
+      <p>总用时：<span id="finalTime"></span> 秒</p>
+      <button onclick="init()">再来一局</button>
+    </div>
+  </div>
+
+<script>
+  const icons = ['🍎','🍌','🍇','🍓','🐱','🐶','🐼','🦊'];
+  let first = null, lock = false, moves = 0, matched = 0, seconds = 0, timer = null, started = false;
+
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function init() {
+    document.getElementById('overlay').classList.remove('show');
+    const grid = document.getElementById('grid');
+    grid.innerHTML = '';
+    first = null; lock = false; moves = 0; matched = 0; seconds = 0; started = false;
+    clearInterval(timer);
+    document.getElementById('moves').textContent = 0;
+    document.getElementById('time').textContent = 0;
+    document.getElementById('pairs').textContent = 0;
+
+    const cards = shuffle([...icons, ...icons]);
+    cards.forEach(icon => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.dataset.icon = icon;
+      card.innerHTML =
+        '<div class="card-inner">' +
+        '<div class="face back">?</div>' +
+        '<div class="face front">' + icon + '</div>' +
+        '</div>';
+      card.addEventListener('click', () => flip(card));
+      grid.appendChild(card);
+    });
+  }
+
+  function flip(card) {
+    if (lock || card.classList.contains('flipped')) return;
+    if (!started) {
+      started = true;
+      timer = setInterval(() => {
+        seconds++;
+        document.getElementById('time').textContent = seconds;
+      }, 1000);
+    }
+    card.classList.add('flipped');
+
+    if (!first) { first = card; return; }
+
+    moves++;
+    document.getElementById('moves').textContent = moves;
+
+    if (first.dataset.icon === card.dataset.icon) {
+      first.classList.add('matched');
+      card.classList.add('matched');
+      first = null;
+      matched++;
+      document.getElementById('pairs').textContent = matched;
+      if (matched === 8) {
+        clearInterval(timer);
+        setTimeout(() => {
+          document.getElementById('finalMoves').textContent = moves;
+          document.getElementById('finalTime').textContent = seconds;
+          document.getElementById('overlay').classList.add('show');
+        }, 600);
+      }
+    } else {
+      lock = true;
+      const a = first;
+      first = null;
+      setTimeout(() => {
+        a.classList.remove('flipped');
+        card.classList.remove('flipped');
+        lock = false;
+      }, 800);
+    }
+  }
+
+  init();
+</script>
+</body>
+</html>

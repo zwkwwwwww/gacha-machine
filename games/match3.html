@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>宝石消消乐</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    font-family: "PingFang SC","Microsoft YaHei", "Hiragino Sans GB", sans-serif;
+    background: radial-gradient(circle at 20% 10%, #2b2350 0%, #14102b 45%, #0a0818 100%);
+    color: #fff;
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center;
+    user-select: none;
+    overflow-x: hidden;
+  }
+  .wrap { width:100%; max-width:480px; padding:10px 12px 20px; }
+  header { text-align:center; margin-bottom:8px; }
+  h1 {
+    font-size:26px; letter-spacing:4px;
+    background:linear-gradient(180deg,#fff8d6,#ffc93c 55%,#ff7b3c);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    text-shadow:0 2px 10px rgba(255,180,0,.25);
+  }
+  .sub { font-size:12px; color:#8f8ab8; margin-top:2px; }
+
+  .hud {
+    display:flex; gap:8px; margin:10px 0;
+  }
+  .box {
+    flex:1; background:rgba(255,255,255,.07);
+    border:1px solid rgba(255,255,255,.12);
+    border-radius:12px; padding:6px 4px; text-align:center;
+    backdrop-filter:blur(4px);
+  }
+  .box .lb { font-size:11px; color:#a9a4d6; letter-spacing:1px; }
+  .box .vl { font-size:20px; font-weight:700; color:#ffe9a8; line-height:1.2; }
+  .box .vl.warn { color:#ff6b6b; animation:pulse .5s infinite; }
+  @keyframes pulse { 50% { opacity:.45 } }
+
+  #board {
+    display:grid;
+    grid-template-columns:repeat(6,1fr);
+    gap:5px;
+    padding:8px;
+    background:rgba(255,255,255,.05);
+    border:1px solid rgba(255,255,255,.12);
+    border-radius:16px;
+    box-shadow:inset 0 0 30px rgba(0,0,0,.45), 0 10px 30px rgba(0,0,0,.5);
+    position:relative;
+  }
+  .cell {
+    position:relative;
+    aspect-ratio:1/1;
+    border-radius:12px;
+    background:rgba(255,255,255,.05);
+    display:flex; align-items:center; justify-content:center;
+    transition:background .15s;
+  }
+  .cell.sel { background:rgba(255,255,255,.2); box-shadow:inset 0 0 0 2px #ffd54a; }
+  .gem {
+    width:86%; height:86%;
+    border-radius:50%;
+    display:block;
+    transition:transform .18s cubic-bezier(.34,1.56,.64,1), opacity .25s;
+    box-shadow:0 3px 6px rgba(0,0,0,.45), inset 0 -4px 8px rgba(0,0,0,.3), inset 0 4px 8px rgba(255,255,255,.45);
+    position:absolute;
+  }
+  .gem.pop { animation:pop .28s ease-out forwards; }
+  @keyframes pop {
+    0% { transform:scale(1); opacity:1 }
+    40% { transform:scale(1.45) rotate(12deg); opacity:1 }
+    100% { transform:scale(0) rotate(60deg); opacity:0 }
+  }
+  .gem.spawn { animation:sp .3s ease-out; }
+  @keyframes sp { from { transform:scale(.2); opacity:0 } to { transform:scale(1); opacity:1 } }
+  .gem.hint { animation:hint .8s ease-in-out infinite; }
+  @keyframes hint { 0%,100%{ transform:scale(1) } 50% { transform:scale(1.16) rotate(6deg) } }
+  .gem.shake { animation:shk .3s; }
+  @keyframes shk { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+
+  .g0 { background:radial-gradient(circle at 30% 28%, #ff8fa3, #e02f4a 60%, #8c0f26); }
+  .g1 { background:radial-gradient(circle at 30% 28%, #8ef0ff, #1fa9e0 60%, #075a8c); }
+  .g2 { background:radial-gradient(circle at 30% 28%, #b9ff8f, #52c41a 60%, #1d6b06); }
+  .g3 { background:radial-gradient(circle at 30% 28%, #ffe08f, #f5a623 60%, #a35b04); }
+  .g4 { background:radial-gradient(circle at 30% 28%, #d3a8ff, #8e44ad 60%, #4a1d6b); }
+  .g5 { background:radial-gradient(circle at 30% 28%, #ffffff, #cfd8e3 60%, #7b8794); }
+
+  .ctrl { display:flex; gap:10px; margin-top:12px; }
+  button {
+    flex:1; padding:13px 8px; font-size:16px; font-weight:700;
+    border:none; border-radius:14px; cursor:pointer;
+    color:#fff; font-family:inherit; letter-spacing:2px;
+    background:linear-gradient(180deg,#ff9a3c,#ef5f21);
+    box-shadow:0 4px 0 #a63c11, 0 6px 14px rgba(0,0,0,.4);
+    transition:transform .1s, box-shadow .1s;
+  }
+  button:active { transform:translateY(3px); box-shadow:0 1px 0 #a63c11; }
+  button.alt { background:linear-gradient(180deg,#5f8cff,#2f53c9); box-shadow:0 4px 0 #1c3690, 0 6px 14px rgba(0,0,0,.4); }
+  button:disabled { opacity:.45; }
+
+  .tips {
+    margin-top:12px; font-size:13px; line-height:1.7; color:#c3bee6;
+    background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1);
+    border-radius:12px; padding:10px 12px;
+  }
+  .tips b { color:#ffd54a; }
+  .tips ul { list-style:none; }
+  .tips li::before { content:"◆ "; color:#ff9a3c; }
+
+  .overlay {
+    position:fixed; inset:0; background:rgba(6,4,18,.88);
+    display:flex; align-items:center; justify-content:center;
+    z-index:50; padding:20px; backdrop-filter:blur(6px);
+  }
+  .overlay.hidden { display:none; }
+  .card {
+    background:linear-gradient(180deg,#2a2350,#171233);
+    border:1px solid rgba(255,255,255,.16); border-radius:22px;
+    padding:26px 24px; text-align:center; max-width:360px; width:100%;
+    box-shadow:0 20px 50px rgba(0,0,0,.6);
+  }
+  .card h2 { font-size:24px; margin-bottom:10px; color:#ffd54a; letter-spacing:2px; }
+  .card p { font-size:14px; color:#c6c1e8; line-height:1.8; margin-bottom:14px; }
+  .card .big { font-size:40px; color:#fff; font-weight:800; margin:6px 0; }
+  .card button { width:100%; margin-top:6px; }
+
+  .combo {
+    position:absolute; left:50%; top:42%; transform:translate(-50%,-50%);
+    font-size:30px; font-weight:800; color:#ffd54a; pointer-events:none;
+    text-shadow:0 3px 12px rgba(0,0,0,.8); opacity:0; z-index:20;
+  }
+  .combo.show { animation:cmb .9s ease-out forwards; }
+  @keyframes cmb {
+    0% { opacity:0; transform:translate(-50%,-50%) scale(.4) }
+    25% { opacity:1; transform:translate(-50%,-60%) scale(1.15) }
+    70% { opacity:1; transform:translate(-50%,-80%) scale(1) }
+    100% { opacity:0; transform:translate(-50%,-110%) scale(.9) }
+  }
+  .float {
+    position:absolute; font-size:18px; font-weight:800; color:#fff2a8;
+    pointer-events:none; z-index:20; text-shadow:0 2px 6px rgba(0,0,0,.8);
+    animation:fl .8s ease-out forwards;
+  }
+  @keyframes fl {
+    0% { opacity:1; transform:translate(-50%,0) scale(.8) }
+    100% { opacity:0; transform:translate(-50%,-42px) scale(1.2) }
+  }
+  .prog { height:6px; background:rgba(255,255,255,.12); border-radius:4px; overflow:hidden; margin-top:8px; }
+  .prog i { display:block; height:100%; width:100%; background:linear-gradient(90deg,#ffd54a,#ff7b3c); transition:width .25s linear; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>宝石消消乐</h1>
+    <div class="sub">6 × 6 宝石阵 · 交换相邻 · 凑成三连消除</div>
+  </header>
+
+  <div class="hud">
+    <div class="box"><div class="lb">分数</div><div class="vl" id="score">0</div></div>
+    <div class="box"><div class="lb">剩余时间</div><div class="vl" id="time">90</div></div>
+    <div class="box"><div class="lb">连击</div><div class="vl" id="combo">0</div></div>
+    <div class="box"><div class="lb">消除数</div><div class="vl" id="cleared">0</div></div>
+  </div>
+  <div class="prog"><i id="bar"></i></div>
+
+  <div id="board"></div>
+
+  <div class="ctrl">
+    <button id="btnStart">开始游戏</button>
+    <button id="btnHint" class="alt">提示</button>
+  </div>
+
+  <div class="tips">
+    <b>操作说明：</b>
+    <ul>
+      <li>点击一颗宝石，再点击<b>相邻</b>（上下左右）的宝石即可交换。</li>
+      <li>交换后若能组成<b>横或竖三颗及以上同色宝石</b>，则自动消除并得分。</li>
+      <li>消除后上方宝石会自动下落补充，可能形成<b>连锁消除</b>，连锁有额外加分。</li>
+      <li>手机：直接点屏幕即可；电脑：也可用<b>方向键移动光标 + 空格交换</b>，或用鼠标拖动。</li>
+      <li>限时 <b>90 秒</b>，时间结束自动结算；分数越高越好！</li>
+    </ul>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="card">
+    <h2 id="ovTitle">宝石消消乐</h2>
+    <p id="ovText">点击两颗<b>相邻</b>的宝石交换位置，凑齐三颗相同颜色即可消除。<br>限时 90 秒，连锁消除可得更高分！</p>
+    <div class="big" id="ovScore" style="display:none">0</div>
+    <p id="ovExtra" style="display:none"></p>
+    <button id="btnMain">开始游戏</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const N = 6;
+  const COLORS = 5;
+  const GEM_NAMES = ['红','蓝','绿','黄','紫','白'];
+  const boardEl = document.getElementById('board');
+  const scoreEl = document.getElementById('score');
+  const timeEl  = document.getElementById('time');
+  const comboEl = document.getElementById('combo');
+  const clearEl = document.getElementById('cleared');
+  const barEl   = document.getElementById('bar');
+  const overlay = document.getElementById('overlay');
+  const ovTitle = document.getElementById('ovTitle');
+  const ovText  = document.getElementById('ovText');
+  const ovScore = document.getElementById('ovScore');
+  const ovExtra = document.getElementById('ovExtra');
+  const btnMain = document.getElementById('btnMain');
+  const btnStart= document.getElementById('btnStart');
+  const btnHint = document.getElementById('btnHint');
+
+  let grid = [];          // N x N of color index
+  let sel = -1;           // selected cell index
+  let score = 0, timeLeft = 90, cleared = 0, combo = 0, maxCombo = 0;
+  let running = false, busy = false;
+  let timerId = null;
+  let hintTimer = null;
+
+  // ---------- 网格创建 ----------
+  function buildBoard(){
+    boardEl.innerHTML = '';
+    for(let i=0;i<N*N;i++){
+      const c = document.createElement('div');
+      c.className = 'cell';
+      c.dataset.i = i;
+      c.addEventListener('pointerdown', onPointerDown);
+      c.addEventListener('pointerenter', onPointerEnter);
+      c.addEventListener('pointerup', onPointerUp);
+      boardEl.appendChild(c);
+    }
+  }
+
+  function cellEl(i){ return boardEl.children[i]; }
+
+  function makeGem(color){
+    const g = document.createElement('div');
+    g.className = 'gem g' + color;
+    g.dataset.c = color;
+    return g;
+  }
+
+  function renderGem(i, spawnAnim){
+    const cell = cellEl(i);
+    cell.innerHTML = '';
+    const g = makeGem(grid[i]);
+    if(spawnAnim) g.classList.add('spawn');
+    cell.appendChild(g);
+  }
+
+  // ---------- 初始棋盘（保证无立即消除且有可行解） ----------
+  function fillNoMatch(){
+    for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+      let banned = new Set();
+      if(c>=2 && grid[r][c-1]===grid[r][c-2]) banned.add(grid[r][c-1]);
+      if(r>=2 && grid[r-1][c]===grid[r-2][c]) banned.add(grid[r-1][c]);
+      let choices = [];
+      for(let k=0;k<COLORS;k++) if(!banned.has(k)) choices.push(k);
+      grid[r][c] = choices[Math.floor(Math.random()*choices.length)];
+    }
+  }
+
+  function hasMatchAt(r,c){
+    const v = grid[r][c];
+    if(c>=2 && grid[r][c-1]===v && grid[r][c-2]===v) return true;
+    if(r>=2 && grid[r-1][c]===v && grid[r-2][c]===v) return true;
+    return false;
+  }
+
+  function findAllMatches(){
+    const set = new Set();
+    for(let r=0;r<N;r++){
+      let run = 1;
+      for(let c=1;c<N;c++){
+        if(grid[r][c]===grid[r][c-1]) run++;
+        else {
+          if(run>=3) for(let k=c-run;k<c;k++) set.add(r*N+k);
+          run = 1;
+        }
+      }
+      if(run>=3) for(let k=N-run;k<N;k++) set.add(r*N+k);
+    }
+    for(let c=0;c<N;c++){
+      let run = 1;
+      for(let r=1;r<N;r++){
+        if(grid[r][c]===grid[r-1][c]) run++;
+        else {
+          if(run>=3) for(let k=r-run;k<r;k++) set.add(k*N+c);
+          run = 1;
+        }
+      }
+      if(run>=3) for(let k=N-run;k<N;k++) set.add(k*N+c);
+    }
+    return set;
+  }
+
+  // ---------- 找提示 ----------
+  function findHint(){
+    for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+      for(const [dr,dc] of [[0,1],[1,0]]){
+        const r2=r+dr, c2=c+dc;
+        if(r2>=N||c2>=N) continue;
+        const a=r*N+c, b=r2*N+c2;
+        swap(grid,a,b);
+        const ok = findAllMatches().size>0;
+        swap(grid,a,b);
+        if(ok) return [a,b];
+      }
+    }
+    return null;
+  }
+
+  // ---------- 核心：尝试交换 ----------
+  function trySwap(a,b){
+    if(busy || !running) return;
+    // 是否相邻
+    const ar=Math.floor(a/N), ac=a%N, br=Math.floor(b/N), bc=b%N;
+    if(Math.abs(ar-br)+Math.abs(ac-bc)!==1){
+      // 选中无效目标：闪烁提示
+      const g1 = cellEl(a).firstChild, g2 = cellEl(b).firstChild;
+      if(g1) g1.classList.add('shake');
+      if(g2) g2.classList.add('shake');
+      setTimeout(()=>{ if(g1)g1.classList.remove('shake'); if(g2)g2.classList.remove('shake'); },320);
+      return;
+    }
+    busy = true;
+    swap(grid,a,b);
+    renderGem(a,false); renderGem(b,false);
+    const m = findAllMatches();
+    if(m.size===0){
+      setTimeout(()=>{
+        swap(grid,a,b);
+        renderGem(a,false); renderGem(b,false);
+        busy = false;
+      },220);
+      return;
+    }
+    combo = 0;
+    resolve();
+  }
+
+  function resolve(){
+    const matches = findAllMatches();
+    if(matches.size===0){
+      combo = 0; comboEl.textContent = '0';
+      busy = false;
+      if(running) scheduleHint();
+      return;
+    }
+    combo++; maxCombo = Math.max(maxCombo, combo);
+    comboEl.textContent = combo;
+    const gain = matches.size * 10 * combo;
+    score += gain; cleared += matches.size;
+    updateHud();
+
+    // 浮动分数
+    const first = matches.values().next().value;
+    showFloat(first, '+' + gain);
+    if(combo>1) showCombo('连击 x' + combo);
+
+    // 消除动画
+    matches.forEach(i=>{
+      const g = cellEl(i).firstChild;
+      if(g){ g.classList.add('pop'); }
+    });
+
+    setTimeout(()=>{
+      // 移除
+      matches.forEach(i=>{ grid[Math.floor(i/N)][i%N] = -1; });
+      // 下落
+      for(let c=0;c<N;c++){
+        let write = N-1;
+        for(let r=N-1;r>=0;r--){
+          if(grid[r][c]!==-1){
+            grid[write][c]=grid[r][c];
+            if(write!==r) grid[r][c]=-1;
+            write--;
+          }
+        }
+        for(let r=write;r>=0;r--){
+          grid[r][c] = Math.floor(Math.random()*COLORS);
+        }
+      }
+      // 重绘
+      for(let i=0;i<N*N;i++) renderGem(i, true);
+      setTimeout(()=>{ resolve(); }, 180);
+    }, 280);
+  }
+
+  // ---------- UI 反馈 ----------
+  function showFloat(i, txt){
+    const cell = cellEl(i);
+    const rect = cell.getBoundingClientRect();
+    const bRect = boardEl.getBoundingClientRect();
+    const f = document.createElement('div');
+    f.className = 'float';
+    f.textContent = txt;
+    f.style.left = (rect.left - bRect.left + rect.width/2) + 'px';
+    f.style.top = (rect.top - bRect.top + rect.height*0.15) + 'px';
+    boardEl.appendChild(f);
+    setTimeout(()=>f.remove(), 820);
+  }
+
+  function showCombo(txt){
+    let el = document.getElementById('comboPop');
+    if(!el){ el = document.createElement('div'); el.id='comboPop'; el.className='combo'; boardEl.appendChild(el); }
+    el.textContent = txt;
+    el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+  }
+
+  function updateHud(){
+    scoreEl.textContent = score;
+    timeEl.textContent = timeLeft;
+    clearEl.textContent = cleared;
+    barEl.style.width = (timeLeft/90*100) + '%';
+    timeEl.classList.toggle('warn', timeLeft<=15);
+  }
+
+  // ---------- 指针交互（点击 + 滑动） ----------
+  let downIdx = -1, moved = false, dragStart = null;
+
+  function idxFromEvent(e){
+    const t = document.elementFromPoint(e.clientX, e.clientY);
+    if(!t) return -1;
+    const cell = t.closest ? t.closest('.cell') : null;
+    if(!cell) return -1;
+    return parseInt(cell.dataset.i,10);
+  }
+
+  function onPointerDown(e){
+    if(!running) return;
+    const i = idxFromEvent(e);
+    if(i<0) return;
+    downIdx = i; moved = false;
+    dragStart = {x:e.clientX, y:e.clientY};
+    if(sel===-1){ select(i); }
+    else if(sel===i){ clearSel(); }
+  }
+
+  function onPointerEnter(e){
+    if(!running || downIdx<0 || moved) return;
+    const i = idxFromEvent(e);
+    if(i<0) return;
+    // 鼠标拖动经过相邻格直接交换
+    if(sel>=0 && i!==sel && isAdj(sel,i)){
+      const a=sel,b=i;
+      clearSel(); downIdx=-1;
+      trySwap(a,b);
+    }
+  }
+
+  function onPointerUp(e){
+    if(!running){ downIdx=-1; return; }
+    const i = idxFromEvent(e);
+    const dx = e.clientX - (dragStart?dragStart.x:0);
+    const dy = e.clientY - (dragStart?dragStart.y:0);
+    const dist = Math.hypot(dx,dy);
+    if(downIdx>=0 && dist>22 && !moved){
+      // 滑动：向滑动方向交换
+      let dir = 0;
+      if(Math.abs(dx)>Math.abs(dy)) dir = dx>0?1:-1;
+      else dir = dy>0?2:-2;
+      const r = Math.floor(downIdx/N), c = downIdx%N;
+      let nr=r, nc=c;
+      if(dir===1) nc++; else if(dir===-1) nc--; else if(dir===2) nr++; else nr--;
+      if(nr>=0&&nr<N&&nc>=0&&nc<N){
+        const a=downIdx, b=nr*N+nc;
+        clearSel();
+        trySwap(a,b);
+      }
+      moved = true; downIdx=-1; return;
+    }
+    if(downIdx>=0 && !moved && i>=0 && i!==downIdx && sel>=0){
+      const a = sel, b = i;
+      clearSel();
+      trySwap(a,b);
+    } else if(downIdx>=0 && !moved && i>=0 && sel===-1){
+      select(i);
+    }
+    downIdx = -1;
+  }
+
+  function isAdj(a,b){
+    const ar=Math.floor(a/N), ac=a%N, br=Math.floor(b/N), bc=b%N;
+    return Math.abs(ar-br)+Math.abs(ac-bc)===1;
+  }
+
+  function select(i){
+    sel = i;
+    [...boardEl.children].forEach(c=>c.classList.remove('sel'));
+    cellEl(i).classList.add('sel');
+  }
+  function clearSel(){
+    sel = -1;
+    [...boardEl.children].forEach(c=>c.classList.remove('sel'));
+  }
+
+  // ---------- 键盘操作 ----------
+  let kbIdx = 0;
+  document.addEventListener('keydown', e=>{
+    if(!running) return;
+    const r = Math.floor(kbIdx/N), c = kbIdx%N;
+    let nr=r, nc=c, handled = true;
+    switch(e.key){
+      case 'ArrowUp': nr=Math.max(0,r-1); break;
+      case 'ArrowDown': nr=Math.min(N-1,r+1); break;
+      case 'ArrowLeft': nc=Math.max(0,c-1); break;
+      case 'ArrowRight': nc=Math.min(N-1,c+1); break;
+      case ' ': case 'Enter': {
+        if(sel<0){ select(kbIdx); }
+        else if(sel===kbIdx){ clearSel(); }
+        else if(isAdj(sel,kbIdx)){ const a=sel,b=kbIdx; clearSel(); trySwap(a,b); }
+        else { select(kbIdx); }
+        e.preventDefault(); return;
+      }
+      case 'h': case 'H': showHintNow(); e.preventDefault(); return;
+      default: handled = false;
+    }
+    if(handled){
+      kbIdx = nr*N+nc;
+      if(sel>=0){
+        // 键盘移动时若已选中，尝试相邻交换
+        if(isAdj(sel,kbIdx)){ const a=sel,b=kbIdx; clearSel(); trySwap(a,b); }
+        else select(kbIdx);
+      } else {
+        [...boardEl.children].forEach(x=>x.classList.remove('sel'));
+        cellEl(kbIdx).classList.add('sel');
+      }
+      e.preventDefault();
+    }
+  });
+
+  // ---------- 提示 ----------
+  function scheduleHint(){
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(()=>{
+      if(!running || busy) return;
+      const h = findHint();
+      if(!h) return;
+      h.forEach(i=>{ const g=cellEl(i).firstChild; if(g) g.classList.add('hint'); });
+      setTimeout(()=>{ h.forEach(i=>{ const g=cellEl(i).firstChild; if(g) g.classList.remove('hint'); }); }, 2600);
+    }, 6000);
+  }
+
+  function showHintNow(){
+    if(!running || busy) return;
+    clearTimeout(hintTimer);
+    const h = findHint();
+    if(!h){ alert('暂无可行交换，尝试随机交换吧！'); return; }
+    h.forEach(i=>{ const g=cellEl(i).firstChild; if(g) g.classList.add('hint'); });
+    setTimeout(()=>{ h.forEach(i=>{ const g=cellEl(i).firstChild; if(g) g.classList.remove('hint'); }); }, 2600);
+  }
+  btnHint.addEventListener('click', showHintNow);
+
+  // ---------- 游戏流程 ----------
+  function newGame(){
+    grid = [];
+    for(let r=0;r<N;r++){ grid.push([]); for(let c=0;c<N;c++) grid[r].push(0); }
+    fillNoMatch();
+    // 确保至少存在一个可行解
+    let guard = 0;
+    while(!findHint() && guard++ < 50){
+      for(let i=0;i<N*N;i++) grid[Math.floor(i/N)][i%N] = Math.floor(Math.random()*COLORS);
+      fillNoMatch();
+    }
+    for(let i=0;i<N*N;i++) renderGem(i, true);
+    score=0; timeLeft=90; cleared=0; combo=0; maxCombo=0; sel=-1; busy=false;
+    updateHud();
+  }
+
+  function startGame(){
+    clearInterval(timerId); clearTimeout(hintTimer);
+    newGame();
+    running = true;
+    overlay.classList.add('hidden');
+    btnStart.textContent = '重新开始';
+    timerId = setInterval(()=>{
+      if(!running) return;
+      timeLeft--;
+      updateHud();
+      if(timeLeft<=0){ timeLeft=0; updateHud(); endGame(); }
+    },1000);
+    scheduleHint();
+  }
+
+  function endGame(){
+    running = false;
+    clearTimeout(hintTimer);
+    clearInterval(timerId);
+    [...boardEl.children].forEach(c=>c.classList.remove('sel'));
+    ovTitle.textContent = '时间到！';
+    ovText.style.display='none';
+    ovScore.style.display='block';
+    ovScore.textContent = score;
+    ovExtra.style.display='block';
+    ovExtra.innerHTML = '共消除 <b>' + cleared + '</b> 颗宝石 · 最高连击 <b>x' + maxCombo + '</b><br>' +
+      (score>=1500?'🏆 表现太棒了！':'继续加油，下一局更厉害！');
+    btnMain.textContent = '再来一局';
+    overlay.classList.remove('hidden');
+    const el = document.getElementById('comboPop');
+    if(el) el.remove();
+  }
+
+  btnStart.addEventListener('click', startGame);
+  btnMain.addEventListener('click', startGame);
+
+  // 阻止双击缩放 / 滚动
+  document.addEventListener('touchmove', e=>{ if(e.target.closest && e.target.closest('#board')) e.preventDefault(); }, {passive:false});
+  document.addEventListener('gesturestart', e=>e.preventDefault());
+  boardEl.addEventListener('contextmenu', e=>e.preventDefault());
+
+  // 初始演示棋盘
+  buildBoard();
+  newGame();
+  updateHud();
+})();
+</script>
+</body>
+</html>

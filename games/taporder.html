@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>按序点数字</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; }
+  body {
+    font-family: "PingFang SC","Microsoft YaHei","Hiragino Sans GB",sans-serif;
+    background: radial-gradient(circle at 20% 10%, #2b3a67 0%, #16203c 55%, #0b1020 100%);
+    color:#eaf0ff;
+    display:flex; flex-direction:column; align-items:center;
+    min-height:100%; overflow-x:hidden; user-select:none;
+  }
+  header {
+    width:100%; max-width:900px; padding:14px 14px 6px;
+    display:flex; flex-wrap:wrap; align-items:center; gap:10px;
+  }
+  h1 {
+    font-size:20px; letter-spacing:2px; font-weight:800;
+    background:linear-gradient(90deg,#ffd76e,#ff8fa3,#8ec5ff);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .stats { display:flex; gap:8px; flex-wrap:wrap; margin-left:auto; }
+  .stat {
+    background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.14);
+    border-radius:10px; padding:5px 10px; font-size:13px; color:#cfe0ff;
+    min-width:74px; text-align:center;
+  }
+  .stat b { display:block; font-size:17px; color:#fff; font-variant-numeric:tabular-nums; }
+  #board {
+    width:min(96vw, 640px); aspect-ratio: 1 / 1;
+    max-height: 68vh;
+    position:relative; margin:6px auto 0;
+    border-radius:18px;
+    background:
+      radial-gradient(circle at 30% 25%, rgba(255,255,255,.07), transparent 60%),
+      rgba(255,255,255,.04);
+    border:1px solid rgba(255,255,255,.12);
+    box-shadow: inset 0 0 40px rgba(0,0,0,.35), 0 12px 34px rgba(0,0,0,.4);
+    overflow:hidden;
+  }
+  .num {
+    position:absolute; width:16%; height:16%;
+    display:flex; align-items:center; justify-content:center;
+    border-radius:50%;
+    font-weight:800; font-size:clamp(14px, 4.2vw, 26px);
+    cursor:pointer;
+    background:linear-gradient(160deg,#4a6bd6,#2c3f8f);
+    border:2px solid rgba(255,255,255,.28);
+    box-shadow:0 4px 10px rgba(0,0,0,.35);
+    color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.5);
+    transition: transform .12s ease, opacity .35s ease, filter .2s;
+    animation: pop .35s ease backwards;
+  }
+  @keyframes pop { from { transform:scale(.3); opacity:0 } to { transform:scale(1); opacity:1 } }
+  .num:hover { filter:brightness(1.18); }
+  .num.next {
+    background:linear-gradient(160deg,#ffd76e,#ff9d3c);
+    color:#3a2400; border-color:#fff3c4;
+    box-shadow:0 0 18px rgba(255,196,80,.75), 0 4px 10px rgba(0,0,0,.35);
+    transform:scale(1.14); z-index:5;
+  }
+  .num.done {
+    opacity:.16; transform:scale(.62); pointer-events:none; filter:grayscale(1);
+  }
+  .num.wrong { animation:shake .3s; background:linear-gradient(160deg,#ff6b6b,#b02020); }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-7px) rotate(-6deg)} 75%{transform:translateX(7px) rotate(6deg)} }
+  .num.hit { animation: hit .35s ease forwards; }
+  @keyframes hit { 0%{transform:scale(1.5); filter:brightness(2)} 100%{transform:scale(.62); opacity:.16} }
+
+  #panel {
+    width:min(96vw,640px); margin:12px auto 16px;
+    background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12);
+    border-radius:14px; padding:12px 14px;
+  }
+  #panel h2 { font-size:15px; color:#ffd76e; margin-bottom:6px; }
+  #panel p, #panel li { font-size:13.5px; line-height:1.75; color:#c6d6f5; }
+  #panel ul { padding-left:18px; }
+  #overlay {
+    position:fixed; inset:0; background:rgba(6,10,24,.82);
+    display:flex; align-items:center; justify-content:center;
+    z-index:50; backdrop-filter: blur(4px);
+  }
+  #overlay.hidden { display:none; }
+  .card {
+    width:min(92vw,400px); background:linear-gradient(160deg,#23304f,#151d33);
+    border:1px solid rgba(255,255,255,.16); border-radius:18px;
+    padding:24px 22px; text-align:center;
+    box-shadow:0 20px 50px rgba(0,0,0,.55);
+    animation: pop .3s ease;
+  }
+  .card h2 { font-size:22px; margin-bottom:8px; color:#ffd76e; }
+  .card p { font-size:14px; line-height:1.8; color:#c6d6f5; }
+  .card .big { font-size:40px; font-weight:800; margin:10px 0; color:#fff; font-variant-numeric:tabular-nums; }
+  .btn {
+    display:inline-block; margin-top:14px; padding:12px 26px; border:none; border-radius:12px;
+    font-size:16px; font-weight:800; cursor:pointer; color:#2a1a00;
+    background:linear-gradient(160deg,#ffd76e,#ff9d3c);
+    box-shadow:0 6px 16px rgba(255,157,60,.35);
+  }
+  .btn:active { transform:translateY(2px); }
+  .btn.ghost {
+    background:rgba(255,255,255,.1); color:#dce7ff; box-shadow:none;
+    border:1px solid rgba(255,255,255,.2); margin-left:8px;
+  }
+  .rec { font-size:13px; color:#8ec5ff; margin-top:10px; }
+  #pad {
+    position:fixed; right:12px; bottom:12px; z-index:40;
+    display:none; flex-direction:column; gap:6px;
+  }
+  #pad .pk {
+    width:52px; height:40px; border-radius:10px; border:1px solid rgba(255,255,255,.2);
+    background:rgba(255,255,255,.12); color:#eaf0ff; font-size:16px; font-weight:700;
+  }
+  #pad .pk:active { background:rgba(255,255,255,.3); }
+  @media (pointer:coarse) { #pad { display:flex; } }
+  .keyhint { font-size:12px; color:#8fa3c9; margin-top:8px; }
+  footer { font-size:12px; color:#7385a8; padding-bottom:18px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>按序点数字</h1>
+  <div class="stats">
+    <div class="stat">下一个<b id="nextNum">1</b></div>
+    <div class="stat">已点<b id="doneNum">0/20</b></div>
+    <div class="stat">用时<b id="timeTxt">0.0s</b></div>
+    <div class="stat">纪录<b id="bestTxt">--</b></div>
+  </div>
+</header>
+
+<div id="board"></div>
+
+<div id="panel">
+  <h2>玩法说明</h2>
+  <ul>
+    <li>数字 1～20 随机散布在方框里，请按 <b>从小到大</b> 的顺序依次点击。</li>
+    <li>每点中一个会变暗消失；点错会闪烁提示，但不会扣时。</li>
+    <li>全部点完即完成，系统会记录你的<b>最快用时</b>（纪录保存在本机）。</li>
+    <li>键盘：按 <b>空格</b> / <b>回车</b> 也能点中最新的正确数字。</li>
+    <li>手机：右下角有 <b>▶</b> 按钮可代替点击当前应点的数字。</li>
+  </ul>
+  <div style="display:flex; gap:10px; align-items:center; margin-top:8px; flex-wrap:wrap;">
+    <button class="btn" id="startBtn">开始游戏</button>
+    <button class="btn ghost" id="resetBtn">重新开始</button>
+    <span class="keyhint">当前目标：<b id="hint">1</b></span>
+  </div>
+</div>
+
+<div id="pad">
+  <button class="pk" id="padHit">▶</button>
+  <button class="pk" id="padReset">↻</button>
+</div>
+
+<div id="overlay">
+  <div class="card">
+    <h2 id="ovTitle">按序点数字</h2>
+    <p id="ovText">数字 1～20 已打乱散布在方框内。<br>从 <b>1</b> 开始，按顺序依次点击它们，挑战最快纪录！</p>
+    <div class="big" id="ovBig" style="display:none">0.0s</div>
+    <div class="rec" id="ovRec" style="display:none"></div>
+    <button class="btn" id="ovBtn">开始游戏</button>
+  </div>
+</div>
+
+<footer>纯前端单文件小游戏 · 无外部资源</footer>
+
+<script>
+(function(){
+  "use strict";
+  var N = 20;
+  var board = document.getElementById('board');
+  var nextEl = document.getElementById('nextNum');
+  var doneEl = document.getElementById('doneNum');
+  var timeEl = document.getElementById('timeTxt');
+  var bestEl = document.getElementById('bestTxt');
+  var hintEl = document.getElementById('hint');
+  var overlay = document.getElementById('overlay');
+  var ovTitle = document.getElementById('ovTitle');
+  var ovText = document.getElementById('ovText');
+  var ovBig = document.getElementById('ovBig');
+  var ovRec = document.getElementById('ovRec');
+  var ovBtn = document.getElementById('ovBtn');
+
+  var state = {
+    target: 1,
+    running: false,
+    startTime: 0,
+    elapsed: 0,
+    timer: null,
+    best: null,
+    cells: {}
+  };
+
+  try { var b = localStorage.getItem('seqnum_best'); if (b) state.best = parseFloat(b); } catch(e){}
+  if (state.best) bestEl.textContent = state.best.toFixed(1) + 's';
+
+  function randPos(){
+    // 尝试随机放置，保证圆不重叠太多
+    var pos = [], W = 100, H = 100, size = 17;
+    for (var i=0;i<N;i++){
+      var bestP = null, bestD = -1;
+      for (var t=0;t<60;t++){
+        var p = { x: 3 + Math.random()*(W - size - 6), y: 3 + Math.random()*(H - size - 6) };
+        var d = 1e9;
+        for (var j=0;j<pos.length;j++){
+          var dx = Math.abs(p.x - pos[j].x), dy = Math.abs(p.y - pos[j].y);
+          var dist = Math.max(dx, dy);
+          if (dist < d) d = dist;
+        }
+        if (d > bestD){ bestD = d; bestP = p; }
+        if (bestD > 24) break;
+      }
+      pos.push(bestP);
+    }
+    return pos;
+  }
+
+  function shuffle(arr){
+    for (var i=arr.length-1;i>0;i--){
+      var j = Math.floor(Math.random()*(i+1));
+      var t = arr[i]; arr[i]=arr[j]; arr[j]=t;
+    }
+    return arr;
+  }
+
+  function build(){
+    board.innerHTML = '';
+    state.cells = {};
+    var nums = shuffle(Array.from({length:N}, function(_,i){return i+1;}));
+    var pos = randPos();
+    for (var i=0;i<N;i++){
+      var n = nums[i];
+      var el = document.createElement('div');
+      el.className = 'num';
+      el.textContent = n;
+      el.dataset.n = n;
+      el.style.left = pos[i].x + '%';
+      el.style.top = pos[i].y + '%';
+      el.style.animationDelay = (i*0.02) + 's';
+      el.addEventListener('click', onClick);
+      board.appendChild(el);
+      state.cells[n] = el;
+    }
+  }
+
+  function onClick(e){
+    var el = e.currentTarget;
+    var n = parseInt(el.dataset.n, 10);
+    if (!state.running) { start(); return; }
+    if (n === state.target){
+      el.classList.add('hit');
+      el.classList.remove('next');
+      setTimeout(function(){ el.classList.add('done'); }, 240);
+      state.target++;
+      updateHud();
+      if (state.target > N) finish();
+    } else {
+      el.classList.remove('wrong');
+      void el.offsetWidth;
+      el.classList.add('wrong');
+      setTimeout(function(){ el.classList.remove('wrong'); }, 320);
+    }
+  }
+
+  function highlight(){
+    for (var k in state.cells) state.cells[k].classList.remove('next');
+    if (state.running && state.target <= N && state.cells[state.target]){
+      state.cells[state.target].classList.add('next');
+    }
+  }
+
+  function updateHud(){
+    nextEl.textContent = state.target <= N ? state.target : '✓';
+    doneEl.textContent = Math.min(state.target-1, N) + '/' + N;
+    hintEl.textContent = state.target <= N ? state.target : '完成';
+  }
+
+  function updateTime(){
+    if (!state.running) return;
+    state.elapsed = (Date.now() - state.startTime) / 1000;
+    timeEl.textContent = state.elapsed.toFixed(1) + 's';
+  }
+
+  function start(){
+    build();
+    state.target = 1;
+    state.elapsed = 0;
+    state.running = true;
+    state.startTime = Date.now();
+    timeEl.textContent = '0.0s';
+    updateHud();
+    highlight();
+    clearInterval(state.timer);
+    state.timer = setInterval(updateTime, 100);
+    overlay.classList.add('hidden');
+  }
+
+  function finish(){
+    state.running = false;
+    clearInterval(state.timer);
+    state.elapsed = (Date.now() - state.startTime) / 1000;
+    timeEl.textContent = state.elapsed.toFixed(1) + 's';
+    highlight();
+    var isNew = false;
+    if (state.best === null || state.elapsed < state.best){
+      state.best = state.elapsed;
+      isNew = true;
+      try { localStorage.setItem('seqnum_best', String(state.best)); } catch(e){}
+      bestEl.textContent = state.best.toFixed(1) + 's';
+    }
+    ovTitle.textContent = isNew ? '新纪录！' : '完成！';
+    ovText.innerHTML = '你按顺序点完了 1～20 全部数字。';
+    ovBig.style.display = 'block';
+    ovBig.textContent = state.elapsed.toFixed(1) + 's';
+    ovRec.style.display = 'block';
+    ovRec.textContent = '历史最快：' + state.best.toFixed(1) + 's' + (isNew ? '（刚刚刷新！）' : '');
+    ovBtn.textContent = '再来一局';
+    overlay.classList.remove('hidden');
+  }
+
+  function quitToStart(){
+    state.running = false;
+    clearInterval(state.timer);
+    ovTitle.textContent = '按序点数字';
+    ovText.innerHTML = '数字 1～20 已打乱散布在方框内。<br>从 <b>1</b> 开始，按顺序依次点击它们，挑战最快纪录！';
+    ovBig.style.display = 'none';
+    ovRec.style.display = 'none';
+    ovBtn.textContent = '开始游戏';
+    overlay.classList.remove('hidden');
+  }
+
+  ovBtn.addEventListener('click', start);
+  document.getElementById('startBtn').addEventListener('click', start);
+  document.getElementById('resetBtn').addEventListener('click', function(){
+    if (state.running) { start(); } else { start(); }
+  });
+  document.getElementById('padReset').addEventListener('click', function(){
+    if (state.running) start(); else { start(); }
+  });
+  document.getElementById('padHit').addEventListener('click', function(){
+    if (!state.running) { start(); return; }
+    if (state.target <= N && state.cells[state.target]) state.cells[state.target].click();
+  });
+
+  document.addEventListener('keydown', function(e){
+    if (e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter'){
+      e.preventDefault();
+      if (!state.running) { start(); return; }
+      if (state.target <= N && state.cells[state.target]) state.cells[state.target].click();
+    }
+    if (e.code === 'KeyR'){ start(); }
+  });
+
+  // 初始界面：显示一组预览
+  build();
+  updateHud();
+})();
+</script>
+</body>
+</html>

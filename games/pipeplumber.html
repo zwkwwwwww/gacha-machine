@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>水管工接水</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:linear-gradient(135deg,#0f2027,#2c5364);color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:12px;}
+h1{margin:8px 0;font-size:26px;}
+.desc{font-size:14px;opacity:.9;text-align:center;max-width:520px;margin-bottom:10px;line-height:1.5;}
+.panel{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:10px;}
+button{padding:10px 16px;font-size:15px;border:none;border-radius:8px;background:#ff9800;color:#fff;cursor:pointer;touch-action:manipulation;}
+button:active{transform:scale(.97);}
+button.secondary{background:#4caf50;}
+button:disabled{opacity:.5;pointer-events:none;}
+.info{font-size:16px;margin:6px 0;font-weight:bold;}
+.status{min-height:22px;font-size:15px;color:#ffeb3b;margin:4px 0;text-align:center;}
+canvas{background:#e8f4f8;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.4);max-width:100%;height:auto;touch-action:none;}
+</style>
+</head>
+<body>
+<h1>水管工接水 🚰</h1>
+<div class="desc">操作说明：点击格子旋转水管，把左边的蓝色水源接到右边的排水口。点“放水测试”可以随时看水流到了哪里。步数越少分越高。</div>
+<div class="panel">
+  <button id="startBtn">开始游戏</button>
+  <button id="flowBtn" class="secondary">放水测试</button>
+  <button id="restartBtn" class="secondary">重新开始本关</button>
+  <button id="nextBtn" class="secondary" style="display:none;">下一关</button>
+</div>
+<div class="info" id="info">未开始</div>
+<div class="status" id="status">点击“开始游戏”</div>
+<canvas id="game" width="420" height="420"></canvas>
+<script>
+const canvas=document.getElementById('game');
+const ctx=canvas.getContext('2d');
+const infoEl=document.getElementById('info');
+const statusEl=document.getElementById('status');
+const startBtn=document.getElementById('startBtn');
+const flowBtn=document.getElementById('flowBtn');
+const restartBtn=document.getElementById('restartBtn');
+const nextBtn=document.getElementById('nextBtn');
+
+// directions: N=1 E=2 S=4 W=8
+const N=1,E=2,S=4,W=8;
+const DR=[-1,0,1,0],DC=[0,1,0,-1],DIR=[N,E,S,W],OPP=[S,W,N,E];
+function rotMask(m){return ((m<<1)&15)|(m>>3);}
+function maskOf(base,rot){let m=base;for(let i=0;i<rot;i++)m=rotMask(m);return m;}
+
+const levels=[[4,4],[5,4],[5,5],[6,5],[6,6],[7,6],[7,7],[8,7]]; // [rows,cols]
+let currentLevel=0,rows=0,cols=0;
+let tiles=[]; // {base,rot,fixed,kind:'pipe'|'source'|'sink'}
+let srcRow=0,sinkRow=0;
+let moves=0,score=0,gameState='idle';
+let water=new Set(); // indices reached by water
+let showWater=false;
+
+function idx(r,c){return r*cols+c;}
+function inGrid(r,c){return r>=0&&r<rows&&c>=0&&c<cols;}
+
+// random simple path from source cell to sink cell (DFS with shuffled neighbours)
+function findPath(){
+  const sr=srcRow,sc=0,tr=sinkRow,tc=cols-1;
+  const seen=Array(rows*cols).fill(false);
+  const path=[];
+  function dfs(r,c){
+    seen[idx(r,c)]=true;path.push([r,c]);
+    if(r===tr&&c===tc)return true;
+    const dirs=[0,1,2,3].sort(()=>Math.random()-0.5);
+    for(const d of dirs){
+      const nr=r+DR[d],nc=c+DC[d];
+      if(inGrid(nr,nc)&&!seen[idx(nr,nc)]&&dfs(nr,nc))return true;
+    }
+    path.pop();return false;
+  }
+  dfs(sr,sc);
+  return path;
+}
+
+function genLevel(li){
+  currentLevel=li;rows=levels[li][0];cols=levels[li][1];
+  srcRow=Math.floor(Math.random()*rows);
+  sinkRow=Math.floor(Math.random()*rows);
+  const path=findPath();
+  // source / sink openings must face the path's first / last step
+  const firstDr=path[1][0]-path[0][0],firstDc=path[1][1]-path[0][1];
+  const lastDr=path[path.length-2][0]-path[path.length-1][0],lastDc=path[path.length-2][1]-path[path.length-1][1];
+  const dirMask=(dr,dc)=>dr===-1?N:dr===1?S:dc===1?E:W;
+  const srcMask=dirMask(firstDr,firstDc),sinkMask=dirMask(lastDr,lastDc);
+  const onPath=new Set(path.map(p=>idx(p[0],p[1])));
+  const pathConn={};
+  for(let i=0;i<path.length;i++){
+    let m=0;
+    // only predecessor / successor in the path sequence count as connections
+    // (a path cell may sit next to another path cell it isn't joined to)
+    for(const j of [i-1,i+1]){
+      if(j<0||j>=path.length)continue;
+      const dr=path[j][0]-path[i][0],dc=path[j][1]-path[i][1];
+      if(dr===-1)m|=N;if(dr===1)m|=S;if(dc===1)m|=E;if(dc===-1)m|=W;
+    }
+    pathConn[idx(path[i][0],path[i][1])]=m;
+  }
+  tiles=[];
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    const id=idx(r,c);
+    if(r===srcRow&&c===0){tiles.push({base:srcMask,rot:0,fixed:true,kind:'source'});continue;}
+    if(r===sinkRow&&c===cols-1){tiles.push({base:sinkMask,rot:0,fixed:true,kind:'sink'});continue;}
+    if(onPath.has(id)){
+      const m=pathConn[id];
+      // pick a base whose rotations can reach m: straight if opposite pair, elbow if adjacent
+      const isStraight=(m===(N|S)||m===(E|W));
+      const base=isStraight? (N|S) : (N|E);
+      let rot=0;while(maskOf(base,rot)!==m&&rot<4)rot++;
+      if(rot>=4){rot=0;} // safety: never spin forever on an unexpected mask
+      tiles.push({base,rot:Math.floor(Math.random()*4),fixed:false,kind:'pipe',solRot:rot});
+    }else{
+      const bases=[N|S,N|E,N|E|S,15];
+      const base=bases[Math.floor(Math.random()*bases.length)];
+      tiles.push({base,rot:Math.floor(Math.random()*4),fixed:false,kind:'pipe'});
+    }
+  }
+  moves=0;water=new Set();showWater=false;gameState='playing';
+  updateInfo();statusEl.textContent='点击水管旋转，接通水源和排水口';
+  nextBtn.style.display='none';
+  draw();
+}
+
+function tileMask(t){return maskOf(t.base,t.rot);}
+
+function computeWater(){
+  const reached=new Set();
+  const start=idx(srcRow,0);
+  const q=[start];reached.add(start);
+  while(q.length){
+    const cur=q.shift(),r=Math.floor(cur/cols),c=cur%cols;
+    const m=tileMask(tiles[cur]);
+    for(let d=0;d<4;d++){
+      if(!(m&DIR[d]))continue;
+      const nr=r+DR[d],nc=c+DC[d];
+      if(!inGrid(nr,nc))continue;
+      const nid=idx(nr,nc);
+      if(reached.has(nid))continue;
+      if(tileMask(tiles[nid])&OPP[d]){reached.add(nid);q.push(nid);}
+    }
+  }
+  return reached;
+}
+
+function checkWin(){
+  water=computeWater();
+  if(water.has(idx(sinkRow,cols-1))){
+    gameState='completed';
+    const bonus=Math.max(0,30-moves)*10;
+    score+=100+bonus;
+    statusEl.textContent='接通啦！过关！点击“下一关”';
+    nextBtn.style.display='inline-block';
+    updateInfo();draw();
+    return true;
+  }
+  return false;
+}
+
+function updateInfo(){
+  if(gameState==='idle'){infoEl.textContent='未开始';}
+  else if(gameState==='victory'){infoEl.textContent='全部通关！得分 '+score;}
+  else{infoEl.textContent=`第 ${currentLevel+1}/${levels.length} 关  步数 ${moves}  得分 ${score}`;}
+}
+
+function startGame(){score=0;genLevel(0);}
+function restartLevel(){genLevel(currentLevel);}
+function nextLevel(){
+  if(currentLevel+1<levels.length){genLevel(currentLevel+1);}
+  else{gameState='victory';statusEl.textContent='全部通关！得分 '+score;nextBtn.style.display='none';updateInfo();draw();}
+}
+
+function cellFromEvent(e){
+  const rect=canvas.getBoundingClientRect();
+  const x=e.clientX-rect.left,y=e.clientY-rect.top;
+  const cs=420/Math.max(rows,cols);
+  const ox=(420-cols*cs)/2,oy=(420-rows*cs)/2;
+  const c=Math.floor((x-ox)/cs),r=Math.floor((y-oy)/cs);
+  if(!inGrid(r,c))return -1;
+  return idx(r,c);
+}
+
+function draw(){
+  const W=420,H=420;
+  ctx.clearRect(0,0,W,H);
+  const cs=420/Math.max(rows,cols);
+  const ox=(420-cols*cs)/2,oy=(420-rows*cs)/2;
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    const id=idx(r,c),t=tiles[id];
+    const x=ox+c*cs,y=oy+r*cs;
+    ctx.fillStyle=(r+c)%2? '#cfe8ef':'#dceef4';
+    ctx.fillRect(x+1,y+1,cs-2,cs-2);
+    const m=tileMask(t);
+    const cx=x+cs/2,cy=y+cs/2;
+    const wet=water.has(id);
+    ctx.strokeStyle=wet?'#2196f3':'#78909c';
+    ctx.lineWidth=Math.max(6,cs*0.22);
+    ctx.lineCap='round';
+    for(let d=0;d<4;d++){
+      if(!(m&DIR[d]))continue;
+      ctx.beginPath();ctx.moveTo(cx,cy);
+      ctx.lineTo(cx+DR[d]*cs/2,cy+DC[d]*cs/2);ctx.stroke();
+    }
+    ctx.fillStyle=wet?'#2196f3':'#90a4ae';
+    ctx.beginPath();ctx.arc(cx,cy,Math.max(5,cs*0.12),0,Math.PI*2);ctx.fill();
+    if(t.kind==='source'||t.kind==='sink'){
+      ctx.font=Math.floor(cs*0.5)+'px sans-serif';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(t.kind==='source'?'💧':'🚰',cx,cy);
+    }
+  }
+}
+
+canvas.addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  if(gameState!=='playing')return;
+  const id=cellFromEvent(e);
+  if(id<0)return;
+  const t=tiles[id];
+  if(t.fixed){statusEl.textContent='水源和排水口不能旋转';return;}
+  t.rot=(t.rot+1)%4;moves++;
+  showWater=true;water=computeWater();
+  updateInfo();
+  if(!checkWin()){draw();}
+});
+
+startBtn.addEventListener('click',startGame);
+restartBtn.addEventListener('click',restartLevel);
+nextBtn.addEventListener('click',nextLevel);
+flowBtn.addEventListener('click',()=>{
+  if(gameState==='idle')return;
+  showWater=true;water=computeWater();
+  statusEl.textContent=water.has(idx(sinkRow,cols-1))?'水已经流到排水口了！':'水流到了 '+water.size+' 格，还没接通';
+  draw();
+});
+
+draw();
+// test hook (harmless in play): lets a harness verify generation/solvability
+window.__pipeTest={genLevel,computeWater,tileMask,levels,get state(){return {rows,cols,srcRow,sinkRow,tiles,moves,score,gameState};}};
+</script>
+</body>
+</html>

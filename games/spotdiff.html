@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>找不同 · Emoji 迷阵</title>
+<style>
+  :root{
+    --bg:#141a2e;
+    --bg2:#1d2547;
+    --card:rgba(255,255,255,.07);
+    --line:rgba(255,255,255,.14);
+    --txt:#eef2ff;
+    --sub:#a8b3d8;
+    --accent:#ffcf5c;
+    --accent2:#5ce1a0;
+    --danger:#ff7a8a;
+    --shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+    color:var(--txt);
+    background:radial-gradient(1200px 700px at 15% -10%,#2a3566 0%,transparent 60%),
+               radial-gradient(900px 600px at 110% 10%,#3a2a5e 0%,transparent 55%),
+               linear-gradient(160deg,var(--bg) 0%,var(--bg2) 55%,#101428 100%);
+    background-attachment:fixed;
+    min-height:100%;
+    display:flex;align-items:center;justify-content:center;
+    padding:10px;
+    overflow-x:hidden;
+  }
+  .wrap{
+    width:100%;max-width:560px;
+    background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));
+    border:1px solid var(--line);
+    border-radius:20px;
+    box-shadow:var(--shadow);
+    padding:14px 14px 16px;
+    backdrop-filter:blur(6px);
+  }
+  header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;}
+  .title{display:flex;align-items:center;gap:8px;font-weight:800;font-size:19px;letter-spacing:1px;}
+  .title .logo{font-size:22px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4));}
+  .title small{display:block;font-size:11px;font-weight:500;color:var(--sub);letter-spacing:.5px;}
+  .stats{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
+  .stat{
+    background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:4px 9px;text-align:center;min-width:52px;
+  }
+  .stat b{display:block;font-size:16px;line-height:1.15;font-variant-numeric:tabular-nums;}
+  .stat span{font-size:10px;color:var(--sub);}
+  .stat.time b{color:var(--accent);}
+  .stat.time.low b{color:var(--danger);animation:pulse .6s infinite alternate;}
+  @keyframes pulse{to{opacity:.45;}}
+
+  .bar{
+    height:10px;border-radius:99px;background:rgba(0,0,0,.35);
+    border:1px solid var(--line);overflow:hidden;margin:8px 0 10px;
+  }
+  .bar>i{
+    display:block;height:100%;width:100%;
+    background:linear-gradient(90deg,var(--accent),#ff9f5c);
+    transition:width .12s linear;
+  }
+  .bar.low>i{background:linear-gradient(90deg,#ff7a8a,#ff4d6d);}
+
+  .hint{
+    font-size:12.5px;color:var(--sub);text-align:center;margin:0 0 10px;line-height:1.5;
+  }
+  .hint em{color:var(--accent);font-style:normal;font-weight:700;}
+
+  #board{
+    display:grid;gap:6px;justify-content:center;margin:0 auto;
+    touch-action:manipulation;
+  }
+  .cell{
+    aspect-ratio:1/1;min-width:0;
+    display:flex;align-items:center;justify-content:center;
+    font-size:clamp(16px,6.2vw,30px);
+    background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.03));
+    border:1px solid rgba(255,255,255,.10);
+    border-radius:10px;
+    cursor:pointer;
+    user-select:none;
+    transition:transform .08s ease,background .15s ease,border-color .15s ease;
+    position:relative;
+  }
+  .cell:active{transform:scale(.9);background:rgba(255,255,255,.16);}
+  .cell.hit{
+    background:linear-gradient(180deg,rgba(92,225,160,.28),rgba(92,225,160,.10));
+    border-color:rgba(92,225,160,.7);
+    animation:pop .35s ease;
+  }
+  .cell.wrong{animation:shake .35s;}
+  .cell.diff{
+    background:linear-gradient(180deg,rgba(255,207,92,.35),rgba(255,159,92,.14));
+    border-color:var(--accent);
+    box-shadow:0 0 0 2px rgba(255,207,92,.35), 0 0 18px rgba(255,207,92,.35);
+  }
+  @keyframes pop{0%{transform:scale(1)}45%{transform:scale(1.16)}100%{transform:scale(1)}}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+
+  .controls{display:flex;gap:8px;margin-top:12px;}
+  button{
+    font-family:inherit;color:var(--txt);cursor:pointer;
+    border-radius:13px;border:1px solid var(--line);
+    background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.05));
+    padding:12px 10px;font-size:15px;font-weight:700;
+    transition:transform .08s,filter .15s;
+    touch-action:manipulation;
+  }
+  button:active{transform:scale(.96);}
+  button:disabled{opacity:.45;cursor:not-allowed;}
+  .primary{
+    flex:1;background:linear-gradient(180deg,#ffd970,#f5a93f);
+    color:#33260a;border-color:rgba(255,255,255,.4);
+    box-shadow:0 6px 16px rgba(245,169,63,.35);
+  }
+  .ghost{flex:0 0 auto;padding:12px 14px;}
+  .ghost.hold{background:linear-gradient(180deg,#7fd8ff,#3aa8e0);color:#04202e;border-color:rgba(255,255,255,.35);}
+
+  .overlay{
+    position:fixed;inset:0;display:none;align-items:center;justify-content:center;
+    background:rgba(8,11,24,.78);backdrop-filter:blur(5px);z-index:50;padding:18px;
+  }
+  .overlay.show{display:flex;}
+  .modal{
+    width:100%;max-width:400px;border-radius:20px;padding:22px 18px;text-align:center;
+    background:linear-gradient(180deg,#242e56,#1a2140);
+    border:1px solid var(--line);box-shadow:var(--shadow);
+    animation:pop .28s ease;
+  }
+  .modal h2{margin:0 0 6px;font-size:24px;}
+  .modal p{margin:6px 0;color:var(--sub);font-size:13.5px;line-height:1.6;}
+  .modal .big{font-size:46px;line-height:1;margin-bottom:6px;}
+  .rows{display:flex;flex-direction:column;gap:6px;margin:14px 0;text-align:left;}
+  .rows div{display:flex;justify-content:space-between;font-size:14px;background:rgba(0,0,0,.22);border-radius:10px;padding:8px 12px;border:1px solid var(--line);}
+  .rows b{color:var(--accent);}
+  .modal button{width:100%;margin-top:6px;}
+  .rules{text-align:left;font-size:13px;color:var(--sub);line-height:1.8;}
+  .rules li{margin-bottom:4px;}
+  .rules b{color:var(--txt);}
+  ul.rules{padding-left:20px;margin:10px 0;}
+  .keys{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:10px;font-size:11px;color:var(--sub);}
+  .keys kbd{background:rgba(255,255,255,.12);border:1px solid var(--line);border-radius:6px;padding:2px 7px;font-family:inherit;}
+  .overlay .btnrow{display:flex;gap:8px;margin-top:8px;}
+  .overlay .btnrow button{margin-top:0;}
+  @media (max-width:380px){
+    .wrap{padding:10px 10px 12px;border-radius:16px;}
+    .title{font-size:16px;}
+    .stat{min-width:46px;padding:3px 7px;}
+    .stat b{font-size:14px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="title">
+      <div class="logo">🔍</div>
+      <div>找不同<small>Emoji 迷阵 · 限时挑刺</small></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="lv">1</b><span>关卡</span></div>
+      <div class="stat"><b id="score">0</b><span>得分</span></div>
+      <div class="stat"><b id="best">0</b><span>最高</span></div>
+      <div class="stat time" id="timeBox"><b id="time">20.0</b><span>剩余秒</span></div>
+    </div>
+  </header>
+
+  <div class="bar" id="bar"><i id="barFill"></i></div>
+  <p class="hint" id="hint">找出<em>唯一一个</em>不一样的表情！点击它即可过关。</p>
+
+  <div id="board"></div>
+
+  <div class="controls">
+    <button class="ghost hold" id="peek">👀 偷看(3次)</button>
+    <button class="ghost" id="shuffle">🔀 打乱</button>
+    <button class="primary" id="startBtn">开始游戏</button>
+  </div>
+
+  <div class="keys">键盘：<kbd>空格</kbd> 开始/重开 &nbsp; <kbd>数字键1-9</kbd> 选格 &nbsp; <kbd>P</kbd> 偷看</div>
+</div>
+
+<div class="overlay" id="ov">
+  <div class="modal" id="modal"></div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  const EMOJIS = [
+    "🍎","🍊","🍋","🍉","🍇","🍓","🍒","🍑","🥭","🍍","🥝","🍅","🥑","🌽","🥕","🌶️",
+    "🍄","🥔","🍞","🧀","🍔","🍟","🌭","🍕","🍿","🍩","🍪","🎂","🍰","🧁","🍦","🍧",
+    "🐶","🐱","🐭","🐰","🦊","🐻","🐼","🐨","🐯","🦁","🐮","🐷","🐸","🐵","🐔","🐧",
+    "⭐","🌙","☀️","🔥","💧","🌈","❄️","⚡","🌸","🌺","🍀","🌻","🌲","🍂","💎","🎈",
+    "❤️","💛","💚","💙","💜","🖤","✨","🎵","⚽","🏀","🎯","🚀","✈️","🚗","🚲","🎁"
+  ];
+
+  const board = document.getElementById("board");
+  const elLv = document.getElementById("lv");
+  const elScore = document.getElementById("score");
+  const elBest = document.getElementById("best");
+  const elTime = document.getElementById("time");
+  const timeBox = document.getElementById("timeBox");
+  const bar = document.getElementById("bar");
+  const barFill = document.getElementById("barFill");
+  const hint = document.getElementById("hint");
+  const startBtn = document.getElementById("startBtn");
+  const peekBtn = document.getElementById("peek");
+  const shuffleBtn = document.getElementById("shuffle");
+  const ov = document.getElementById("ov");
+  const modal = document.getElementById("modal");
+
+  let state = "idle"; // idle | playing | over | won
+  let level = 1, score = 0, best = 0;
+  let grid = [], cols = 4, rows = 3, total = 12;
+  let targetIdx = 0, baseEmoji = "", diffEmoji = "";
+  let timeLeft = 20, timeMax = 20, timer = null, lastTick = 0;
+  let peeks = 3, peekUsed = 0;
+  let audioCtx = null;
+
+  try{ best = parseInt(localStorage.getItem("fd_best")||"0",10)||0; }catch(e){}
+  elBest.textContent = best;
+
+  function beep(freq, dur, type){
+    try{
+      if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type||"sine"; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.12, audioCtx.currentTime+0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime+dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime+dur+0.02);
+    }catch(e){}
+  }
+
+  function levelConfig(lv){
+    // 随关卡递增：格子数变多、时间变少、差异更细微
+    let t = lv-1;
+    let n = Math.min(4*Math.ceil(total/4), 9 + Math.floor(t/1.4));
+    // 目标格数表
+    const table = [12,12,15,16,20,20,25,25,30,30,36,36,42,42,49,49,56];
+    let cells = table[Math.min(t, table.length-1)];
+    let time = Math.max(8, 20 - Math.floor(t*0.8));
+    return {cells, time};
+  }
+
+  function buildBoard(){
+    const cfg = levelConfig(level);
+    timeMax = cfg.time; timeLeft = cfg.time;
+    total = cfg.cells;
+    cols = Math.ceil(Math.sqrt(total * 1.45));
+    rows = Math.ceil(total/cols);
+    // 调整为整齐
+    while(cols*rows - total > cols-1 && cols>2) cols--;
+    total = cols*rows;
+
+    // 选基础表情与不同表情
+    const pool = EMOJIS.slice();
+    baseEmoji = pool[Math.floor(Math.random()*pool.length)];
+    let diffEmoji = baseEmoji;
+    let guard = 0;
+    while(diffEmoji === baseEmoji && guard++ < 50){
+      diffEmoji = pool[Math.floor(Math.random()*pool.length)];
+    }
+
+    grid = new Array(total).fill(baseEmoji);
+    targetIdx = Math.floor(Math.random()*total);
+    grid[targetIdx] = diffEmoji;
+
+    board.innerHTML = "";
+    board.style.gridTemplateColumns = "repeat("+cols+", minmax(0,1fr))";
+    board.style.maxWidth = (cols*58+ (cols-1)*6)+"px";
+    for(let i=0;i<total;i++){
+      const c = document.createElement("div");
+      c.className = "cell";
+      c.dataset.i = i;
+      c.textContent = grid[i];
+      c.addEventListener("click", onPick);
+      board.appendChild(c);
+    }
+    elLv.textContent = level;
+    hint.innerHTML = "找出<em>唯一一个</em>不一样的表情！第<em>"+cols+"×"+rows+"</em> 格，限时 <em>"+timeMax+"</em> 秒。";
+    peekUsed = 0;
+    updatePeekBtn();
+    updateTimeUI();
+  }
+
+  function onPick(e){
+    if(state!=="playing") return;
+    const cell = e.currentTarget;
+    const i = +cell.dataset.i;
+    if(cell.classList.contains("hit")) return;
+    if(i === targetIdx){
+      cell.classList.add("diff","hit");
+      beep(880,0.12,"triangle");
+      setTimeout(()=>beep(1320,0.16,"triangle"),90);
+      winLevel();
+    }else{
+      cell.classList.add("wrong");
+      beep(180,0.14,"sawtooth");
+      score = Math.max(0, score-5);
+      elScore.textContent = score;
+      setTimeout(()=>cell.classList.remove("wrong"),400);
+ }
+  }
+
+  function winLevel(){
+    state = "won";
+    clearInterval(timer); timer=null;
+    const timeBonus = Math.round(timeLeft*10);
+    const lvBonus = level*20;
+    score += timeBonus + lvBonus;
+    elScore.textContent = score;
+    if(score>best){ best=score; elBest.textContent=best; try{localStorage.setItem("fd_best",String(best));}catch(e){} }
+    hint.innerHTML = "🎉 <em>过关！</em> 时间奖励 +"+timeBonus+"　关卡奖励 +"+lvBonus;
+    setTimeout(()=>{
+      level++;
+      showModal({
+        cls:"win",
+        icon:"🎉",
+        title:"第 "+(level-1)+" 关通过！",
+        body:"继续挑战第<b>"+level+"</b> 关，格子会更多、时间会更短哦。",
+        rows:[["当前得分",score],["本关用时",(timeMax-timeLeft).toFixed(1)+" 秒"],["剩余时间",timeLeft.toFixed(1)+" 秒"]],
+        buttons:[{text:"下一关 ▶",cls:"primary",fn:()=>{ nextRound(); }}]
+      });
+    },620);
+  }
+
+  function nextRound(){
+    ov.classList.remove("show");
+    state = "playing";
+    buildBoard();
+    startTimer();
+  }
+
+  function startTimer(){
+    clearInterval(timer);
+    lastTick = performance.now();
+    timer = setInterval(()=>{
+      const now = performance.now();
+      const dt = (now-lastTick)/1000;
+      lastTick = now;
+      timeLeft -= dt;
+      if(timeLeft <= 0){ timeLeft = 0; updateTimeUI(); gameOver(); return; }
+      updateTimeUI();
+    }, 60);
+  }
+
+  function updateTimeUI(){
+    elTime.textContent = timeLeft.toFixed(1);
+    const pct = Math.max(0, Math.min(100, timeLeft/timeMax*100));
+    barFill.style.width = pct+"%";
+    const low = timeLeft <= 5;
+    bar.classList.toggle("low", low);
+    timeBox.classList.toggle("low", low);
+  }
+
+  function gameOver(){
+    state = "over";
+    clearInterval(timer); timer=null;
+    beep(140,0.4,"sawtooth");
+    const cells = board.children;
+    for(let i=0;i<cells.length;i++){
+      if(+cells[i].dataset.i === targetIdx) cells[i].classList.add("diff");
+    }
+    hint.innerHTML = "⏰ <em>时间到！</em> 正确答案已高亮。";
+    if(score>best){ best=score; elBest.textContent=best; try{localStorage.setItem("fd_best",String(best));}catch(e){} }
+    setTimeout(()=>{
+      showModal({
+        icon:"⏰",
+        title:"时间到！",
+        body:"本次得分 <b>"+score+"</b>　最高分 <b>"+best+"</b>",
+        rows:[["到达关卡",level],["最终得分",score],["最高分",best]],
+        buttons:[
+          {text:"🔄 重开(空格)",cls:"primary",fn:()=>{ ov.classList.remove("show"); restart(); }},
+          {text:"▶ 继续本关",cls:"ghost",fn:()=>{ ov.classList.remove("show"); state="playing"; buildBoard(); startTimer(); }}
+        ]
+      });
+    },500);
+  }
+
+  function restart(){
+    level = 1; score = 0; elScore.textContent = 0;
+    state = "playing";
+    ov.classList.remove("show");
+    buildBoard();
+    startTimer();
+    startBtn.textContent = "重开游戏";
+  }
+
+  function startGame(){
+    ov.classList.remove("show");
+    restart();
+  }
+
+  function showModal(o){
+    let html = "";
+    if(o.icon) html += '<div class="big">'+o.icon+"</div>";
+    html += '<h2>'+o.title+"</h2>";
+    if(o.body) html += '<p>'+o.body+"</p>";
+    if(o.rows){
+      html += '<div class="rows">';
+      o.rows.forEach(r=>{ html += '<div><span>'+r[0]+'</span><b>'+r[1]+"</b></div>"; });
+      html += "</div>";
+    }
+    if(o.rules){
+      html += '<ul class="rules">'+o.rules.map(r=>"<li>"+r+"</li>").join("")+"</ul>";
+    }
+    if(o.buttons){
+      html += '<div class="btnrow">';
+      o.buttons.forEach((b,i)=>{ html += '<button data-i="'+i+'" class="'+(b.cls||"")+'">'+b.text+"</button>"; });
+      html += "</div>";
+    }
+    modal.innerHTML = html;
+    modal.querySelectorAll("button[data-i]").forEach(btn=>{
+      btn.addEventListener("click",()=>{
+        const b = o.buttons[+btn.dataset.i];
+        if(b.fn) b.fn();
+      });
+    });
+    ov.classList.add("show");
+  }
+
+  function updatePeekBtn(){
+    peekBtn.textContent = "👀 偷看("+(3-peekUsed)+"次)";
+    peekBtn.disabled = peekUsed>=3 || state!=="playing";
+  }
+
+  function doPeek(){
+    if(state!=="playing" || peekUsed>=3) return;
+    peekUsed++;
+    const cell = board.children[targetIdx];
+    if(cell){
+      cell.style.transition = "none";
+      cell.style.transform = "scale(1.35)";
+      cell.style.zIndex = "5";
+      cell.style.background = "rgba(255,207,92,.5)";
+    }
+    beep(660,0.1,"sine");
+    setTimeout(()=>{
+      if(cell){
+        cell.style.transition = "transform .3s, background .3s";
+        cell.style.transform = "scale(1)";
+        cell.style.zIndex = "";
+        cell.style.background = "";
+      }
+    },900);
+    hint.innerHTML = "👀 偷偷告诉你：黄色放大那个就是答案！还剩 <em>"+(3-peekUsed)+"</em> 次偷看。";
+    updatePeekBtn();
+  }
+
+  function doShuffle(){
+    if(state!=="playing") return;
+    // 打乱格子位置（保留答案）
+    const items = [];
+    for(let i=0;i<total;i++){
+      items.push({e:grid[i], d:(i===targetIdx)});
+    }
+    for(let i=items.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      const t = items[i]; items[i]=items[j]; items[j]=t;
+    }
+    for(let i=0;i<total;i++){
+      grid[i] = items[i].e;
+      const c = board.children[i];
+      c.textContent = grid[i];
+      c.classList.remove("hit","diff");
+      c.dataset.i = i;
+    }
+    targetIdx = items.findIndex(x=>x.d);
+    beep(420,0.08,"sine");
+ hint.innerHTML = "🔀 位置已打乱，答案还在里面哦！";
+  }
+
+  // 键盘：1-9 快速选中所在行前9格  document.addEventListener("keydown", function(e){
+    if(e.code === "Space"){
+      e.preventDefault();
+      if(state==="idle" || state==="over" || ov.classList.contains("show")){
+        const p = modal.querySelector(".primary");
+        if(p) p.click(); else startGame();
+      } else if(state==="playing"){
+        restart();
+      }
+      return;
+    }
+    if(e.key === "p" || e.key === "P"){ doPeek(); return; }
+    if(e.key === "s" || e.key === "S"){ doShuffle(); return; }
+    if(/^[1-9]$/.test(e.key)){
+      const idx = +e.key - 1;
+      const c = board.children[idx];
+      if(c && state==="playing"){
+        c.click();
+        c.style.outline = "2px solid rgba(255,255,255,.6)";
+        setTimeout(()=>c.style.outline="",250);
+      }
+    }
+  });
+
+  startBtn.addEventListener("click", function(){
+    if(state==="idle"){ startGame(); }
+    else { ov.classList.remove("show"); restart(); }
+  });
+  peekBtn.addEventListener("click", doPeek);
+  shuffleBtn.addEventListener("click", doShuffle);
+
+  // 初始说明
+  showModal({
+    icon:"🔍",
+    title:"找不同",
+    body:"一格一格相同的表情里，<b>藏着一个不一样的</b>。限时把它找出来！",
+    rules:[
+      "<b>目标</b>：点击唯一不同的那个表情即可过关。",
+      "<b>计分</b>：过关得分 = 剩余秒数×10 + 关卡×20；点错 -5 分。",
+      "<b>难度</b>：每过一关，格子变多、时间变短。",
+      "<b>道具</b>：「偷看」高亮答案 0.9 秒（每局 3 次）；「打乱」重排位置。",
+      "<b>手机</b>：直接点格子；「偷看 / 打乱」按钮在下方。",
+      "<b>键盘</b>：空格 开始/重开，数字 1-9 选格，P 偷看。"
+    ],
+    buttons:[{text:"开始游戏 ▶",cls:"primary",fn:()=>{ ov.classList.remove("show"); startGame(); }}]
+  });
+  updatePeekBtn();
+})();
+</script>
+</body>
+</html>

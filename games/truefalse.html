@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>真假大判断</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(135deg, #1e3c72, #2a5298);
+    color: #fff;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .app {
+    width: 100%;
+    max-width: 480px;
+    padding: 20px;
+  }
+  .card {
+    background: rgba(255,255,255,0.12);
+    border-radius: 20px;
+    padding: 24px;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+  }
+  h1 {
+    text-align: center;
+    font-size: 28px;
+    margin-bottom: 8px;
+  }
+  .subtitle {
+    text-align: center;
+    font-size: 14px;
+    opacity: 0.85;
+    margin-bottom: 16px;
+  }
+  .stats {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    gap: 8px;
+  }
+  .stat {
+    flex: 1;
+    background: rgba(0,0,0,0.25);
+    border-radius: 12px;
+    padding: 10px;
+    text-align: center;
+  }
+  .stat .label { font-size: 12px; opacity: 0.8; }
+  .stat .value { font-size: 22px; font-weight: bold; margin-top: 4px; }
+  .statement-box {
+    background: #fff;
+    color: #222;
+    border-radius: 16px;
+    min-height: 140px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    text-align: center;
+    font-size: 22px;
+    font-weight: 600;
+    margin-bottom: 16px;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.1);
+  }
+  .feedback {
+    text-align: center;
+    height: 28px;
+    font-size: 18px;
+    font-weight: bold;
+    margin-bottom: 12px;
+  }
+  .feedback.correct { color: #7CFC00; }
+  .feedback.wrong { color: #ff6b6b; }
+  .btn-row {
+    display: flex;
+    gap: 12px;
+  }
+  button {
+    flex: 1;
+    border: none;
+    border-radius: 14px;
+    padding: 18px 10px;
+    font-size: 20px;
+    font-weight: bold;
+    color: #fff;
+    cursor: pointer;
+    transition: transform 0.08s, filter 0.15s;
+    touch-action: manipulation;
+  }
+  button:active { transform: scale(0.96); }
+  .btn-true { background: linear-gradient(135deg, #2ecc71, #27ae60); }
+  .btn-false { background: linear-gradient(135deg, #e74c3c, #c0392b); }
+  .btn-start { background: linear-gradient(135deg, #f39c12, #e67e22); width: 100%; }
+  .btn-restart { background: linear-gradient(135deg, #9b59b6, #8e44ad); width: 100%; margin-top: 12px; }
+  .overlay {
+    text-align: center;
+  }
+  .overlay h2 { font-size: 26px; margin-bottom: 8px; }
+  .overlay p { font-size: 16px; margin: 6px 0; opacity: 0.9; }
+  .rules {
+    font-size: 13px;
+    opacity: 0.85;
+    margin-top: 12px;
+    line-height: 1.6;
+    text-align: left;
+    background: rgba(0,0,0,0.2);
+    border-radius: 10px;
+    padding: 10px;
+  }
+  .hidden { display: none; }
+  .progress-bar {
+    height: 8px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #f1c40f, #e67e22);
+    width: 100%;
+    transition: width 0.1s linear;
+  }
+  .combo-pop {
+    position: absolute;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="card">
+    <h1>真假大判断</h1>
+    <p class="subtitle">60 秒挑战 · 判断陈述的真假</p>
+
+    <div id="startScreen" class="overlay">
+      <p>准备好就开始吧！</p>
+      <p>最佳分数：<span id="bestStart">0</span></p>
+      <button class="btn-start" id="startBtn">开始游戏</button>
+      <div class="rules">
+        操作说明：<br>
+        • 点击「✓ 对」表示陈述为真，「✗ 错」表示陈述为假。<br>
+        • 手机触屏直接点按钮；键盘也可用 A / ← 键选「对」，D / → 键选「错」。<br>
+        • 答对 +10 分，连续答对有连击奖励；答错重置连击。<br>
+        • 60 秒内尽可能多地答对。
+      </div>
+    </div>
+
+    <div id="gameScreen" class="hidden">
+      <div class="stats">
+        <div class="stat"><div class="label">剩余时间</div><div class="value" id="timeValue">60</div></div>
+        <div class="stat"><div class="label">分数</div><div class="value" id="scoreValue">0</div></div>
+        <div class="stat"><div class="label">连击</div><div class="value" id="comboValue">0</div></div>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="statement-box" id="statementBox">加载中...</div>
+      <div class="feedback" id="feedback"></div>
+      <div class="btn-row">
+        <button class="btn-true" id="btnTrue">✓ 对</button>
+        <button class="btn-false" id="btnFalse">✗ 错</button>
+      </div>
+    </div>
+
+    <div id="endScreen" class="hidden overlay">
+      <h2>挑战结束</h2>
+      <p>最终分数：<strong id="finalScore">0</strong></p>
+      <p>最高连击：<strong id="finalCombo">0</strong></p>
+      <p>最佳分数：<strong id="bestEnd">0</strong></p>
+      <button class="btn-restart" id="restartBtn">重新开始</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const statements = [
+  {q:"地球是太阳系的一颗行星。", a:true},
+  {q:"水的化学式是 H2O。", a:true},
+  {q:"一年有 12 个月。", a:true},
+  {q:"太阳从西边升起。", a:false},
+  {q:"企鹅会飞。", a:false},
+  {q:"中国的首都是北京。", a:true},
+  {q:"鲸鱼是鱼类。", a:false},
+  {q:"人类有四条腿。", a:false},
+  {q:"光速比声速快。", a:true},
+  {q:"金星是离太阳最近的行星。", a:false},
+  {q:"1 + 1 = 3。", a:false},
+  {q:"北京故宫位于西安。", a:false},
+  {q:"蜜蜂会酿蜜。", a:true},
+  {q:"鸵鸟会飞。", a:false},
+  {q:"月球绕地球转动。", a:true},
+  {q:"水在 0℃ 结冰。", a:true},
+  {q:"鲸鱼是哺乳动物。", a:true},
+  {q:"植物进行光合作用。", a:true},
+  {q:"人类的 DNA 是双螺旋结构。", a:true},
+  {q:"太平洋是世界上最大的海洋。", a:true},
+  {q:"非洲是世界上最大的洲。", a:false},
+  {q:"埃菲尔铁塔位于巴黎。", a:true},
+  {q:"长城在中国。", a:true},
+  {q:"猫是爬行动物。", a:false},
+  {q:"鸟类有羽毛。", a:true},
+  {q:"鱼类用鳃呼吸。", a:true},
+  {q:"昆虫有六条腿。", a:true},
+  {q:"蜘蛛有八条腿。", a:true},
+  {q:"蜘蛛是昆虫。", a:false},
+  {q:"青蛙是两栖动物。", a:true},
+  {q:"蛇是冷血动物。", a:true},
+  {q:"企鹅生活在南极。", a:true},
+  {q:"北极熊生活在北极。", a:true},
+  {q:"骆驼生活在沙漠。", a:true},
+  {q:"海豚是鱼类。", a:false},
+  {q:"鲨鱼是哺乳动物。", a:false},
+  {q:"企鹅会游泳。", a:true},
+  {q:"老虎是食肉动物。", a:true},
+  {q:"牛是食草动物。", a:true},
+  {q:"熊猫吃竹子。", a:true},
+  {q:"老鹰是猛禽。", a:true},
+  {q:"鸵鸟是鸟。", a:true},
+  {q:"鸵鸟会跑。", a:true},
+  {q:"蝙蝠是鸟类。", a:false},
+  {q:"蝙蝠会飞。", a:true},
+  {q:"鲸鱼会喷水。", a:true},
+  {q:"海马是鱼。", a:true},
+  {q:"章鱼有八条触手。", a:true},
+  {q:"蜗牛有壳。", a:true},
+  {q:"蜗牛是昆虫。", a:false},
+  {q:"蜘蛛织网。", a:true},
+  {q:"蜻蜓是昆虫。", a:true},
+  {q:"蟋蟀会叫。", a:true},
+  {q:"蚯蚓是昆虫。", a:false},
+  {q:"蚯蚓会松土。", a:true},
+  {q:"蜗牛爬得慢。", a:true},
+  {q:"乌龟有壳。", a:true},
+  {q:"乌龟是爬行动物。", a:true},
+  {q:"蛇会脱皮。", a:true},
+  {q:"鳄鱼是爬行动物。", a:true},
+  {q:"恐龙已灭绝。", a:true},
+  {q:"鸟类由恐龙演化而来。", a:true},
+  {q:"人类是哺乳动物。", a:true},
+  {q:"成年人有 206 块骨头。", a:true},
+  {q:"人类心脏有四个腔。", a:true},
+  {q:"人类有两只肺。", a:true},
+  {q:"人类的肝脏在身体左侧。", a:false},
+  {q:"人类是双足动物。", a:true},
+  {q:"人类需要睡眠。", a:true},
+  {q:"人类需要氧气。", a:true},
+  {q:"人类体温约 37℃。", a:true},
+  {q:"人类血液是红色的。", a:true},
+  {q:"人类有 AB 血型。", a:true},
+  {q:"人类最小的骨头在耳朵里。", a:true},
+  {q:"人类最大的骨头是股骨。", a:true},
+  {q:"成年人有 32 颗牙齿。", a:true},
+  {q:"乳牙有 20 颗。", a:true},
+  {q:"人类有味觉。", a:true},
+  {q:"人类有嗅觉。", a:true},
+  {q:"人类会做梦。", a:true},
+  {q:"人类会笑。", a:true},
+  {q:"人类会哭。", a:true},
+  {q:"人类会使用工具。", a:true},
+  {q:"人类会说话。", a:true},
+  {q:"0 是偶数。", a:true},
+  {q:"π 是无理数。", a:true},
+  {q:"2 是唯一的偶数质数。", a:true},
+  {q:"三角形内角和是 180 度。", a:true},
+  {q:"正方形有四条边。", a:true},
+  {q:"圆有四条边。", a:false},
+  {q:"冰比水重。", a:false},
+  {q:"铁会生锈。", a:true},
+  {q:"金是一种金属。", a:true},
+  {q:"氧气支持燃烧。", a:true},
+  {q:"二氧化碳是温室气体。", a:true},
+  {q:"地球绕太阳转。", a:true},
+  {q:"月球自己发光。", a:false},
+  {q:"星星会自己发光。", a:true},
+  {q:"彩虹有七种颜色。", a:true},
+  {q:"雷声比闪电慢。", a:true},
+  {q:"声音不能在真空中传播。", a:true},
+  {q:"光在水中比在空气中慢。", a:true},
+  {q:"水银是液体金属。", a:true},
+  {q:"钻石是碳。", a:true},
+  {q:"石墨是碳。", a:true},
+  {q:"玻璃是晶体。", a:false},
+  {q:"盐的主要成分是氯化钠。", a:true},
+  {q:"糖的主要成分是蔗糖。", a:true},
+  {q:"醋的主要成分是乙酸。", a:true},
+  {q:"酒的主要成分是乙醇。", a:true},
+  {q:"油比水轻。", a:true},
+  {q:"木头会浮在水面上。", a:true},
+  {q:"铁会沉入水中。", a:true},
+  {q:"磁铁能吸引铁。", a:true},
+  {q:"磁铁能吸引木头。", a:false},
+  {q:"指南针指向北方。", a:true},
+  {q:"地球有磁场。", a:true},
+  {q:"月球有生命。", a:false},
+  {q:"火星是红色的。", a:true},
+  {q:"土星有环。", a:true},
+  {q:"木星是最大的行星。", a:true},
+  {q:"水星离太阳最近。", a:true},
+  {q:"海王星离太阳最远。", a:true},
+  {q:"冥王星是行星。", a:false},
+  {q:"银河系是星系。", a:true},
+  {q:"宇宙在膨胀。", a:true},
+  {q:"黑洞会发光。", a:false},
+  {q:"白矮星是恒星。", a:true},
+  {q:"超新星是爆炸。", a:true},
+  {q:"流星是陨石。", a:false},
+  {q:"极光出现在两极。", a:true},
+  {q:"日食时月亮遮住太阳。", a:true},
+  {q:"月食时地球遮住月亮。", a:true},
+  {q:"潮汐由月亮引起。", a:true},
+  {q:"一年有四季。", a:true},
+  {q:"春天在冬天之后。", a:true},
+  {q:"夏天比冬天热。", a:true},
+  {q:"赤道地区最热。", a:true},
+  {q:"极地地区最冷。", a:true},
+  {q:"沙漠很干燥。", a:true},
+  {q:"热带雨林降雨多。", a:true},
+  {q:"海洋覆盖地球大部分。", a:true},
+  {q:"淡水占地球水资源大部分。", a:false},
+  {q:"人类只用淡水。", a:true},
+  {q:"冰川是淡水。", a:true},
+  {q:"河流流向海洋。", a:true},
+  {q:"湖泊是静止的水。", a:true},
+  {q:"瀑布是落下的水。", a:true},
+  {q:"温泉是热的水。", a:true},
+  {q:"间歇泉会喷水。", a:true},
+  {q:"地下水在地下。", a:true},
+  {q:"水循环包括蒸发。", a:true},
+  {q:"云由水滴组成。", a:true},
+  {q:"雨从云中落下。", a:true},
+  {q:"雪是固态水。", a:true},
+  {q:"冰雹是冰。", a:true},
+  {q:"雾是低空云。", a:true},
+  {q:"露水在早上出现。", a:true},
+  {q:"霜在寒冷时出现。", a:true},
+  {q:"彩虹在雨后出现。", a:true},
+];
+
+let score = 0, combo = 0, maxCombo = 0, timeLeft = 60;
+let timer = null, playing = false, lastIdx = -1;
+let best = parseInt(localStorage.getItem('zj_best') || '0', 10) || 0;
+
+const startScreen = document.getElementById('startScreen');
+const gameScreen = document.getElementById('gameScreen');
+const endScreen = document.getElementById('endScreen');
+const statementBox = document.getElementById('statementBox');
+const scoreValue = document.getElementById('scoreValue');
+const comboValue = document.getElementById('comboValue');
+const timeValue = document.getElementById('timeValue');
+const progressFill = document.getElementById('progressFill');
+const feedback = document.getElementById('feedback');
+const bestStart = document.getElementById('bestStart');
+const bestEnd = document.getElementById('bestEnd');
+const finalScore = document.getElementById('finalScore');
+const finalCombo = document.getElementById('finalCombo');
+
+bestStart.textContent = best;
+
+function pickStatement() {
+  let idx;
+  do { idx = Math.floor(Math.random() * statements.length); } while (idx === lastIdx && statements.length > 1);
+  lastIdx = idx;
+  return statements[idx];
+}
+
+let current = null;
+function showStatement() {
+  current = pickStatement();
+  statementBox.textContent = current.q;
+}
+
+function startGame() {
+  score = 0; combo = 0; maxCombo = 0; timeLeft = 60;
+  scoreValue.textContent = 0;
+  comboValue.textContent = 0;
+  timeValue.textContent = 60;
+  progressFill.style.width = '100%';
+  feedback.textContent = '';
+  feedback.className = 'feedback';
+  startScreen.classList.add('hidden');
+  endScreen.classList.add('hidden');
+  gameScreen.classList.remove('hidden');
+  playing = true;
+  showStatement();
+  if (timer) clearInterval(timer);
+  timer = setInterval(tick, 1000);
+}
+
+function tick() {
+  timeLeft--;
+  if (timeLeft < 0) timeLeft = 0;
+  timeValue.textContent = timeLeft;
+  progressFill.style.width = (timeLeft / 60 * 100) + '%';
+  if (timeLeft <= 0) endGame();
+}
+
+function answer(userTrue) {
+  if (!playing) return;
+  const correct = (userTrue === current.a);
+  if (correct) {
+    combo++;
+    if (combo > maxCombo) maxCombo = combo;
+    const gained = 10 + combo * 2;
+    score += gained;
+    scoreValue.textContent = score;
+    comboValue.textContent = combo;
+    feedback.textContent = '✓ 正确 +' + gained + (combo >= 2 ? '  连击 x' + combo : '');
+    feedback.className = 'feedback correct';
+  } else {
+    combo = 0;
+    comboValue.textContent = 0;
+    feedback.textContent = '✗ 错误 连击重置';
+    feedback.className = 'feedback wrong';
+  }
+  showStatement();
+}
+
+function endGame() {
+  playing = false;
+  if (timer) { clearInterval(timer); timer = null; }
+  gameScreen.classList.add('hidden');
+  endScreen.classList.remove('hidden');
+  finalScore.textContent = score;
+  finalCombo.textContent = maxCombo;
+  if (score > best) { best = score; localStorage.setItem('zj_best', String(best)); }
+  bestEnd.textContent = best;
+  bestStart.textContent = best;
+}
+
+document.getElementById('startBtn').addEventListener('click', startGame);
+document.getElementById('restartBtn').addEventListener('click', startGame);
+document.getElementById('btnTrue').addEventListener('click', () => answer(true));
+document.getElementById('btnFalse').addEventListener('click', () => answer(false));
+
+document.addEventListener('keydown', (e) => {
+  if (!playing) return;
+  if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') answer(true);
+  if (e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') answer(false);
+});
+</script>
+</body>
+</html>

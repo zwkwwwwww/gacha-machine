@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>塔防保卫战</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+body{background:#1a2233;color:#e8e8e8;font-family:"Microsoft YaHei",sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:8px}
+h1{font-size:20px;margin-bottom:6px;color:#7fd4ff}
+#hud{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;font-size:14px;margin-bottom:6px}
+#hud b{color:#ffd700}
+#wrap{position:relative}
+canvas{background:#243447;border:3px solid #3a506b;border-radius:6px;touch-action:manipulation;max-width:96vw;height:auto}
+#panel{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+button{background:#2e86de;border:none;color:#fff;padding:10px 18px;border-radius:6px;font-size:15px;font-weight:bold;cursor:pointer}
+button:active{transform:scale(.95)}
+button:disabled{background:#555;color:#999}
+button.green{background:#27ae60}
+button.red{background:#c0392b}
+#tips{font-size:12px;color:#aab;line-height:1.7;text-align:center;margin-top:8px;max-width:520px}
+#msg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:rgba(10,15,25,.8);border-radius:6px;font-size:24px;font-weight:bold;text-align:center;gap:14px}
+#msg small{font-size:15px;color:#ccd}
+</style>
+</head>
+<body>
+<h1>🏰 塔防保卫战</h1>
+<div id="hud">
+  <span>💰 金币：<b id="gold">0</b></span>
+  <span>❤️ 生命：<b id="lives">0</b></span>
+  <span>🌊 波次：<b id="wave">0/10</b></span>
+  <span>💀 击杀：<b id="kills">0</b></span>
+</div>
+<div id="wrap">
+  <canvas id="cv" width="480" height="640"></canvas>
+  <div id="msg"><span id="msgTxt"></span><button class="green" id="msgBtn" onclick="startGame()">开始游戏</button></div>
+</div>
+<div id="panel">
+  <button id="startBtn" onclick="startGame()">▶ 开始 / 重开</button>
+  <button id="waveBtn" class="green" onclick="callWave()" disabled>🚩 提前召唤下一波</button>
+</div>
+<div id="tips">
+  📱 手机/鼠标：点击草地上空格放置炮塔（50金币）。点击已有炮塔可升级（40金币，射速+伤害提升）。<br>
+  敌人沿道路进攻，抵达终点扣 1 生命，守住 10 波即胜利！击杀敌人获得金币。
+</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const W=480,H=640,G=48,COLS=10,ROWS=13;
+let gold,lives,wave,kills,running,towers,enemies,bullets,sel,waveTimer,spawnQ,spawnT,enraged;
+const path=[[0,2],[3,2],[3,5],[1,5],[1,9],[5,9],[5,3],[8,3],[8,7],[6,7],[6,11],[9,11],[9,12]];
+const pathCells=new Set();
+(function(){for(let i=0;i<path.length-1;i++){let[a,b]=path[i],[c,d]=path[i+1];let dx=Math.sign(c-a),dy=Math.sign(d-b);let x=a,y=b;pathCells.add(x+','+y);while(x!==c||y!==d){x+=dx;y+=dy;pathCells.add(x+','+y);}}})();
+const wpPix=path.map(p=>[p[0]*G+G/2,p[1]*G+G/2]);
+function isPath(cx,cy){return pathCells.has(cx+','+cy)}
+function cellFree(cx,cy){if(isPath(cx,cy))return false;return !towers.some(t=>t.cx===cx&&t.cy===cy)}
+
+function startGame(){
+  gold=100;lives=10;wave=0;kills=0;running=true;
+  towers=[];enemies=[];bullets=[];sel=null;spawnQ=[];spawnT=0;waveTimer=9999;enraged=false;
+  document.getElementById('msg').style.display='none';
+  document.getElementById('waveBtn').disabled=false;
+  document.getElementById('startBtn').textContent='🔄 重新开始';
+  updHUD();callWave();
+}
+function updHUD(){
+  document.getElementById('gold').textContent=gold;
+  document.getElementById('lives').textContent=lives;
+  document.getElementById('wave').textContent=wave+'/10';
+  document.getElementById('kills').textContent=kills;
+}
+function showMsg(t,c){const m=document.getElementById('msg');m.style.display='flex';
+  document.getElementById('msgTxt').innerHTML=t;document.getElementById('msgTxt').style.color=c;
+  document.getElementById('msgBtn').textContent='再来一局';running=false;
+  document.getElementById('waveBtn').disabled=true;}
+
+function callWave(){
+  if(!running||spawnQ.length||wave>=10)return;
+  wave++;updHUD();
+  const hp=30+wave*wave*8,speed=.55+wave*.07;
+  for(let i=0;i<4+wave*2;i++)spawnQ.push({delay:i*(.7-Math.min(.35,wave*.03)),hp,maxHp:hp,speed});
+  spawnT=0;
+  document.getElementById('waveBtn').disabled=true;
+  if(wave===10)enraged=true;
+}
+
+function spawn(s){
+  enemies.push({x:wpPix[0][0],y:wpPix[0][1],w:0,hp:s.hp,maxHp:s.hp,speed:s.speed});
+}
+
+function place(cx,cy){
+  if(!running)return;
+  const t=towers.find(t=>t.cx===cx&&t.cy===cy);
+  if(t){sel=(sel===t)?null:t;return;}
+  if(!cellFree(cx,cy))return;
+  if(gold<50){flash('金币不足！');return;}
+  gold-=50;sel=null;
+  towers.push({cx,cy,x:cx*G+G/2,y:cy*G+G/2,lvl:1,cd:0});
+  updHUD();
+}
+function upgrade(){
+  if(!sel||!running)return;
+  const cost=40*sel.lvl;
+  if(gold<cost){flash('金币不足！');return;}
+  gold-=cost;sel.lvl++;updHUD();
+}
+function flash(t){const m=document.getElementById('msg');
+  if(m.style.display!=='flex'){document.getElementById('msgTxt').textContent=t;}updHUD();
+}
+
+cv.addEventListener('pointerdown',e=>{
+  const r=cv.getBoundingClientRect();
+  const x=(e.clientX-r.left)*(W/r.width),y=(e.clientY-r.top)*(H/r.height);
+  place(Math.floor(x/G),Math.floor(y/G));
+});
+document.getElementById('waveBtn').addEventListener('pointerdown',callWave);
+const upBtn=document.createElement('button');upBtn.textContent='⬆ 升级炮塔';
+upBtn.className='green';upBtn.onclick=upgrade;
+document.getElementById('panel').appendChild(upBtn);
+
+function fire(t,e){
+  t.cd=Math.max(.12,.55-t.lvl*.06);
+  const d=Math.hypot(e.x-t.x,e.y-t.y);
+  bullets.push({x:t.x,y:t.y,tx:e,spd:6,dmg:8+t.lvl*5});
+}
+function update(dt){
+  if(!running)return;
+  // spawn queue
+  spawnT+=dt;
+  while(spawnQ.length&&spawnT>=spawnQ[0].delay){spawn(spawnQ.shift());}
+  if(!spawnQ.length&&running)document.getElementById('waveBtn').disabled=(wave>=10);
+  // enemies move
+  for(let i=enemies.length-1;i>=0;i--){
+    const e=enemies[i];
+    if(e.w<wpPix.length-1){
+      const [tx,ty]=wpPix[e.w+1];
+      const dx=tx-e.x,dy=ty-e.y,d=Math.hypot(dx,dy);
+      if(d<e.speed){e.w++;}else{e.x+=dx/d*e.speed;e.y+=dy/d*e.speed;}
+    }else{
+      enemies.splice(i,1);lives--;updHUD();
+      if(lives<=0){showMsg('💀 基地沦陷！<br><small>共击杀 '+kills+' 个敌人，坚持到第 '+wave+' 波</small>','#ff6b6b');return;}
+    }
+  }
+  // towers fire
+  towers.forEach(t=>{
+    t.cd-=dt;if(t.cd>0)return;
+    const range=2.2*G+t.lvl*8;
+    let best=null,bd=1e9;
+    enemies.forEach(e=>{const d=Math.hypot(e.x-t.x,e.y-t.y);if(d<range&&d<bd){bd=d;best=e;}});
+    if(best)fire(t,best);
+  });
+  // bullets
+  for(let i=bullets.length-1;i>=0;i--){
+    const b=bullets[i];
+    if(!enemies.includes(b.tx)){bullets.splice(i,1);continue;}
+    const dx=b.tx.x-b.x,dy=b.tx.y-b.y,d=Math.hypot(dx,dy);
+    if(d<b.spd){b.tx.hp-=b.dmg;bullets.splice(i,1);
+      if(b.tx.hp<=0){const idx=enemies.indexOf(b.tx);if(idx>-1)enemies.splice(idx,1);
+        kills++;gold+=8+Math.floor(wave*1.5);updHUD();}
+    }else{b.x+=dx/d*b.spd;b.y+=dy/d*b.spd;}
+  }
+  // wave clear check
+  if(!spawnQ.length&&enemies.length===0){
+    if(wave>=10){showMsg('🏆 胜利！守住 10 波！<br><small>击杀 '+kills+' · 剩余生命 '+lives+'</small>','#7fff9f');return;}
+    if(waveTimer>3)waveTimer=0;else waveTimer+=dt;
+    if(waveTimer>=3){waveTimer=9999;callWave();}
+  }
+}
+
+function draw(){
+  ctx.fillStyle='#2f7d32';ctx.fillRect(0,0,W,H);
+  // grid
+  ctx.strokeStyle='rgba(255,255,255,.05)';
+  for(let x=0;x<=COLS;x++){ctx.beginPath();ctx.moveTo(x*G,0);ctx.lineTo(x*G,H);ctx.stroke();}
+  for(let y=0;y<=ROWS;y++){ctx.beginPath();ctx.moveTo(0,y*G);ctx.lineTo(W,y*G);ctx.stroke();}
+  // path
+  ctx.fillStyle='#c9a66b';
+  pathCells.forEach(c=>{const[a,b]=c.split(',');ctx.fillRect(a*G+2,b*G+2,G-4,G-4);});
+  // goal
+  const g=wpPix[wpPix.length-1];
+  ctx.fillStyle='#ffd700';ctx.font='28px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText('🏠',g[0],g[1]);
+  const st=wpPix[0];ctx.fillStyle='#fff';ctx.font='20px sans-serif';ctx.fillText('🚪',st[0],st[1]);
+  // towers
+  towers.forEach(t=>{
+    ctx.beginPath();ctx.arc(t.x,t.y,G*.32,0,7);
+    ctx.fillStyle=sel===t?'#ffd700':'#576574';ctx.fill();
+    ctx.fillStyle='#222f3e';ctx.font='bold 15px sans-serif';
+    ctx.fillText(t.lvl,t.x,t.y);
+    if(sel===t){ctx.strokeStyle='rgba(255,215,0,.5)';ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(t.x,t.y,2.2*G+t.lvl*8,0,7);ctx.stroke();ctx.lineWidth=1;}
+  });
+  // enemies
+  enemies.forEach(e=>{
+    ctx.beginPath();ctx.arc(e.x,e.y,9,0,7);
+    ctx.fillStyle=enraged?'#e17055':'#e84118';ctx.fill();
+    ctx.fillStyle='#333';ctx.fillRect(e.x-13,e.y-16,26,5);
+    ctx.fillStyle='#2ecc71';ctx.fillRect(e.x-13,e.y-16,26*(e.hp/e.maxHp),5);
+  });
+  // bullets
+  bullets.forEach(b=>{ctx.beginPath();ctx.arc(b.x,b.y,4,0,7);ctx.fillStyle='#feca57';ctx.fill();});
+}
+
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  update(dt);draw();
+  requestAnimationFrame(loop);
+}
+// init preview state
+gold=100;lives=10;wave=0;kills=0;towers=[];enemies=[];bullets=[];running=false;spawnQ=[];
+updHUD();
+document.getElementById('msg').style.display='flex';
+document.getElementById('msgTxt').innerHTML='塔防保卫战<br><small>守住 10 波敌人进攻！</small>';
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

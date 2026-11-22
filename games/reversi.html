@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>黑白棋大战</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:linear-gradient(135deg,#1b5e20,#2e7d32);color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:12px;}
+h1{margin:8px 0;font-size:26px;}
+.desc{font-size:14px;opacity:.9;text-align:center;max-width:520px;margin-bottom:10px;line-height:1.5;}
+.panel{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:10px;}
+button{padding:10px 16px;font-size:15px;border:none;border-radius:8px;background:#ff9800;color:#fff;cursor:pointer;touch-action:manipulation;}
+button:active{transform:scale(.97);}
+button.secondary{background:#0288d1;}
+button:disabled{opacity:.5;pointer-events:none;}
+.info{font-size:16px;margin:6px 0;font-weight:bold;}
+.status{min-height:22px;font-size:15px;color:#ffeb3b;margin:4px 0;text-align:center;}
+.score{font-size:14px;opacity:.9;margin-bottom:6px;}
+.counts{font-size:15px;margin-bottom:6px;}
+.counts b{font-size:18px;}
+canvas{background:#2e7d32;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.4);max-width:100%;height:auto;touch-action:manipulation;cursor:pointer;}
+</style>
+</head>
+<body>
+<h1>黑白棋大战 ⚪</h1>
+<div class="desc">操作说明：你是黑棋先行，点亮点提示的空格落子，夹住的白棋会翻成黑棋。双方轮流落子，无棋可下时自动跳过，棋盘下满或双方都无棋可下时终局，棋子多者胜。角是好位置，紧挨着角的格子要小心。</div>
+<div class="panel">
+  <button id="startBtn">开始游戏</button>
+  <button id="undoBtn" class="secondary">悔棋</button>
+  <button id="restartBtn" class="secondary">重开一局</button>
+</div>
+<div class="info" id="info">轮到你落子（黑棋）</div>
+<div class="status" id="status">点亮点提示的空格落子</div>
+<div class="counts" id="counts">⚫ 黑 2 · ⚪ 白 2</div>
+<div class="score" id="score">胜 0 · 负 0 · 和 0</div>
+<canvas id="game" width="440" height="440"></canvas>
+<script>
+var SIZE=8, CELL=50, PAD=20;
+var EMPTY=0, BLACK=1, WHITE=2;
+var DIRS=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+// 位置权重：角最值钱，角边（X/C 格）最危险，边次之
+var WEIGHT=[
+[120,-25, 20,  5,  5, 20,-25,120],
+[-25,-30, -5, -5, -5, -5,-30,-25],
+[ 20, -5, 12,  3,  3, 12, -5, 20],
+[  5, -5,  3,  2,  2,  3, -5,  5],
+[  5, -5,  3,  2,  2,  3, -5,  5],
+[ 20, -5, 12,  3,  3, 12, -5, 20],
+[-25,-30, -5, -5, -5, -5,-30,-25],
+[120,-25, 20,  5,  5, 20,-25,120]];
+function opp(color){return color===BLACK?WHITE:BLACK;}
+function createBoard(){
+ var b=[],r,c;
+ for(r=0;r<SIZE;r++){b.push([]);for(c=0;c<SIZE;c++)b[r].push(EMPTY);}
+ b[3][3]=WHITE;b[3][4]=BLACK;b[4][3]=BLACK;b[4][4]=WHITE;
+ return b;}
+function inBoard(r,c){return r>=0&&r<SIZE&&c>=0&&c<SIZE;}
+function cloneBoard(board){
+ var b=[],r;for(r=0;r<SIZE;r++)b.push(board[r].slice());return b;}
+// (r,c) 落 color 子能翻到的棋子，空数组表示不能落
+function flipsFor(board,r,c,color){
+ if(!inBoard(r,c)||board[r][c]!==EMPTY)return [];
+ var all=[],d,rr,cc,line;
+ for(d=0;d<DIRS.length;d++){
+  line=[];rr=r+DIRS[d][0];cc=c+DIRS[d][1];
+  while(inBoard(rr,cc)&&board[rr][cc]===opp(color)){line.push({r:rr,c:cc});rr+=DIRS[d][0];cc+=DIRS[d][1];}
+  if(line.length&&inBoard(rr,cc)&&board[rr][cc]===color)all=all.concat(line);
+ }
+ return all;}
+function validMoves(board,color){
+ var moves=[],r,c,f;
+ for(r=0;r<SIZE;r++)for(c=0;c<SIZE;c++){
+  f=flipsFor(board,r,c,color);
+  if(f.length)moves.push({r:r,c:c,flips:f});
+ }
+ return moves;}
+// 落子并翻转，返回翻了几颗；不合法返回 -1
+function applyMove(board,r,c,color){
+ var f=flipsFor(board,r,c,color),i;
+ if(!f.length)return -1;
+ board[r][c]=color;
+ for(i=0;i<f.length;i++)board[f[i].r][f[i].c]=color;
+ return f.length;}
+function countDiscs(board){
+ var n={black:0,white:0,empty:0},r,c;
+ for(r=0;r<SIZE;r++)for(c=0;c<SIZE;c++){
+  if(board[r][c]===BLACK)n.black++;
+  else if(board[r][c]===WHITE)n.white++;
+  else n.empty++;
+ }
+ return n;}
+function gameOver(board){
+ return validMoves(board,BLACK).length===0&&validMoves(board,WHITE).length===0;}
+// 撤销一步：清空落子格，翻回的棋子恢复成对手色
+function undoMove(board,entry){
+ var k;
+ board[entry.r][entry.c]=EMPTY;
+ for(k=0;k<entry.flips.length;k++)board[entry.flips[k].r][entry.flips[k].c]=opp(entry.color);}
+function aiMove(board){
+ var moves=validMoves(board,WHITE),best=null,bestScore=-1e9,i,m,tmp,mob,score;
+ for(i=0;i<moves.length;i++){
+  m=moves[i];
+  tmp=cloneBoard(board);applyMove(tmp,m.r,m.c,WHITE);
+  mob=validMoves(tmp,BLACK).length;
+  score=WEIGHT[m.r][m.c]+m.flips.length*2-mob*4;
+  if(score>bestScore){bestScore=score;best=m;}
+ }
+ return best;}
+
+var board=createBoard(), over=false, history=[], busy=false;
+var wins=0, losses=0, draws=0;
+try{var saved=JSON.parse(localStorage.getItem('reversi_score')||'null');
+ if(saved){wins=saved.w||0;losses=saved.l||0;draws=saved.d||0;}}catch(e){}
+function saveScore(){try{localStorage.setItem('reversi_score',JSON.stringify({w:wins,l:losses,d:draws}));}catch(e){}}
+
+if(typeof document!=='undefined'){
+var canvas=document.getElementById('game'), ctx=canvas.getContext('2d');
+var info=document.getElementById('info'), status=document.getElementById('status'),
+    scoreEl=document.getElementById('score'), countsEl=document.getElementById('counts');
+function draw(){
+ var i,j,x,y,moves=[];
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ ctx.fillStyle='#388e3c';ctx.fillRect(0,0,canvas.width,canvas.height);
+ ctx.strokeStyle='#1b5e20';ctx.lineWidth=1;
+ for(i=0;i<=SIZE;i++){
+  ctx.beginPath();ctx.moveTo(PAD, PAD+i*CELL);ctx.lineTo(PAD+SIZE*CELL, PAD+i*CELL);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(PAD+i*CELL, PAD);ctx.lineTo(PAD+i*CELL, PAD+SIZE*CELL);ctx.stroke();
+ }
+ if(!over&&!busy)moves=validMoves(board,BLACK);
+ for(i=0;i<moves.length;i++){
+  x=PAD+moves[i].c*CELL+CELL/2;y=PAD+moves[i].r*CELL+CELL/2;
+  ctx.fillStyle='rgba(255,235,59,.85)';
+  ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.fill();
+ }
+ for(i=0;i<SIZE;i++)for(j=0;j<SIZE;j++){
+  if(board[i][j]===EMPTY)continue;
+  x=PAD+j*CELL+CELL/2;y=PAD+i*CELL+CELL/2;
+  var g=ctx.createRadialGradient(x-6,y-6,3,x,y,21);
+  if(board[i][j]===BLACK){g.addColorStop(0,'#777');g.addColorStop(1,'#000');}
+  else{g.addColorStop(0,'#fff');g.addColorStop(1,'#bbb');}
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,21,0,Math.PI*2);ctx.fill();
+ }
+ if(history.length){
+  var last=history[history.length-1];
+  ctx.strokeStyle='#ffeb3b';ctx.lineWidth=2;
+  ctx.strokeRect(PAD+last.c*CELL+3,PAD+last.r*CELL+3,CELL-6,CELL-6);
+ }
+}
+function renderCounts(){
+ var n=countDiscs(board);
+ countsEl.textContent='⚫ 黑 '+n.black+' · ⚪ 白 '+n.white;}
+function renderScore(){scoreEl.textContent='胜 '+wins+' · 负 '+losses+' · 和 '+draws;}
+function endGame(){
+ var n=countDiscs(board);
+ over=true;busy=false;
+ document.getElementById('undoBtn').disabled=true;
+ if(n.black>n.white){wins++;info.textContent='终局：黑 '+n.black+' 比 '+n.white+'，你赢了！';status.textContent='好耶！黑白棋获胜 🎉';}
+ else if(n.white>n.black){losses++;info.textContent='终局：黑 '+n.black+' 比 '+n.white+'，电脑赢了';status.textContent='角没抢到，再来一局？';}
+ else{draws++;info.textContent='终局：'+n.black+' 比 '+n.white+'，和棋！';status.textContent='势均力敌 🤝';}
+ saveScore();renderScore();renderCounts();draw();}
+function maybeEnd(){
+ if(gameOver(board)){endGame();return true;}
+ return false;}
+function computerTurn(){
+ if(over)return;
+ var m=aiMove(board);
+ if(!m){
+  status.textContent='电脑无棋可下，跳过，轮到你';
+  info.textContent='轮到你落子（黑棋）';
+  if(maybeEnd())return;
+  busy=false;draw();return;
+ }
+ info.textContent='电脑思考中…';busy=true;draw();
+ setTimeout(function(){
+  if(over)return;
+  var flips=applyMove(board,m.r,m.c,WHITE);
+  history.push({r:m.r,c:m.c,flips:flips,color:WHITE});
+  busy=false;renderCounts();
+  if(maybeEnd())return;
+  var pm=validMoves(board,BLACK);
+  if(!pm.length){
+   status.textContent='你无棋可下，电脑继续';
+   draw();computerTurn();return;
+  }
+  info.textContent='轮到你落子（黑棋）';
+  status.textContent='点亮点提示的空格落子';
+  draw();
+ },300);}
+canvas.addEventListener('click',function(e){
+ if(over||busy)return;
+ var rect=canvas.getBoundingClientRect();
+ var x=(e.clientX-rect.left)*(canvas.width/rect.width);
+ var y=(e.clientY-rect.top)*(canvas.height/rect.height);
+ var c=Math.floor((x-PAD)/CELL), r=Math.floor((y-PAD)/CELL);
+ if(!inBoard(r,c))return;
+ var f=applyMove(board,r,c,BLACK);
+ if(f<0){status.textContent='这里不能落子，要夹住白棋才行';return;}
+ history.push({r:r,c:c,flips:f,color:BLACK});
+ renderCounts();
+ if(maybeEnd())return;
+ status.textContent='翻了 '+f+' 颗';
+ info.textContent='电脑思考中…';
+ draw();computerTurn();});
+document.getElementById('startBtn').addEventListener('click',function(){newGame();});
+document.getElementById('restartBtn').addEventListener('click',function(){newGame();});
+document.getElementById('undoBtn').addEventListener('click',function(){
+ if(over||busy||history.length<2)return;
+ var m;
+ m=history.pop();undoMove(board,m);
+ m=history.pop();undoMove(board,m);
+ info.textContent='轮到你落子（黑棋）';status.textContent='已悔棋，轮到你';
+ renderCounts();draw();});
+function newGame(){
+ board=createBoard();history=[];over=false;busy=false;
+ info.textContent='轮到你落子（黑棋）';status.textContent='点亮点提示的空格落子';
+ document.getElementById('undoBtn').disabled=false;
+ renderCounts();renderScore();draw();}
+renderCounts();renderScore();draw();
+}
+</script>
+</body>
+</html>

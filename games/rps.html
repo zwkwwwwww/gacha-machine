@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>石头剪刀布</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:linear-gradient(135deg,#1a1a2e 0%,#16213e 50%,#0f3460 100%);
+  color:#fff;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;
+}
+.app{width:100%;max-width:460px}
+.card{background:rgba(255,255,255,.08);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+h1{text-align:center;font-size:26px;margin-bottom:6px}
+.subtitle{text-align:center;color:#b8c6db;font-size:14px;margin-bottom:14px}
+.rules{background:rgba(0,0,0,.2);border-radius:12px;padding:12px;font-size:13px;line-height:1.7;color:#dfe6f1;margin-bottom:14px}
+.rules b{color:#ffd166}
+.scoreboard{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px}
+.stat{background:rgba(0,0,0,.25);border-radius:12px;padding:10px;text-align:center}
+.stat .label{font-size:12px;color:#b8c6db;margin-bottom:4px}
+.stat .value{font-size:22px;font-weight:700}
+.stat.streak .value{color:#ffd166}
+.arena{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;margin-bottom:14px;min-height:120px}
+.side{text-align:center}
+.side .name{font-size:13px;color:#b8c6db;margin-bottom:6px}
+.choice{font-size:58px;line-height:1;min-height:68px;display:flex;align-items:center;justify-content:center;transition:transform .2s}
+.choice.pop{transform:scale(1.2)}
+.vs{font-size:20px;font-weight:700;color:#ffd166}
+.result{text-align:center;font-size:18px;font-weight:700;min-height:28px;margin-bottom:14px}
+.result.win{color:#06d6a0}
+.result.lose{color:#ef476f}
+.result.draw{color:#ffd166}
+.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.btn{border:none;border-radius:14px;padding:14px 8px;font-size:16px;font-weight:700;cursor:pointer;color:#fff;background:rgba(255,255,255,.12);transition:transform .1s,background .2s;touch-action:manipulation}
+.btn:active{transform:scale(.96)}
+.btn.rock{background:#e63946}
+.btn.scissors{background:#f4a261;color:#1a1a2e}
+.btn.paper{background:#2a9d8f}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:flex;gap:10px}
+.action{flex:1;border:none;border-radius:12px;padding:12px;font-size:15px;font-weight:700;cursor:pointer;color:#fff;background:#4361ee;touch-action:manipulation}
+.action.secondary{background:#6c757d}
+.action:active{transform:scale(.98)}
+.history{margin-top:12px;font-size:12px;color:#b8c6db;max-height:110px;overflow:auto;background:rgba(0,0,0,.15);border-radius:10px;padding:8px}
+.history div{padding:2px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.history div:last-child{border-bottom:none}
+.footer{text-align:center;color:#8fa3bf;font-size:12px;margin-top:10px}
+@media (max-width:360px){.choice{font-size:48px}.btn{font-size:14px;padding:12px 6px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="card">
+    <h1>✊ 石头剪刀布 ✋</h1>
+    <div class="subtitle">和电脑猜拳，先赢 5 局获胜</div>
+    <div class="rules">
+      <b>规则：</b>点击下方按钮出拳。石头胜剪刀，剪刀胜布，布胜石头。平局不计分。先获得 5 局胜利即获胜。连胜统计连续获胜次数。手机可直接点按按钮，键盘也可用 R/S/P。
+    </div>
+    <div class="scoreboard">
+      <div class="stat"><div class="label">玩家</div><div class="value" id="playerScore">0</div></div>
+      <div class="stat streak"><div class="label">连胜</div><div class="value" id="streak">0</div></div>
+      <div class="stat"><div class="label">电脑</div><div class="value" id="computerScore">0</div></div>
+    </div>
+    <div class="arena">
+      <div class="side">
+        <div class="name">你</div>
+        <div class="choice" id="playerChoice">❓</div>
+      </div>
+      <div class="vs">VS</div>
+      <div class="side">
+        <div class="name">电脑</div>
+        <div class="choice" id="computerChoice">❓</div>
+      </div>
+    </div>
+    <div class="result" id="result">点击「开始游戏」开始</div>
+    <div class="controls">
+      <button class="btn rock" id="btnRock" disabled>✊ 石头</button>
+      <button class="btn scissors" id="btnScissors" disabled>✌ 剪刀</button>
+      <button class="btn paper" id="btnPaper" disabled>✋ 布</button>
+    </div>
+    <div class="actions">
+      <button class="action" id="startBtn">开始游戏</button>
+      <button class="action secondary" id="resetBtn">重新开始</button>
+    </div>
+    <div class="history" id="history"></div>
+    <div class="footer">总场次 <span id="total">0</span> · 胜 <span id="wins">0</span> · 平 <span id="draws">0</span> · 负 <span id="losses">0</span> · 最高连胜 <span id="best">0</span></div>
+  </div>
+</div>
+<script>
+const choices = [
+  {id:'rock', name:'石头', emoji:'✊', beats:'scissors'},
+  {id:'scissors', name:'剪刀', emoji:'✌', beats:'paper'},
+  {id:'paper', name:'布', emoji:'✋', beats:'rock'}
+];
+const byId = Object.fromEntries(choices.map(c=>[c.id,c]));
+
+const state = {
+  playing:false, locked:false,
+  playerScore:0, computerScore:0,
+  streak:0, bestStreak:0,
+  total:0, wins:0, draws:0, losses:0,
+  history:[]
+};
+
+const els = {
+  playerScore:document.getElementById('playerScore'),
+  computerScore:document.getElementById('computerScore'),
+  streak:document.getElementById('streak'),
+  playerChoice:document.getElementById('playerChoice'),
+  computerChoice:document.getElementById('computerChoice'),
+  result:document.getElementById('result'),
+  btnRock:document.getElementById('btnRock'),
+  btnScissors:document.getElementById('btnScissors'),
+  btnPaper:document.getElementById('btnPaper'),
+  startBtn:document.getElementById('startBtn'),
+  resetBtn:document.getElementById('resetBtn'),
+  history:document.getElementById('history'),
+  total:document.getElementById('total'),
+  wins:document.getElementById('wins'),
+  draws:document.getElementById('draws'),
+  losses:document.getElementById('losses'),
+  best:document.getElementById('best')
+};
+
+function setResult(text, cls){
+  els.result.textContent = text;
+  els.result.className = 'result ' + (cls||'');
+}
+
+function updateUI(){
+  els.playerScore.textContent = state.playerScore;
+  els.computerScore.textContent = state.computerScore;
+  els.streak.textContent = state.streak;
+  els.total.textContent = state.total;
+  els.wins.textContent = state.wins;
+  els.draws.textContent = state.draws;
+  els.losses.textContent = state.losses;
+  els.best.textContent = state.bestStreak;
+  const disabled = !state.playing || state.locked;
+  els.btnRock.disabled = disabled;
+  els.btnScissors.disabled = disabled;
+  els.btnPaper.disabled = disabled;
+}
+
+function renderHistory(){
+  els.history.innerHTML = state.history.slice(-8).reverse().map(h=>`<div>${h}</div>`).join('');
+}
+
+function startGame(){
+  state.playing = true;
+  state.locked = false;
+  state.playerScore = 0;
+  state.computerScore = 0;
+  state.streak = 0;
+  state.total = 0; state.wins=0; state.draws=0; state.losses=0;
+  state.history = [];
+  els.playerChoice.textContent = '❓';
+  els.computerChoice.textContent = '❓';
+  setResult('游戏开始，出拳吧！','draw');
+  updateUI();
+  renderHistory();
+  els.startBtn.textContent = '游戏中';
+  els.startBtn.disabled = true;
+}
+
+function endGame(playerWon){
+  state.playing = false;
+  state.locked = true;
+  updateUI();
+  const msg = playerWon ? '🎉 恭喜你获胜！' : '💻 电脑获胜，再接再厉！';
+  setResult(msg, playerWon?'win':'lose');
+  els.startBtn.textContent = '开始游戏';
+  els.startBtn.disabled = false;
+  state.history.unshift((playerWon?'🏆 你':'💻 电脑') + ' 赢得比赛');
+  renderHistory();
+}
+
+function play(id){
+  if(!state.playing || state.locked) return;
+  state.locked = true;
+  updateUI();
+  const player = byId[id];
+  els.playerChoice.textContent = player.emoji;
+  els.playerChoice.classList.add('pop');
+  setTimeout(()=>els.playerChoice.classList.remove('pop'),200);
+  els.computerChoice.textContent = '🤔';
+  setResult('电脑正在出拳...','');
+
+  setTimeout(()=>{
+    const comp = choices[Math.floor(Math.random()*choices.length)];
+    els.computerChoice.textContent = comp.emoji;
+    els.computerChoice.classList.add('pop');
+    setTimeout(()=>els.computerChoice.classList.remove('pop'),200);
+
+    state.total++;
+    let outcome;
+    if(player.id === comp.id){
+      outcome='draw';
+      state.draws++;
+      state.streak = 0;
+      setResult('平局！','draw');
+    } else if(comp.id === player.beats){
+      outcome='win';
+      state.wins++;
+      state.playerScore++;
+      state.streak++;
+      if(state.streak > state.bestStreak) state.bestStreak = state.streak;
+      setResult(`你赢了！${player.name} 胜 ${comp.name}`,'win');
+    } else {
+      outcome='lose';
+      state.losses++;
+      state.computerScore++;
+      state.streak = 0;
+      setResult(`你输了！${comp.name} 胜 ${player.name}`,'lose');
+    }
+    state.history.unshift(`${player.emoji} vs ${comp.emoji} · ${outcome==='win'?'胜':outcome==='lose'?'负':'平'}`);
+    renderHistory();
+    updateUI();
+
+    if(state.playerScore >= 5){
+      endGame(true);
+    } else if(state.computerScore >= 5){
+      endGame(false);
+    } else {
+      state.locked = false;
+      updateUI();
+    }
+  }, 700);
+}
+
+els.btnRock.addEventListener('click',()=>play('rock'));
+els.btnScissors.addEventListener('click',()=>play('scissors'));
+els.btnPaper.addEventListener('click',()=>play('paper'));
+els.startBtn.addEventListener('click',startGame);
+els.resetBtn.addEventListener('click',()=>{
+  state.playing = false;
+  state.locked = false;
+  state.playerScore=0;state.computerScore=0;state.streak=0;
+  state.total=0;state.wins=0;state.draws=0;state.losses=0;
+  state.history=[];
+  els.playerChoice.textContent='❓';
+  els.computerChoice.textContent='❓';
+  setResult('已重置，点击「开始游戏」','draw');
+  els.startBtn.textContent='开始游戏';
+  els.startBtn.disabled=false;
+  updateUI();
+  renderHistory();
+});
+
+window.addEventListener('keydown',e=>{
+  if(!state.playing || state.locked) return;
+  const k = e.key.toLowerCase();
+  if(k==='r') play('rock');
+  else if(k==='s') play('scissors');
+  else if(k==='p') play('paper');
+});
+
+updateUI();
+</script>
+</body>
+</html>

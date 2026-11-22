@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>极速换道</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; background:#1a1f2b; font-family:"PingFang SC","Microsoft YaHei",sans-serif; color:#fff;
+              display:flex; flex-direction:column; align-items:center; justify-content:center; overflow:hidden; touch-action:none; }
+  #hud { width:340px; display:flex; justify-content:space-between; font-size:14px; padding:8px 4px; color:#9fb4d4; }
+  #hud b { color:#ffd257; font-size:18px; }
+  #stage { position:relative; width:340px; height:560px; border-radius:14px; overflow:hidden; box-shadow:0 12px 40px rgba(0,0,0,.55); }
+  canvas { display:block; width:340px; height:560px; background:#2b3242; }
+  .overlay { position:absolute; inset:0; background:rgba(14,18,28,.88); display:flex; flex-direction:column;
+             align-items:center; justify-content:center; gap:14px; text-align:center; padding:24px; }
+  .overlay h1 { font-size:30px; letter-spacing:4px; color:#ffd257; text-shadow:0 0 14px rgba(255,210,87,.4); }
+  .overlay p  { font-size:14px; line-height:1.9; color:#c6d3e8; }
+  button { font-size:18px; padding:12px 42px; border:none; border-radius:30px; background:linear-gradient(135deg,#ffd257,#ff8a3d);
+           color:#26210c; font-weight:bold; cursor:pointer; }
+  button:active { transform:scale(.95); }
+  .hidden { display:none; }
+  #controls { display:flex; gap:16px; margin-top:14px; }
+  .pad { width:150px; height:60px; border-radius:14px; background:#313b50; border:2px solid #4a5773;
+         font-size:26px; color:#ffd257; display:flex; align-items:center; justify-content:center; user-select:none; cursor:pointer; }
+  .pad:active { background:#455270; }
+  #tips { margin-top:10px; font-size:12px; color:#7f8ca3; }
+</style>
+</head>
+<body>
+
+<div id="hud">
+  <span>里程：<b id="score">0</b> m</span>
+  <span>速度：<b id="speed">0</b> km/h</span>
+  <span>最佳：<b id="best">0</b> m</span>
+</div>
+
+<div id="stage">
+  <canvas id="cv" width="340" height="560"></canvas>
+  <div class="overlay" id="startScreen">
+    <h1>极速换道</h1>
+    <p>赛车在三条车道上自动前进<br>左右换道躲避其他车辆<br>速度会越来越快，坚持越远分数越高！</p>
+    <button id="btnStart">开始游戏</button>
+  </div>
+  <div class="overlay hidden" id="overScreen">
+    <h1 style="font-size:24px">撞车了！</h1>
+    <p>本次里程：<span id="finalScore" style="color:#ffd257;font-size:22px;font-weight:bold">0</span> m<br><span id="newBest" style="color:#6ee787"></span></p>
+    <button id="btnRestart">重新开始</button>
+  </div>
+</div>
+
+<div id="controls">
+  <div class="pad" id="padL">◀</div>
+  <div class="pad" id="padR">▶</div>
+</div>
+<div id="tips">操作：键盘 ← → 或 A / D 换道；触屏点击按钮或在画面上左右滑动</div>
+
+<script>
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const W = 340, H = 560, LANES = 3;
+const laneW = W / LANES, carW = 46, carH = 80, playerY = H - 110;
+
+let running = false, dist, speed, elapsed, enemies, lane, playerX, spawnCd, stripeOff, crashFx;
+
+const bestEl = document.getElementById('best');
+let best = +(localStorage.getItem('jishu_best') || 0);
+bestEl.textContent = best;
+
+function reset() {
+  dist = 0; speed = 210; elapsed = 0; enemies = []; spawnCd = 600; stripeOff = 0; crashFx = 0;
+  lane = 1; playerX = laneX(1);
+}
+function laneX(i) { return laneW * i + laneW / 2; }
+
+function start() {
+  reset(); running = true;
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('overScreen').classList.add('hidden');
+  last = performance.now();
+  requestAnimationFrame(loop);
+}
+
+function move(dir) {
+  if (!running) return;
+  const n = Math.max(0, Math.min(LANES - 1, lane + dir));
+  lane = n;
+}
+
+function spawn() {
+  const colors = ['#4fc3f7','#ab7ff5','#ff8a65','#9ccc65','#ffee58'];
+  enemies.push({ lane: Math.floor(Math.random() * LANES), y: -carH,
+                 c: colors[Math.floor(Math.random() * colors.length)], passed: false });
+}
+
+function crash() {
+  running = false; crashFx = 20;
+  const s = Math.floor(dist);
+  document.getElementById('finalScore').textContent = s;
+  const nb = document.getElementById('newBest');
+  if (s > best) { best = s; localStorage.setItem('jishu_best', best); bestEl.textContent = best; nb.textContent = '🏆 新纪录！'; }
+  else nb.textContent = '最佳成绩：' + best + ' m';
+  setTimeout(() => document.getElementById('overScreen').classList.remove('hidden'), 350);
+}
+
+function hit(a, b) {
+  return Math.abs(a.x - b.x) < carW - 8 && Math.abs(a.y - b.y) < carH - 10;
+}
+
+let last = 0;
+function loop(t) {
+  if (!running) { draw(); return; }
+  const dt = Math.min((t - last) / 1000, 0.05); last = t;
+  elapsed += dt;
+  speed = Math.min(210 + elapsed * 9, 760);
+  dist += speed * dt / 8;
+  stripeOff = (stripeOff + speed * dt) % 70;
+
+  playerX += (laneX(lane) - playerX) * Math.min(dt * 14, 1);
+
+  spawnCd -= dt * 1000;
+  if (spawnCd <= 0) { spawn(); spawnCd = Math.max(320, 950 - elapsed * 12) * (0.75 + Math.random() * 0.5); }
+
+  const pc = { x: playerX, y: playerY };
+  for (const e of enemies) {
+    e.y += speed * dt;
+    if (!e.passed && e.y > playerY + carH) { e.passed = true; }
+    if (hit(pc, { x: laneX(e.lane), y: e.y })) { crash(); draw(); return; }
+  }
+  enemies = enemies.filter(e => e.y < H + 100);
+
+  document.getElementById('score').textContent = Math.floor(dist);
+  document.getElementById('speed').textContent = Math.floor(speed * 0.42);
+
+  draw();
+  requestAnimationFrame(loop);
+}
+
+function drawCar(x, y, color, isPlayer) {
+  ctx.save(); ctx.translate(x, y);
+  ctx.fillStyle = 'rgba(0,0,0,.3)';
+  rrect(-carW/2 + 4, -carH/2 + 6, carW, carH, 10); ctx.fill();
+  ctx.fillStyle = color;
+  rrect(-carW/2, -carH/2, carW, carH, 10); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.85)';
+  rrect(-carW/2 + 7, -carH/2 + 10, carW - 14, 20, 5); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,.35)';
+  rrect(-carW/2 + 7, carH/2 - 26, carW - 14, 16, 5); ctx.fill();
+  ctx.fillStyle = isPlayer ? '#fff3c4' : '#ff5252';
+  ctx.fillRect(-carW/2 + 4, carH/2 - 4, 12, 3); ctx.fillRect(carW/2 - 16, carH/2 - 4, 12, 3);
+  if (isPlayer) {
+    ctx.fillStyle = '#ff5252';
+    ctx.fillRect(-carW/2 + 4, -carH/2 + 1, 12, 3); ctx.fillRect(carW/2 - 16, -carH/2 + 1, 12, 3);
+  }
+  ctx.restore();
+}
+function rrect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function draw() {
+  ctx.fillStyle = '#2b3242'; ctx.fillRect(0, 0, W, H);
+  // 路面
+  const roadX = 18, roadW = W - 36;
+  ctx.fillStyle = '#39415a'; ctx.fillRect(roadX, 0, roadW, H);
+  // 车道虚线
+  ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 4; ctx.setLineDash([34, 36]);
+  ctx.lineDashOffset = -stripeOff;
+  for (let i = 1; i < LANES; i++) {
+    ctx.beginPath(); ctx.moveTo(roadX + laneW * i, 0); ctx.lineTo(roadX + laneW * i, H); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  // 路肩
+  ctx.fillStyle = '#ffd257'; ctx.fillRect(roadX - 4, 0, 4, H); ctx.fillRect(roadX + roadW, 0, 4, H);
+
+  for (const e of enemies) drawCar(laneX(e.lane), e.y, e.c, false);
+  drawCar(playerX, playerY, '#ff4d5e', true);
+
+  if (crashFx > 0) {
+    ctx.fillStyle = 'rgba(255,80,60,' + (crashFx / 20 * 0.4) + ')';
+    ctx.fillRect(0, 0, W, H); crashFx--;
+  }
+}
+
+document.getElementById('btnStart').addEventListener('click', start);
+document.getElementById('btnRestart').addEventListener('click', start);
+document.getElementById('padL').addEventListener('touchstart', e => { e.preventDefault(); move(-1); });
+document.getElementById('padR').addEventListener('touchstart', e => { e.preventDefault(); move(1); });
+document.getElementById('padL').addEventListener('mousedown', () => move(-1));
+document.getElementById('padR').addEventListener('mousedown', () => move(1));
+
+window.addEventListener('keydown', e => {
+  if (['ArrowLeft','ArrowRight','a','d','A','D'].includes(e.key)) e.preventDefault();
+  if (!running && (e.key === ' ' || e.key === 'Enter')) { start(); return; }
+  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') move(-1);
+  if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') move(1);
+});
+
+let tx0 = null;
+cv.addEventListener('touchstart', e => { e.preventDefault(); tx0 = e.touches[0].clientX; }, { passive: false });
+cv.addEventListener('touchend', e => {
+  e.preventDefault();
+  if (tx0 === null) return;
+  const dx = e.changedTouches[0].clientX - tx0;
+  if (Math.abs(dx) > 24) move(dx > 0 ? 1 : -1);
+  tx0 = null;
+}, { passive: false });
+
+reset(); draw();
+</script>
+</body>
+</html>

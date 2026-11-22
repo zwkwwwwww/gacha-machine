@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>吃豆大作战</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #0b0b1e;
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: #ffe066;
+    overflow: hidden;
+    touch-action: manipulation;
+    user-select: none;
+  }
+  #wrap {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: flex-start;
+    height: 100%; padding: 6px;
+  }
+  #hud {
+    width: 100%; max-width: 480px;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 15px; font-weight: bold;
+    padding: 4px 8px;
+    text-shadow: 0 0 6px rgba(255,224,102,.6);
+  }
+  #hud .lives span { font-size: 16px; letter-spacing: 2px; }
+  #title {
+    font-size: 20px; font-weight: 900; color: #ffd21e;
+    letter-spacing: 3px;
+    text-shadow: 0 0 10px #ff9d00, 0 0 20px rgba(255,157,0,.5);
+    margin: 2px 0;
+  }
+  #stageBox {
+    position: relative;
+    width: 100%; max-width: 480px;
+    flex: 1; min-height: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  canvas {
+    background: #05050f;
+    border: 2px solid #2a2a6e;
+    border-radius: 8px;
+    box-shadow: 0 0 18px rgba(60,60,200,.35);
+    max-width: 100%; max-height: 100%;
+    display: block;
+  }
+  #overlay {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    background: rgba(5,5,20,.82);
+    border-radius: 8px;
+    text-align: center; gap: 12px;
+    padding: 16px;
+    z-index: 5;
+  }
+  #overlay.hidden { display: none; }
+  #overlay h2 {
+    font-size: 26px; color: #ffd21e;
+    text-shadow: 0 0 12px #ff9d00;
+  }
+  #overlay p { font-size: 14px; line-height: 1.7; color: #cfd6ff; }
+  #overlay .big {
+    font-size: 18px; color: #7dffb0; font-weight: bold;
+  }
+  button {
+    font-family: inherit;
+    background: linear-gradient(180deg, #ffd21e, #ff9d00);
+    color: #3a2000;
+    border: none; border-radius: 24px;
+    font-size: 17px; font-weight: 900;
+    padding: 10px 34px;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #b36b00, 0 0 14px rgba(255,157,0,.5);
+    letter-spacing: 2px;
+  }
+  button:active { transform: translateY(3px); box-shadow: 0 1px 0 #b36b00; }
+  #help {
+    width: 100%; max-width: 480px;
+    font-size: 12px; color: #9aa3d0;
+    line-height: 1.6;
+    padding: 4px 8px;
+    text-align: center;
+  }
+  #help b { color: #ffd21e; }
+  #touchPad {
+    width: 100%; max-width: 480px;
+    display: flex; justify-content: center; align-items: center;
+    gap: 10px;
+    padding: 6px 0 10px;
+  }
+  .dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 56px);
+    grid-template-rows: repeat(3, 56px);
+    gap: 4px;
+  }
+  .dbtn {
+    background: #1b1b45;
+    border: 1px solid #3d3d8f;
+    border-radius: 10px;
+    color: #ffe066;
+    font-size: 22px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 3px 0 #10102e;
+  }
+  .dbtn:active { background: #2d2d70; transform: translateY(2px); box-shadow: none; }
+  .dbtn.blank { visibility: hidden; }
+  #pauseBtn {
+    background: linear-gradient(180deg, #4d7dff, #2a4fd0);
+    color: #fff;
+    box-shadow: 0 4px 0 #16307f, 0 0 12px rgba(77,125,255,.5);
+    padding: 10px 20px; font-size: 15px;
+  }
+  #powerTip {
+    font-size: 13px; font-weight: bold; color: #7dffb0;
+    height: 18px;
+    text-shadow: 0 0 8px rgba(125,255,176,.7);
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="title">吃豆大作战</div>
+  <div id="hud">
+    <div>得分：<span id="score">0</span></div>
+    <div>关卡：<span id="level">1</span></div>
+    <div class="lives">生命：<span id="lives">●●●</span></div>
+  </div>
+  <div id="powerTip"></div>
+  <div id="stageBox">
+    <canvas id="game" width="448" height="496"></canvas>
+    <div id="overlay">
+      <h2 id="ovTitle">吃豆大作战</h2>
+      <p id="ovText">
+        方向键 / 滑动屏幕 / 下方按钮 控制移动<br>
+        吃光迷宫内所有豆子即可过关<br>
+        <b>小心三只幽灵！</b>碰到会损失生命<br>
+        吃下<b>大豆（大颗豆子）</b>可短暂反杀幽灵
+      </p>
+      <p class="big" id="ovScore"></p>
+      <button id="startBtn">开始游戏</button>
+    </div>
+  </div>
+  <div id="help">
+    操作：<b>方向键 / WASD</b> 或 <b>触屏滑动</b> 或 <b>下方方向按钮</b> 移动吃豆人
+  </div>
+  <div id="touchPad">
+    <div class="dpad">
+      <div class="dbtn blank"></div>
+      <div class="dbtn" data-dir="up">▲</div>
+      <div class="dbtn blank"></div>
+      <div class="dbtn" data-dir="left">◀</div>
+      <div class="dbtn blank"></div>
+      <div class="dbtn" data-dir="right">▶</div>
+      <div class="dbtn blank"></div>
+      <div class="dbtn" data-dir="down">▼</div>
+      <div class="dbtn blank"></div>
+    </div>
+    <button id="pauseBtn">暂停</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ================= DOM 引用 ================= */
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const scoreEl = document.getElementById('score');
+const levelEl = document.getElementById('level');
+const livesEl = document.getElementById('lives');
+const powerTipEl = document.getElementById('powerTip');
+const overlay = document.getElementById('overlay');
+const ovTitle = document.getElementById('ovTitle');
+const ovText = document.getElementById('ovText');
+const ovScore = document.getElementById('ovScore');
+const startBtn = document.getElementById('startBtn');
+const pauseBtn = document.getElementById('pauseBtn');
+const dirBtns = document.querySelectorAll('.dbtn[data-dir]');
+
+/* ================= 常量配置 ================= */
+const TILE = 16;                       // 每格像素
+const COLS = 28, ROWS = 31;            // 迷宫尺寸
+const GHOST_COLORS = ['#ff4d4d', '#ffb84d', '#4dc3ff'];
+const GHOST_NAMES = ['红红', '黄黄', '蓝蓝'];
+const POWER_DURATION = 480;            // 大豆效果持续帧数
+const FRIGHT_SCORE = 200;              // 反杀幽灵得分
+const DOT_SCORE = 10, PILL_SCORE = 50; // 豆子得分
+
+/* 迷宫地图：# 墙  . 豆  o 大豆  空=通道  - 幽灵门 */
+const MAZE_TEMPLATE = [
+  '############################',
+  '#............##............#',
+  '#.####.#####.##.#####.####.#',
+  '#o####.#####.##.#####.####o#',
+  '#.####.#####.##.#####.####.#',
+  '#..........................#',
+  '#.####.##.########.##.####.#',
+  '#.####.##.########.##.####.#',
+  '#......##....##....##......#',
+  '######.#####.##.#####.######',
+  '######.#####.##.#####.######',
+  '######.##..........##.######',
+  '######.##.###--###.##.######',
+  '######.##.#      #.##.######',
+  '######....#      #....######',
+  '######.##.#      #.##.######',
+  '######.##.########.##.######',
+  '######.##..........##.######',
+  '######.##.########.##.######',
+  '######.##.########.##.######',
+  '#............##............#',
+  '#.####.#####.##.#####.####.#',
+  '#.####.#####.##.#####.####.#',
+  '#o..##.......P .......##..o#',
+  '###.##.##.########.##.##.###',
+  '###.##.##.########.##.##.###',
+  '#......##....##....##......#',
+  '#.##########.##.##########.#',
+  '#.##########.##.##########.#',
+  '#..........................#',
+  '############################'
+];
+
+/* ================= 游戏状态变量 ================= */
+let gameState = 'ready';        // ready | playing | paused | dying | levelclear | gameover
+let score = 0;
+let level = 1;
+let lives = 3;
+let maze = [];                  // 当前迷宫二维数组（字符）
+let dotsLeft = 0;               // 剩余豆子数
+let totalDots = 0;              // 本关豆子总数
+let powerTimer = 0;             // 大豆剩余效果帧数
+let ghostCombo = 0;             // 一次大豆内连吃幽灵计数
+let frameCount = 0;
+let deathTimer = 0;             // 死亡动画计时
+let flashTimer = 0;             // 过关闪烁计时
+let rafId = null;
+
+const player = {
+  x: 0, y: 0,                   // 像素坐标（中心）
+  dir: 'left',                  // 当前移动方向
+  nextDir: 'left',              // 预输入方向
+  speed: 1.6,
+  mouth: 0,                     // 嘴巴开合动画
+  alive: true
+};
+
+const ghosts = [];              // 三只幽灵对象，Part2 中初始化
+
+/* ================= 触屏滑动检测用 ================= */
+let touchStartX = 0, touchStartY = 0;
+
+// ================= 地图构建 =================
+// 字符含义：# 墙 . 豆 o 大豆 - 幽灵门 P 玩家出生 空 通道
+// maze 编码：0 空 1 墙 2 豆 3 大豆 4 门
+let playerStart = { x: 13, y: 23 };
+const GHOST_HOME = [{ x: 14, y: 13 }, { x: 15, y: 13 }, { x: 16, y: 13 }];
+const GHOST_DOOR = { x: 14, y: 12 };   // 幽灵出门的目标格（门上方出口）
+const DIRS = {
+  up: { x: 0, y: -1 }, down: { x: 0, y: 1 },
+  left: { x: -1, y: 0 }, right: { x: 1, y: 0 }
+};
+const OPP = { up: 'down', down: 'up', left: 'right', right: 'left' };
+
+function buildMaze() {
+  maze = [];
+  dotsLeft = 0; totalDots = 0;
+  for (let y = 0; y < ROWS; y++) {
+    const row = [];
+    for (let x = 0; x < COLS; x++) {
+      const c = MAZE_TEMPLATE[y][x];
+      let v = 0;
+      if (c === '#') v = 1;
+      else if (c === '.') { v = 2; dotsLeft++; totalDots++; }
+      else if (c === 'o') { v = 3; dotsLeft++; totalDots++; }
+      else if (c === '-') v = 4;
+      else if (c === 'P') { v = 0; playerStart = { x, y }; }
+      row.push(v);
+    }
+    maze.push(row);
+  }
+}
+
+function tileCenterX(tx) { return tx * TILE + TILE / 2; }
+function tileCenterY(ty) { return ty * TILE + TILE / 2; }
+function tileOf(px) { return Math.floor(px / TILE); }
+
+function isWallTile(tx, ty) {
+  if (ty < 0 || ty >= ROWS) return true;
+  if (tx < 0 || tx >= COLS) return true;
+  return maze[ty][tx] === 1;
+}
+function isDoorTile(tx, ty) {
+  if (ty < 0 || ty >= ROWS || tx < 0 || tx >= COLS) return false;
+  return maze[ty][tx] === 4;
+}
+
+// ================= 角色重置 =================
+function resetActors() {
+  player.x = tileCenterX(playerStart.x);
+  player.y = tileCenterY(playerStart.y);
+  player.dir = 'left';
+  player.nextDir = 'left';
+  player.mouth = 0;
+  player.alive = true;
+  ghosts.length = 0;
+  for (let i = 0; i < 3; i++) {
+    const h = GHOST_HOME[i];
+    ghosts.push({
+      x: tileCenterX(h.x), y: tileCenterY(h.y),
+      dir: i % 2 === 0 ? 'left' : 'right',
+      speed: Math.min(1.15 + level * 0.08, 1.5),
+      mode: 'scatter',
+      corner: [{ x: 26, y: 1 }, { x: 1, y: 1 }, { x: 26, y: 29 }][i],
+      releaseTimer: i * 240,   // 依次放出：0 / 4s / 8s
+      home: h,
+      exiting: false
+    });
+  }
+  powerTimer = 0;
+  ghostCombo = 0;
+}
+
+// ================= HUD / 提示 =================
+function updateHUD() {
+  scoreEl.textContent = score;
+  levelEl.textContent = level;
+  livesEl.textContent = '●'.repeat(Math.max(lives, 0)) + '○'.repeat(Math.max(3 - lives, 0));
+  if (powerTimer > 0) {
+    powerTipEl.textContent = '反杀时间！' + Math.ceil(powerTimer / 60) + 's';
+  } else {
+    powerTipEl.textContent = '';
+  }
+}
+let msgTimer = null;
+function showMsg(text, ms) {
+  powerTipEl.textContent = text;
+  if (msgTimer) clearTimeout(msgTimer);
+  msgTimer = setTimeout(() => { if (powerTimer <= 0) powerTipEl.textContent = ''; }, ms || 1200);
+}
+function showOverlay(title, text, btnLabel) {
+  ovTitle.textContent = title;
+  ovText.innerHTML = text;
+  ovScore.textContent = '';
+  startBtn.textContent = btnLabel;
+  overlay.classList.remove('hidden');
+}
+function hideOverlay() { overlay.classList.add('hidden'); }
+
+// ================= 开始 / 过关 / 结束 =================
+function startGame() {
+  score = 0; level = 1; lives = 3;
+  buildMaze();
+  resetActors();
+  gameState = 'playing';
+  updateHUD();
+  hideOverlay();
+  if (rafId === null) requestAnimationFrame(loop);
+}
+function nextLevel() {
+  level++;
+  buildMaze();
+  resetActors();
+  gameState = 'playing';
+  updateHUD();
+  hideOverlay();
+  showMsg('第 ' + level + ' 关，幽灵更快了！', 1500);
+}
+function gameOver() {
+  gameState = 'gameover';
+  ovScore.textContent = '最终得分：' + score + '　到达第 ' + level + ' 关';
+  showOverlay('游戏结束', '吃豆人被幽灵抓住了……', '重新开始');
+  updateHUD();
+}
+function levelClear() {
+  gameState = 'levelclear';
+  score += 100 * level;
+  ovScore.textContent = '得分：' + score + '　过关奖励 +' + (100 * level);
+  showOverlay('过关啦！', '迷宫里的豆子全吃光了', '下一关');
+  updateHUD();
+}
+
+// ================= 操作 =================
+function setDir(d) {
+  if (gameState !== 'playing') return;
+  if (DIRS[d]) player.nextDir = d;
+}
+function setupInput() {
+  window.addEventListener('keydown', (e) => {
+    const k = e.key;
+    if (k === 'ArrowUp' || k === 'w' || k === 'W') { setDir('up'); e.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 's' || k === 'S') { setDir('down'); e.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'a' || k === 'A') { setDir('left'); e.preventDefault(); }
+    else if (k === 'ArrowRight' || k === 'd' || k === 'D') { setDir('right'); e.preventDefault(); }
+    else if (k === ' ' || k === 'Enter') {
+      if (gameState === 'ready' || gameState === 'gameover') startGame();
+      else if (gameState === 'levelclear') nextLevel();
+      e.preventDefault();
+    }
+    else if (k === 'p' || k === 'P' || k === 'Escape') { togglePause(); }
+  });
+  dirBtns.forEach((btn) => {
+    const d = btn.dataset.dir;
+    const h = (e) => { e.preventDefault(); setDir(d); };
+    btn.addEventListener('touchstart', h, { passive: false });
+    btn.addEventListener('mousedown', h);
+  });
+  canvas.addEventListener('touchstart', (e) => {
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+  canvas.addEventListener('touchend', (e) => {
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    if (Math.abs(dx) < 20 && Math.abs(dy) < 20) return;
+    if (Math.abs(dx) > Math.abs(dy)) setDir(dx > 0 ? 'right' : 'left');
+    else setDir(dy > 0 ? 'down' : 'up');
+  }, { passive: true });
+  startBtn.addEventListener('click', () => {
+    if (gameState === 'ready' || gameState === 'gameover') startGame();
+    else if (gameState === 'levelclear') nextLevel();
+  });
+  pauseBtn.addEventListener('click', togglePause);
+}
+function togglePause() {
+  if (gameState === 'playing') {
+    gameState = 'paused';
+    pauseBtn.textContent = '继续';
+    showOverlay('已暂停', '按继续或按 P 恢复', '继续');
+    startBtn.style.display = 'none';
+  } else if (gameState === 'paused') {
+    gameState = 'playing';
+    pauseBtn.textContent = '暂停';
+    hideOverlay();
+    startBtn.style.display = '';
+  }
+}
+
+// ================= 移动 =================
+// 是否接近格子中心（允许转向的容差）
+function nearCenter(px, py) {
+  const cx = tileCenterX(tileOf(px)), cy = tileCenterY(tileOf(py));
+  return Math.abs(px - cx) < 1.5 && Math.abs(py - cy) < 1.5;
+}
+function snapToCenter(a) {
+  a.x = tileCenterX(tileOf(a.x));
+  a.y = tileCenterY(tileOf(a.y));
+}
+function canGo(tx, ty, isGhost, exiting) {
+  if (ty < 0 || ty >= ROWS || tx < 0 || tx >= COLS) return false;
+  const v = maze[ty][tx];
+  if (v === 1) return false;
+  if (v === 4) return isGhost && exiting;   // 门只允许正在出门的幽灵通过
+  return true;
+}
+function stepMover(a, isGhost) {
+  const d = DIRS[a.dir];
+  a.x += d.x * a.speed;
+  a.y += d.y * a.speed;
+}
+
+// ================= 玩家 =================
+function updatePlayer() {
+  const tx = tileOf(player.x), ty = tileOf(player.y);
+  // 尝试转向
+  if (player.nextDir !== player.dir && nearCenter(player.x, player.y)) {
+    const nd = DIRS[player.nextDir];
+    if (canGo(tx + nd.x, ty + nd.y, false, false)) {
+      snapToCenter(player);
+      player.dir = player.nextDir;
+    }
+  }
+  // 前方撞墙则停下
+  const d = DIRS[player.dir];
+  if (nearCenter(player.x, player.y) && !canGo(tx + d.x, ty + d.y, false, false)) {
+    return;
+  }
+  stepMover(player, false);
+  player.mouth = (player.mouth + 0.25) % (Math.PI * 2);
+  eatAt(tileOf(player.x), tileOf(player.y));
+}
+function eatAt(tx, ty) {
+  if (ty < 0 || ty >= ROWS || tx < 0 || tx >= COLS) return;
+  const v = maze[ty][tx];
+  if (v === 2) {
+    maze[ty][tx] = 0;
+    dotsLeft--;
+    score += DOT_SCORE;
+    updateHUD();
+    if (dotsLeft <= 0) levelClear();
+  } else if (v === 3) {
+    maze[ty][tx] = 0;
+    dotsLeft--;
+    score += PILL_SCORE;
+    powerTimer = POWER_DURATION;
+    ghostCombo = 0;
+    ghosts.forEach((g) => {
+      if (g.mode !== 'eaten') {
+        g.mode = 'frightened';
+        g.dir = OPP[g.dir];   // 掉头逃跑
+      }
+    });
+    updateHUD();
+    if (dotsLeft <= 0) levelClear();
+  }
+}
+
+// ================= 幽灵 =================
+function ghostTarget(g) {
+  const ptx = tileOf(player.x), pty = tileOf(player.y);
+  if (g.mode === 'eaten') return GHOST_DOOR;
+  if (g.mode === 'frightened') return null;   // 随机
+  if (g.mode === 'chase') {
+    const idx = ghosts.indexOf(g);
+    if (idx === 0) return { x: ptx, y: pty };
+    if (idx === 1) {
+      const pd = DIRS[player.dir];
+      return { x: ptx + pd.x * 4, y: pty + pd.y * 4 };
+    }
+    return Math.random() < 0.6 ? { x: ptx, y: pty } : g.corner;
+  }
+  return g.corner;   // scatter
+}
+function chooseGhostDir(g) {
+  const tx = tileOf(g.x), ty = tileOf(g.y);
+  const opts = [];
+  for (const name of ['up', 'left', 'down', 'right']) {
+    const d = DIRS[name];
+    if (name === OPP[g.dir]) continue;   // 不直接掉头
+    if (canGo(tx + d.x, ty + d.y, true, g.exiting)) opts.push(name);
+  }
+  if (!opts.length) { g.dir = OPP[g.dir]; return; }
+  const target = ghostTarget(g);
+  if (!target) {
+    g.dir = opts[Math.floor(Math.random() * opts.length)];
+    return;
+  }
+  let best = opts[0], bestDist = Infinity;
+  for (const name of opts) {
+    const d = DIRS[name];
+    const nx = tx + d.x, ny = ty + d.y;
+    const dist = (nx - target.x) * (nx - target.x) + (ny - target.y) * (ny - target.y);
+    if (dist < bestDist) { bestDist = dist; best = name; }
+  }
+  g.dir = best;
+}
+function updateGhosts() {
+  if (powerTimer > 0) {
+    powerTimer--;
+    if (powerTimer === 0) {
+      ghosts.forEach((g) => { if (g.mode === 'frightened') g.mode = 'chase'; });
+    }
+  }
+  ghosts.forEach((g) => {
+    // 还在幽灵屋里：倒计时，上下轻微浮动
+    if (g.releaseTimer > 0) {
+      g.releaseTimer--;
+      g.y = tileCenterY(g.home.y) + Math.sin(frameCount / 12 + ghosts.indexOf(g)) * 3;
+      if (g.releaseTimer === 0) g.exiting = true;
+      return;
+    }
+    // 正在出门：朝门上方出口走
+    if (g.exiting) {
+      const doorX = tileCenterX(GHOST_DOOR.x), doorY = tileCenterY(GHOST_DOOR.y);
+      const aboveY = tileCenterY(GHOST_DOOR.y - 1);
+      if (Math.abs(g.x - doorX) > 1) {
+        g.x += Math.sign(doorX - g.x) * g.speed;
+      } else if (g.y > aboveY) {
+        g.y -= g.speed;
+      } else {
+        g.exiting = false;
+        g.dir = Math.random() < 0.5 ? 'left' : 'right';
+        g.mode = 'scatter';
+      }
+      return;
+    }
+    // 正常移动：到格子中心再决策
+    if (nearCenter(g.x, g.y)) {
+      snapToCenter(g);
+      chooseGhostDir(g);
+    }
+    stepMover(g, true);
+    // 吃掉后回到家门口：变回追击
+    if (g.mode === 'eaten') {
+      const hx = tileCenterX(GHOST_DOOR.x), hy = tileCenterY(GHOST_DOOR.y);
+      if (Math.abs(g.x - hx) < 2 && Math.abs(g.y - hy) < 2) {
+        g.mode = powerTimer > 0 ? 'frightened' : 'chase';
+        g.speed = Math.min(1.15 + level * 0.08, 1.5);
+      }
+    }
+  });
+  checkCollisions();
+}
+function checkCollisions() {
+  ghosts.forEach((g) => {
+    if (g.releaseTimer > 0 || g.exiting) return;
+    const dx = g.x - player.x, dy = g.y - player.y;
+    if (dx * dx + dy * dy < 100) {   // 10px 内
+      if (g.mode === 'frightened') {
+        ghostCombo++;
+        const pts = FRIGHT_SCORE * Math.pow(2, Math.min(ghostCombo - 1, 2));
+        score += pts;
+        g.mode = 'eaten';
+        g.speed = 2.4;
+        showMsg('反杀 +' + pts, 900);
+        updateHUD();
+      } else if (g.mode !== 'eaten') {
+        playerCaught();
+      }
+    }
+  });
+}
+function playerCaught() {
+  lives--;
+  updateHUD();
+  if (lives <= 0) {
+    gameOver();
+  } else {
+    gameState = 'dying';
+    deathTimer = 90;
+    showMsg('被抓住了！剩余生命：' + lives, 1200);
+  }
+}
+
+// ================= 主循环 =================
+function update() {
+  if (gameState !== 'playing') return;
+  updatePlayer();
+  if (gameState !== 'playing') return;
+  updateGhosts();
+}
+function render() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  // 迷宫
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      const v = maze[y][x];
+      const px = x * TILE, py = y * TILE;
+      if (v === 1) {
+        ctx.fillStyle = '#2438a8';
+        ctx.fillRect(px, py, TILE, TILE);
+        ctx.fillStyle = '#3d5bff';
+        ctx.fillRect(px + 2, py + 2, TILE - 4, TILE - 4);
+      } else if (v === 2) {
+        ctx.fillStyle = '#ffe9a8';
+        ctx.beginPath();
+        ctx.arc(px + 8, py + 8, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (v === 3) {
+        const r = 5 + Math.sin(frameCount / 10) * 1.5;
+        ctx.fillStyle = '#fff3c4';
+        ctx.beginPath();
+        ctx.arc(px + 8, py + 8, r, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (v === 4) {
+        ctx.fillStyle = '#ff9dca';
+        ctx.fillRect(px, py + 6, TILE, 4);
+      }
+    }
+  }
+  // 玩家
+  if (player.alive && gameState !== 'dying') {
+    const ang = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 }[player.dir];
+    const mouth = 0.28 + Math.abs(Math.sin(player.mouth)) * 0.25;
+    ctx.fillStyle = '#ffe600';
+    ctx.beginPath();
+    ctx.moveTo(player.x, player.y);
+    ctx.arc(player.x, player.y, 7, ang + mouth, ang + Math.PI * 2 - mouth);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // 幽灵
+  ghosts.forEach((g, i) => {
+    if (g.releaseTimer > 0 && Math.floor(frameCount / 20) % 2 === 0 && g.releaseTimer > 60) {
+      // 还没放出时偶尔闪烁提示
+    }
+    const cx = g.x, cy = g.y, r = 7;
+    let body = GHOST_COLORS[i];
+    if (g.mode === 'frightened') {
+      body = powerTimer < 120 && Math.floor(frameCount / 8) % 2 === 0 ? '#f4f4f4' : '#2438ff';
+    }
+    if (g.mode !== 'eaten') {
+      ctx.fillStyle = body;
+      ctx.beginPath();
+      ctx.arc(cx, cy - 1, r, Math.PI, 0);
+      ctx.lineTo(cx + r, cy + r);
+      const waves = 3;
+      for (let w = 0; w < waves; w++) {
+        const x0 = cx + r - (w * 2 * r) / waves;
+        const x1 = cx + r - ((w + 0.5) * 2 * r) / waves;
+        const x2 = cx + r - ((w + 1) * 2 * r) / waves;
+        ctx.lineTo(x1, cy + r - 3);
+        ctx.lineTo(x2, cy + r);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+    // 眼睛
+    const look = DIRS[g.dir];
+    const ex = look.x * 2, ey = look.y * 2;
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(cx - 3 + ex, cy - 2 + ey, 2.2, 0, Math.PI * 2);
+    ctx.arc(cx + 3 + ex, cy - 2 + ey, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+    if (g.mode !== 'frightened') {
+      ctx.fillStyle = '#2438ff';
+      ctx.beginPath();
+      ctx.arc(cx - 3 + ex * 1.6, cy - 2 + ey * 1.6, 1.2, 0, Math.PI * 2);
+      ctx.arc(cx + 3 + ex * 1.6, cy - 2 + ey * 1.6, 1.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+}
+function loop() {
+  rafId = requestAnimationFrame(loop);
+  frameCount++;
+  if (gameState === 'dying') {
+    deathTimer--;
+    render();
+    if (deathTimer <= 0) {
+      resetActors();
+      gameState = 'playing';
+      updateHUD();
+    }
+    return;
+  }
+  if (gameState === 'playing') update();
+  render();
+}
+
+// ================= 初始化 =================
+buildMaze();
+resetActors();
+updateHUD();
+setupInput();
+render();
+
+</script>
+</body>
+</html>

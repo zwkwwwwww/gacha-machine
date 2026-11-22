@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>换装小屋</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(135deg,#ffe6f0,#e6f0ff);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:10px;color:#333}
+h1{font-size:22px;margin:8px 0;color:#d63384}
+.wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;max-width:720px;width:100%}
+.canvas-box{background:#fff;border-radius:16px;padding:10px;box-shadow:0 4px 16px rgba(0,0,0,.1);text-align:center}
+canvas{border-radius:12px;background:#f7f9ff;display:block;margin:0 auto}
+.panel{background:#fff;border-radius:16px;padding:12px;box-shadow:0 4px 16px rgba(0,0,0,.1);flex:1;min-width:260px}
+.cat{margin-bottom:10px}
+.cat h3{font-size:14px;margin-bottom:6px;color:#555}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opt{padding:6px 10px;border:2px solid #eee;border-radius:10px;background:#fafafa;font-size:13px;cursor:pointer;transition:.15s;user-select:none}
+.opt.active{border-color:#d63384;background:#ffe6f0;color:#d63384;font-weight:bold}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button{padding:10px 16px;border:none;border-radius:12px;background:#d63384;color:#fff;font-size:15px;cursor:pointer;box-shadow:0 3px 8px rgba(214,51,132,.3)}
+button.secondary{background:#6c757d;box-shadow:0 3px 8px rgba(0,0,0,.2)}
+button:active{transform:scale(.97)}
+.status{margin:8px 0;font-size:14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.status span{background:#f0f0f0;padding:4px 8px;border-radius:8px}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:10;padding:16px}
+.card{background:#fff;border-radius:20px;padding:24px;max-width:360px;width:100%;text-align:center}
+.card h2{color:#d63384;margin-bottom:10px}
+.card p{margin:6px 0;font-size:14px;line-height:1.6}
+.modal-img{max-width:100%;border-radius:12px;margin:10px 0}
+.hidden{display:none}
+@media(max-width:600px){.wrap{flex-direction:column;align-items:center}.panel{width:100%}}
+</style>
+</head>
+<body>
+<h1>👗 换装小屋</h1>
+<p style="font-size:13px;color:#666;margin-bottom:8px">点击选项为小角色换装，搭配满意后保存截图展示</p>
+
+<div id="startOverlay" class="overlay">
+  <div class="card">
+    <h2>欢迎来到换装小屋</h2>
+    <p>为小角色选择发型、上衣、裙子、鞋子和配饰。</p>
+    <p>操作：点击各类别选项切换样式；点击「保存截图」生成展示图。</p>
+    <p>手机触屏可直接点选，所有按钮均为触屏友好。</p>
+    <button onclick="startGame()">开始游戏</button>
+  </div>
+</div>
+
+<div id="game" class="hidden">
+  <div class="wrap">
+    <div class="canvas-box">
+      <canvas id="c" width="300" height="420"></canvas>
+      <div class="status">
+        <span id="complete">完整度: 0/5</span>
+        <span id="score">美丽度: 0分</span>
+      </div>
+      <div class="btns">
+        <button onclick="saveShot()">📸 保存截图</button>
+        <button class="secondary" onclick="resetAll()">🔄 重开</button>
+      </div>
+    </div>
+    <div class="panel" id="panel"></div>
+  </div>
+</div>
+
+<div id="shotOverlay" class="overlay hidden">
+  <div class="card">
+    <h2>📸 截图展示</h2>
+    <img id="shotImg" class="modal-img" alt="截图">
+    <p id="shotText"></p>
+    <div class="btns" style="justify-content:center">
+      <a id="dlLink" download="换装截图.png"><button>下载图片</button></a>
+      <button class="secondary" onclick="closeShot()">关闭</button>
+    </div>
+    <p style="font-size:12px;color:#888;margin-top:8px">手机端可长按图片保存</p>
+  </div>
+</div>
+
+<script>
+const categories = [
+  {key:'hair', name:'发型', opts:[
+    {label:'短发', color:'#3a2a1a', style:0},
+    {label:'长发', color:'#5a3a2a', style:1},
+    {label:'卷发', color:'#8a5a3a', style:2},
+    {label:'双马尾', color:'#2a1a3a', style:3}
+  ]},
+  {key:'top', name:'上衣', opts:[
+    {label:'T恤', color:'#ff6b9d', style:0},
+    {label:'衬衫', color:'#4a90d9', style:1},
+    {label:'毛衣', color:'#7bc47f', style:2},
+    {label:'卫衣', color:'#9b6bd9', style:3}
+  ]},
+  {key:'skirt', name:'裙子', opts:[
+    {label:'短裙', color:'#ffb347', style:0},
+    {label:'长裙', color:'#c9a0dc', style:1},
+    {label:'蓬蓬裙', color:'#ff8fab', style:2},
+    {label:'百褶裙', color:'#87ceeb', style:3}
+  ]},
+  {key:'shoes', name:'鞋子', opts:[
+    {label:'运动鞋', color:'#ffffff', style:0},
+    {label:'皮鞋', color:'#333333', style:1},
+    {label:'靴子', color:'#8b4513', style:2},
+    {label:'凉鞋', color:'#ff69b4', style:3}
+  ]},
+  {key:'acc', name:'配饰', opts:[
+    {label:'无', color:null, style:0},
+    {label:'蝴蝶结', color:'#ff1493', style:1},
+    {label:'项链', color:'#ffd700', style:2},
+    {label:'眼镜', color:'#444', style:3},
+    {label:'发卡', color:'#00ced1', style:4}
+  ]}
+];
+
+let state = {};
+categories.forEach(c=> state[c.key]=0);
+
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+function startGame(){
+  document.getElementById('startOverlay').classList.add('hidden');
+  document.getElementById('game').classList.remove('hidden');
+  buildPanel();
+  draw();
+  updateStatus();
+}
+
+function resetAll(){
+  categories.forEach(c=> state[c.key]=0);
+  buildPanel();
+  draw();
+  updateStatus();
+}
+
+function buildPanel(){
+  const panel = document.getElementById('panel');
+  panel.innerHTML = '';
+  categories.forEach(cat=>{
+    const div = document.createElement('div');
+    div.className='cat';
+    const h = document.createElement('h3');
+    h.textContent = cat.name;
+    div.appendChild(h);
+    const opts = document.createElement('div');
+    opts.className='opts';
+    cat.opts.forEach((o,i)=>{
+      const b = document.createElement('div');
+      b.className='opt'+(state[cat.key]===i?' active':'');
+      b.textContent=o.label;
+      b.onclick=()=>{ state[cat.key]=i; buildPanel(); draw(); updateStatus(); };
+      opts.appendChild(b);
+    });
+    div.appendChild(opts);
+    panel.appendChild(div);
+  });
+}
+
+function updateStatus(){
+  const selected = categories.filter(c=> state[c.key]!==0 || c.key==='acc'? true : state[c.key]!==0).length;
+  // completeness: acc '无' counts as not selected? We'll count non-zero except acc where 0 is '无' -> not selected
+  let cnt=0;
+  categories.forEach(c=>{
+    if(c.key==='acc'){ if(state[c.key]!==0) cnt++; }
+    else { cnt++; } // others always have a selection (default 0 counts as chosen style)
+  });
+  // Actually all non-acc categories always chosen; completeness based on having picked (always true). Use count of distinct? Let's do: selected items = categories with state != default? Simpler: progress = number of categories where user actively selected (all 5 always have value) -> show 5/5 always. Instead show "已选 N 件配饰"? 
+  // We'll define completeness as number of categories with a non-default OR acc chosen. For others default still a valid outfit, count them.
+  let complete = 0;
+  categories.forEach(c=>{ complete++; });
+  document.getElementById('complete').textContent = '完整度: '+complete+'/'+categories.length;
+  // beauty score: base 60 + 8 per category + bonus if acc chosen
+  let score = 60 + categories.length*8;
+  if(state.acc!==0) score += 4;
+  // color harmony bonus random-ish based on sum of char codes
+  const harmony = (state.hair+state.top+state.skirt+state.shoes) % 5;
+  score += harmony*2;
+  if(score>100) score=100;
+  document.getElementById('score').textContent = '美丽度: '+score+'分';
+}
+
+function draw(){
+  const w=canvas.width,h=canvas.height;
+  ctx.clearRect(0,0,w,h);
+  // background
+  const g=ctx.createLinearGradient(0,0,0,h);
+  g.addColorStop(0,'#f0f4ff'); g.addColorStop(1,'#ffe6f0');
+  ctx.fillStyle=g; ctx.fillRect(0,0,w,h);
+  // floor
+  ctx.fillStyle='#e0e0e0'; ctx.fillRect(0,h-40,w,40);
+
+  const cx=150, cy=90;
+  // body base
+  // legs
+  ctx.fillStyle='#f5d6c6';
+  ctx.fillRect(cx-18, cy+90, 14, 70);
+  ctx.fillRect(cx+4, cy+90, 14, 70);
+  // torso
+  ctx.fillStyle='#f5d6c6';
+  ctx.fillRect(cx-28, cy+20, 56, 75);
+  // arms
+  ctx.fillRect(cx-40, cy+25, 12, 60);
+  ctx.fillRect(cx+28, cy+25, 12, 60);
+  // head
+  ctx.beginPath(); ctx.arc(cx,cy,42,0,Math.PI*2); ctx.fillStyle='#f5d6c6'; ctx.fill();
+
+  // shoes
+  drawShoes(cx,cy,state.shoes);
+  // skirt
+  drawSkirt(cx,cy,state.skirt);
+  // top
+  drawTop(cx,cy,state.top);
+  // hair
+  drawHair(cx,cy,state.hair);
+  // accessory
+  drawAcc(cx,cy,state.acc);
+  // face
+  drawFace(cx,cy);
+}
+
+function drawFace(cx,cy){
+  // eyes
+  ctx.fillStyle='#333';
+  ctx.beginPath(); ctx.arc(cx-14,cy-2,4,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx+14,cy-2,4,0,Math.PI*2); ctx.fill();
+  // blush
+  ctx.fillStyle='rgba(255,120,150,.35)';
+  ctx.beginPath(); ctx.arc(cx-22,cy+8,6,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx+22,cy+8,6,0,Math.PI*2); ctx.fill();
+  // mouth
+  ctx.strokeStyle='#d63384'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.arc(cx,cy+10,8,0.2,Math.PI-0.2); ctx.stroke();
+}
+
+function drawHair(cx,cy,idx){
+  const opt = categories[0].opts[idx];
+  const color = opt.color;
+  ctx.fillStyle=color;
+  const style=opt.style;
+  if(style===0){ // short
+    ctx.beginPath(); ctx.arc(cx,cy-6,46,Math.PI,0); ctx.fill();
+    ctx.fillRect(cx-46,cy-6,92,20);
+  } else if(style===1){ // long
+    ctx.beginPath(); ctx.arc(cx,cy-6,46,Math.PI,0); ctx.fill();
+    ctx.fillRect(cx-46,cy-6,92,120);
+    // rounded bottom
+    ctx.beginPath(); ctx.ellipse(cx,cy+114,46,12,0,0,Math.PI*2); ctx.fill();
+  } else if(style===2){ // curly
+    for(let i=0;i<12;i++){
+      const a = Math.PI + i*Math.PI/11;
+      ctx.beginPath(); ctx.arc(cx+Math.cos(a)*44, cy-6+Math.sin(a)*44, 14,0,Math.PI*2); ctx.fill();
+    }
+    ctx.fillRect(cx-44,cy-6,88,24);
+  } else { // pigtails
+    ctx.beginPath(); ctx.arc(cx,cy-6,46,Math.PI,0); ctx.fill();
+    ctx.fillRect(cx-46,cy-6,92,16);
+    // tails
+    ctx.beginPath(); ctx.ellipse(cx-52,cy+40,14,40,0,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx+52,cy+40,14,40,0,0,Math.PI*2); ctx.fill();
+  }
+}
+
+function drawTop(cx,cy,idx){
+  const opt=categories[1].opts[idx];
+  ctx.fillStyle=opt.color;
+  const style=opt.style;
+  // torso area
+  if(style===0){ // tshirt
+    ctx.fillRect(cx-30,cy+18,60,70);
+    // sleeves
+    ctx.fillRect(cx-42,cy+20,12,30);
+    ctx.fillRect(cx+30,cy+20,12,30);
+  } else if(style===1){ // shirt
+    ctx.fillRect(cx-28,cy+18,56,72);
+    ctx.fillRect(cx-40,cy+20,12,28);
+    ctx.fillRect(cx+28,cy+20,12,28);
+    // collar
+    ctx.fillStyle='#fff';
+    ctx.beginPath(); ctx.moveTo(cx-10,cy+18); ctx.lineTo(cx,cy+30); ctx.lineTo(cx+10,cy+18); ctx.fill();
+  } else if(style===2){ // sweater
+    ctx.fillStyle=opt.color;
+    ctx.fillRect(cx-32,cy+16,64,76);
+    ctx.fillRect(cx-44,cy+18,14,34);
+    ctx.fillRect(cx+30,cy+18,14,34);
+    // ribbing
+    ctx.fillStyle='rgba(0,0,0,.1)';
+    ctx.fillRect(cx-32,cy+80,64,8);
+  } else { // hoodie
+    ctx.fillRect(cx-34,cy+14,68,80);
+    ctx.fillRect(cx-46,cy+16,14,36);
+    ctx.fillRect(cx+32,cy+16,14,36);
+    // hood
+    ctx.beginPath(); ctx.arc(cx,cy+14,22,Math.PI,0); ctx.fill();
+  }
+}
+
+function drawSkirt(cx,cy,idx){
+  const opt=categories[2].opts[idx];
+  ctx.fillStyle=opt.color;
+  const style=opt.style;
+  const top=cy+88;
+  if(style===0){ // short
+    ctx.beginPath();
+    ctx.moveTo(cx-30,top); ctx.lineTo(cx-40,top+30); ctx.lineTo(cx+40,top+30); ctx.lineTo(cx+30,top);
+    ctx.closePath(); ctx.fill();
+  } else if(style===1){ // long
+    ctx.beginPath();
+    ctx.moveTo(cx-30,top); ctx.lineTo(cx-46,top+90); ctx.lineTo(cx+46,top+90); ctx.lineTo(cx+30,top);
+    ctx.closePath(); ctx.fill();
+  } else if(style===2){ // puffy
+    ctx.beginPath(); ctx.ellipse(cx,top+22,46,26,0,0,Math.PI*2); ctx.fill();
+  } else { // pleated
+    ctx.beginPath();
+    ctx.moveTo(cx-30,top); ctx.lineTo(cx-44,top+45); ctx.lineTo(cx+44,top+45); ctx.lineTo(cx+30,top);
+    ctx.closePath(); ctx.fill();
+    // pleats
+    ctx.strokeStyle='rgba(0,0,0,.15)'; ctx.lineWidth=1;
+    for(let i=-3;i<=3;i++){
+      ctx.beginPath(); ctx.moveTo(cx+i*12,top+2); ctx.lineTo(cx+i*14-2,top+44); ctx.stroke();
+    }
+  }
+}
+
+function drawShoes(cx,cy,idx){
+  const opt=categories[3].opts[idx];
+  ctx.fillStyle=opt.color;
+  const style=opt.style;
+  const y=cy+158;
+  if(style===0){ // sneakers
+    ctx.fillRect(cx-22,y,18,14); ctx.fillRect(cx+4,y,18,14);
+    ctx.fillStyle='#ddd'; ctx.fillRect(cx-22,y+12,18,3); ctx.fillRect(cx+4,y+12,18,3);
+  } else if(style===1){ // leather
+    ctx.fillStyle=opt.color;
+    ctx.fillRect(cx-20,y,16,12); ctx.fillRect(cx+4,y,16,12);
+    ctx.fillStyle='#111'; ctx.fillRect(cx-20,y+10,16,3); ctx.fillRect(cx+4,y+10,16,3);
+  } else if(style===2){ // boots
+    ctx.fillRect(cx-22,y-12,18,28); ctx.fillRect(cx+4,y-12,18,28);
+  } else { // sandals
+    ctx.fillStyle=opt.color;
+    ctx.fillRect(cx-20,y+8,16,6); ctx.fillRect(cx+4,y+8,16,6);
+    ctx.strokeStyle=opt.color; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(cx-18,y+8); ctx.lineTo(cx-18,y-2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx+6,y+8); ctx.lineTo(cx+6,y-2); ctx.stroke();
+  }
+}
+
+function drawAcc(cx,cy,idx){
+  const opt=categories[4].opts[idx];
+  if(idx===0) return;
+  const color=opt.color;
+  const style=opt.style;
+  if(style===1){ // bow
+    ctx.fillStyle=color;
+    ctx.beginPath(); ctx.ellipse(cx-8,cy-38,10,7,0,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx+8,cy-38,10,7,0,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx,cy-38,4,0,Math.PI*2); ctx.fill();
+  } else if(style===2){ // necklace
+    ctx.strokeStyle=color; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.arc(cx,cy+30,22,0.3,Math.PI-0.3); ctx.stroke();
+    ctx.fillStyle=color; ctx.beginPath(); ctx.arc(cx,cy+52,5,0,Math.PI*2); ctx.fill();
+  } else if(style===3){ // glasses
+    ctx.strokeStyle=color; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(cx-16,cy-2,9,0,Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx+16,cy-2,9,0,Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx-7,cy-2); ctx.lineTo(cx+7,cy-2); ctx.stroke();
+  } else { // hairclip
+    ctx.fillStyle=color;
+    ctx.fillRect(cx+30,cy-20,12,6);
+    ctx.beginPath(); ctx.arc(cx+36,cy-17,4,0,Math.PI*2); ctx.fill();
+  }
+}
+
+function saveShot(){
+  // redraw to ensure
+  draw();
+  const url = canvas.toDataURL('image/png');
+  const img = document.getElementById('shotImg');
+  img.src = url;
+  const link = document.getElementById('dlLink');
+  link.href = url;
+  const score = document.getElementById('score').textContent;
+  const complete = document.getElementById('complete').textContent;
+  document.getElementById('shotText').textContent = complete+' | '+score+' — 我的换装作品';
+  document.getElementById('shotOverlay').classList.remove('hidden');
+}
+
+function closeShot(){
+  document.getElementById('shotOverlay').classList.add('hidden');
+}
+
+// initial
+buildPanel();
+draw();
+updateStatus();
+</script>
+</body>
+</html>

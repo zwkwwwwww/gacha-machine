@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>披萨分数课</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(135deg,#ffe0b2,#fff3e0);min-height:100vh;display:flex;align-items:center;justify-content:center;color:#4e342e}
+  .app{width:100%;max-width:460px;padding:16px}
+  h1{text-align:center;margin-bottom:8px;font-size:28px}
+  .card{background:#fff;border-radius:16px;padding:16px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+  .info{display:flex;justify-content:space-between;margin-bottom:12px;font-size:16px;font-weight:bold}
+  .pizza-wrap{display:flex;justify-content:center;margin:12px 0}
+  .options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  button.opt{padding:14px;font-size:20px;border:2px solid #ffcc80;background:#fff7e6;border-radius:12px;cursor:pointer;transition:.15s}
+  button.opt:hover{background:#ffe0b2}
+  button.opt.correct{background:#a5d6a7;border-color:#4caf50}
+  button.opt.wrong{background:#ef9a9a;border-color:#e53935}
+  button.opt:disabled{opacity:.7;cursor:default}
+  .btn{display:inline-block;padding:12px 24px;font-size:18px;border:none;border-radius:12px;background:#ff7043;color:#fff;cursor:pointer;margin:6px}
+  .btn:hover{background:#f4511e}
+  .center{text-align:center}
+  .feedback{margin-top:10px;text-align:center;font-size:18px;min-height:24px;font-weight:bold}
+  .screen{display:none}
+  .screen.active{display:block}
+  .instr{font-size:14px;color:#6d4c41;margin:8px 0 12px;line-height:1.6}
+  .result-score{font-size:32px;margin:12px 0;color:#ff7043}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>🍕 披萨分数课</h1>
+  <div class="card">
+    <div id="startScreen" class="screen active">
+      <p class="instr">操作说明：每题显示一个被切分并部分涂色的披萨，从 4 个分数中选出与涂色部分对应的分数。点击选项或按键盘 1-4 选择。共 10 题，答对得分。</p>
+      <div class="center"><button class="btn" id="startBtn">开始答题</button></div>
+    </div>
+    <div id="gameScreen" class="screen">
+      <div class="info"><span id="progress">第 1/10 题</span><span id="score">得分 0</span></div>
+      <div class="pizza-wrap" id="pizzaWrap"></div>
+      <div class="options" id="options"></div>
+      <div class="feedback" id="feedback"></div>
+      <div class="center"><button class="btn" id="nextBtn" style="display:none">下一题</button></div>
+    </div>
+    <div id="resultScreen" class="screen">
+      <div class="center">
+        <div class="result-score" id="finalScore"></div>
+        <p id="finalMsg"></p>
+        <button class="btn" id="restartBtn">重新开始</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+const TOTAL_Q=10;
+let questions=[],idx=0,score=0,answered=false;
+
+function gcd(a,b){while(b){[a,b]=[b,a%b]}return Math.abs(a)}
+function reduce(n,d){const g=gcd(n,d);return (n/g)+'/'+(d/g)}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+function genQuestion(){
+  const totals=[2,3,4,5,6,8];
+  const total=totals[Math.floor(Math.random()*totals.length)];
+  const colored=1+Math.floor(Math.random()*(total-1));
+  const correct=reduce(colored,total);
+  const set=new Set([correct]);
+  while(set.size<4){
+    const den=totals[Math.floor(Math.random()*totals.length)];
+    const num=1+Math.floor(Math.random()*(den-1));
+    const f=reduce(num,den);
+    if(f!==correct) set.add(f);
+  }
+  return {total,colored,options:shuffle([...set]),correct};
+}
+
+function pizzaSVG(total,colored){
+  const cx=100,cy=100,r=90;
+  let p='';
+  for(let i=0;i<total;i++){
+    const a1=(i/total)*Math.PI*2-Math.PI/2;
+    const a2=((i+1)/total)*Math.PI*2-Math.PI/2;
+    const x1=cx+r*Math.cos(a1),y1=cy+r*Math.sin(a1);
+    const x2=cx+r*Math.cos(a2),y2=cy+r*Math.sin(a2);
+    const large=(a2-a1)>Math.PI?1:0;
+    const d=`M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} Z`;
+    const fill=i<colored?'#ff7043':'#fff3e0';
+    p+=`<path d="${d}" fill="${fill}" stroke="#5d4037" stroke-width="2"/>`;
+  }
+  return `<svg viewBox="0 0 200 200" width="220" height="220">${p}<circle cx="100" cy="100" r="90" fill="none" stroke="#5d4037" stroke-width="3"/></svg>`;
+}
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function startGame(){
+  questions=[];for(let i=0;i<TOTAL_Q;i++)questions.push(genQuestion());
+  idx=0;score=0;answered=false;
+  showScreen('gameScreen');
+  renderQuestion();
+}
+
+function renderQuestion(){
+  answered=false;
+  const q=questions[idx];
+  document.getElementById('progress').textContent=`第 ${idx+1}/${TOTAL_Q} 题`;
+  document.getElementById('score').textContent=`得分 ${score}`;
+  document.getElementById('pizzaWrap').innerHTML=pizzaSVG(q.total,q.colored);
+  document.getElementById('feedback').textContent='';
+  document.getElementById('nextBtn').style.display='none';
+  const opts=document.getElementById('options');
+  opts.innerHTML='';
+  q.options.forEach((o,i)=>{
+    const b=document.createElement('button');
+    b.className='opt';b.textContent=o;b.dataset.val=o;
+    b.addEventListener('click',()=>answer(o,b));
+    opts.appendChild(b);
+  });
+}
+
+function answer(val,btn){
+  if(answered)return;
+  answered=true;
+  const q=questions[idx];
+  const btns=document.querySelectorAll('.opt');
+  btns.forEach(b=>{
+    b.disabled=true;
+    if(b.dataset.val===q.correct) b.classList.add('correct');
+  });
+  if(val===q.correct){score++;document.getElementById('feedback').textContent='✅ 正确！';document.getElementById('feedback').style.color='#2e7d32'}
+  else{btn.classList.add('wrong');document.getElementById('feedback').textContent='❌ 正确答案：'+q.correct;document.getElementById('feedback').style.color='#c62828'}
+  document.getElementById('score').textContent=`得分 ${score}`;
+  document.getElementById('nextBtn').style.display='inline-block';
+}
+
+function nextQuestion(){
+  idx++;
+  if(idx>=TOTAL_Q){showResult();return}
+  renderQuestion();
+}
+
+function showResult(){
+  showScreen('resultScreen');
+  document.getElementById('finalScore').textContent=`${score} / ${TOTAL_Q}`;
+  const pct=score/TOTAL_Q;
+  document.getElementById('finalMsg').textContent=pct>=0.8?'太棒了！披萨分数大师！':pct>=0.5?'不错，继续练习！':'再试一次吧！';
+}
+
+document.getElementById('startBtn').addEventListener('click',startGame);
+document.getElementById('nextBtn').addEventListener('click',nextQuestion);
+document.getElementById('restartBtn').addEventListener('click',startGame);
+
+document.addEventListener('keydown',e=>{
+  if(document.getElementById('startScreen').classList.contains('active')&&(e.key==='Enter'||e.key===' ')){startGame();return}
+  if(document.getElementById('resultScreen').classList.contains('active')&&(e.key==='Enter'||e.key===' ')){startGame();return}
+  if(document.getElementById('gameScreen').classList.contains('active')){
+    if(!answered && ['1','2','3','4'].includes(e.key)){
+      const btns=document.querySelectorAll('.opt');
+      const i=parseInt(e.key)-1;
+      if(btns[i]) answer(btns[i].dataset.val,btns[i]);
+    } else if(answered && (e.key==='Enter'||e.key===' ')){nextQuestion()}
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-s scalable=no">
+<title>颜色大搜查</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", sans-serif;
+    background: radial-gradient(circle at 20% 10%, #2b3a67 0%, #131a30 55%, #0a0e1c 100%);
+    color: #eaf0ff; user-select: none; -webkit-user-select: none;
+    overflow: hidden;
+  }
+  #app {
+    max-width: 560px; margin: 0 auto; height: 100%;
+    display: flex; flex-direction: column; padding: 10px 12px 14px;
+    gap: 10px;
+  }
+  header { text-align: center; }
+  h1 {
+    margin: 0; font-size: 22px; letter-spacing: 3px;
+    background: linear-gradient(90deg, #ffd76e, #ff7eb3, #7ee8fa);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    text-shadow: 0 0 18px rgba(255,255,255,.12);
+  }
+  .sub { font-size: 12px; color: #8fa2c8; margin-top: 2px; }
+
+  .hud {
+    display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap;
+  }
+  .stat {
+    flex: 1 1 0; min-width: 74px;
+    background: rgba(255,255,255,.07);
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 12px; padding: 6px 8px; text-align: center;
+  }
+  .stat .lab { font-size: 11px; color: #9fb2d6; letter-spacing: 1px; }
+  .stat .val { font-size: 19px; font-weight: 700; line-height: 1.2; }
+  .stat.time .val { color: #ffd76e; }
+  .stat.time.low .val { color: #ff5d6c; }
+  .stat.score .val { color: #7ee8fa; }
+  .stat.lvl .val { color: #b6ff8f; }
+
+  .bar {
+    height: 8px; background: rgba(255,255,255,.1); border-radius: 99px; overflow: hidden;
+  }
+  .bar > i {
+    display: block; height: 100%; width: 100%;
+    background: linear-gradient(90deg, #7ee8fa, #b6ff8f);
+    transition: width .12s linear;
+  }
+  .bar.low > i { background: linear-gradient(90deg, #ff9a5d, #ff5d6c); }
+
+  #taskWrap {
+    display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;
+    min-height: 42px; align-items: center;
+  }
+  .chip {
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12);
+    border-radius: 99px; padding: 4px 10px 4px 5px; font-size: 13px;
+    transition: transform .12s, opacity .2s;
+  }
+  .chip .dot { width: 20px; height: 20px; border-radius: 50%; box-shadow: 0 0 10px currentColor; }
+  .chip.done { opacity: .35; text-decoration: line-through; }
+  .chip.pop { transform: scale(1.15); }
+
+  #board {
+    flex: 1; display: grid; gap: 5px;
+    background: rgba(0,0,0,.25); padding: 6px; border-radius: 14px;
+    border: 1px solid rgba(255,255,255,.1);
+    touch-action: manipulation;
+    align-content: center; justify-content: center;
+  }
+  .cell {
+    border-radius: 8px; cursor: pointer;
+    transition: transform .08s, filter .15s, opacity .25s;
+    box-shadow: inset 0 -3px 0 rgba(0,0,0,.25), inset 0 2px 0 rgba(255,255,255,.28);
+  }
+  .cell:active { transform: scale(.92); }
+  .cell.hit { animation: pop .3s ease-out forwards; }
+  @keyframes pop {
+    0% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.35); opacity: .6; }
+    100% { transform: scale(0); opacity: 0; }
+  }
+  .cell.miss { animation: shake .28s; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+  }
+  .cell.fade { opacity: .22; filter: grayscale(.8); }
+
+  .overlay {
+    position: fixed; inset: 0; background: rgba(6,10,22,.86);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 20; padding: 20px; backdrop-filter: blur(3px);
+  }
+  .overlay.hide { display: none; }
+  .panel {
+    background: linear-gradient(160deg, #24304f, #161d33);
+    border: 1px solid rgba(255,255,255,.14); border-radius: 18px;
+    padding: 22px 20px; text-align: center; max-width: 420px; width: 100%;
+    box-shadow: 0 18px 50px rgba(0,0,0,.5);
+  }
+  .panel h2 { margin: 0 0 6px; font-size: 24px; }
+  .panel p { margin: 6px 0; font-size: 14px; color: #c3d1ee; line-height: 1.65; }
+  .panel .rule { font-size: 13px; color: #9fb2d6; text-align: left; background: rgba(0,0,0,.2); border-radius: 10px; padding: 10px 12px; margin: 12px 0; }
+  .panel .rule li { margin: 4px 0; }
+  .panel .big { font-size: 40px; font-weight: 800; color: #ffd76e; margin: 4px 0; }
+
+  button {
+    font-family: inherit; font-size: 16px; font-weight: 700;
+    border: none; border-radius: 12px; padding: 12px 26px; cursor: pointer;
+    background: linear-gradient(180deg, #6ee7ff, #2fa8d8); color: #052033;
+    box-shadow: 0 4px 0 #1b6f92; margin-top: 8px;
+    transition: transform .08s, box-shadow .08s;
+  }
+  button:active { transform: translateY(3px); box-shadow: 0 1px 0 #1b6f92; }
+  button.ghost {
+    background: linear-gradient(180deg, #4b5b86, #364468); color: #eaf0ff;
+    box-shadow: 0 4px 0 #232c47; font-size: 14px; padding: 10px 18px;
+  }
+  .btnrow { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 6px; }
+
+  #toast {
+    position: fixed; left: 50%; top: 16%; transform: translateX(-50%);
+    background: rgba(10,16,32,.92); border: 1px solid rgba(255,255,255,.18);
+    color: #ffd76e; font-weight: 700; font-size: 20px;
+    padding: 10px 22px; border-radius: 99px; z-index: 30; pointer-events: none;
+    opacity: 0; transition: opacity .2s, transform .2s;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(8px); }
+  #toast.bad { color: #ff7b86; border-color: rgba(255,120,130,.4); }
+
+  .tips { font-size: 11.5px; color: #8fa2c8; text-align: center; line-height: 1.6; }
+  kbd {
+    background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2);
+    border-radius: 5px; padding: 1px 6px; font-size: 11px;
+  }
+  @media (max-height: 620px) {
+    .tips { display: none; }
+    #taskWrap { min-height: 34px; }
+    .chip { font-size: 12px; padding: 3px 8px 3px 4px; }
+    .chip .dot { width: 16px; height: 16px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>颜色大搜查</h1>
+    <div class="sub">限时点出所有指定颜色的方块 · 点错扣时 · 过关递增</div>
+  </header>
+
+  <div class="hud">
+    <div class="stat lvl"><div class="lab">关卡</div><div class="val" id="lvVal">1</div></div>
+    <div class="stat time" id="timeStat"><div class="lab">剩余时间</div><div class="val" id="timeVal">60.0</div></div>
+    <div class="stat score"><div class="lab">分数</div><div class="val" id="scoreVal">0</div></div>
+    <div class="stat"><div class="lab">目标</div><div class="val" id="goalVal">0/0</div></div>
+  </div>
+
+  <div class="bar" id="bar"><i id="barFill"></i></div>
+
+  <div id="taskWrap"></div>
+
+  <div id="board"></div>
+
+  <div class="tips">
+    玩法：按上方色点找出网格里相同颜色的方块，点对得分，点错扣 3 秒；清空全部目标即过关。<br>
+    键盘：<kbd>1</kbd>~<kbd>8</kbd> 切换目标颜色，<kbd>空格</kbd> 暂停/继续，<kbd>R</kbd> 重开。
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<div class="overlay" id="overlay">
+  <div class="panel" id="panel">
+    <h2>颜色大搜查</h2>
+    <p>在限时内找出网格中所有指定颜色的方块！</p>
+    <ul class="rule">
+      <li>点击与上方色点<b>同色</b>的方块即可清除并得分。</li>
+      <li>点错颜色 <b>-3 秒</b>，每关时间会越来越少。</li>
+      <li>清空本关所有目标即可 <b>过关</b>，下一关网格更大、目标更多、颜色更相近。</li>
+      <li>时间归零即 <b>失败</b>，可以马上重开。</li>
+      <li>手机上直接用手指点格子即可。</li>
+    </ul>
+    <button id="startBtn">开始游戏</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  // ---------- 颜色数据 ----------
+  const PALETTE = [
+    { name: '红', hex: '#ff4d5e' },
+    { name: '橙', hex: '#ff9f43' },
+    { name: '黄', hex: '#ffd93d' },
+    { name: '绿', hex: '#4cd964' },
+    { name: '青', hex: '#38d6d6' },
+    { name: '蓝', hex: '#4d8dff' },
+    { name: '紫', hex: '#b06bff' },
+    { name: '粉', hex: '#ff6ec7' },
+    { name: '棕', hex: '#c08457' },
+    { name: '白', hex: '#eaf2ff' }
+  ];
+
+  // 每关的目标颜色组（逐渐接近）
+  const LEVEL_COLORS = [
+    [0,1,2,3],            // L1 红橙黄绿
+    [0,1,2,4],
+    [0,1,2,4,5],
+    [0,1,4,5,6],
+    [0,1,2,4,5,6],
+    [0,1,4,5,6,7],
+    [0,1,4,5,6,7,8],
+    [1,2,3,4,5,6,7,8],
+    [0,1,2,3,4,5,6,7,8,9]
+  ];
+
+  const board = document.getElementById('board');
+  const overlay = document.getElementById('overlay');
+  const panel = document.getElementById('panel');
+  const toastEl = document.getElementById('toast');
+  const timeStat = document.getElementById('timeStat');
+  const bar = document.getElementById('bar');
+  const barFill = document.getElementById('barFill');
+  const taskWrap = document.getElementById('taskWrap');
+
+  let state = 'idle';   // idle | playing | paused | over | levelclear
+  let level = 1, score = 0;
+  let timeLeft = 0, timeMax = 0;
+  let cells = [];        // {el, colorIdx, hit, on}
+  let targets = [];      // {colorIdx, need, left}
+  let gridCols = 0, gridRows = 0;
+  let rafId = null, lastTs = 0;
+  let scoreBase = 0;
+
+  // ---------- 工具 ----------
+  function rand(n){ return Math.floor(Math.random()*n); }
+  function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=rand(i+1); const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+
+  function showToast(text, bad){
+    toastEl.textContent = text;
+    toastEl.classList.toggle('bad', !!bad);
+    toastEl.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(()=> toastEl.classList.remove('show'), 700);
+  }
+
+  // ---------- 关卡设置 ----------
+  function levelConfig(lv){
+    const cols = Math.min(8, 4 + Math.floor((lv-1)/2));
+    const rows = Math.min(9, 5 + Math.floor((lv-1)/3));
+    const colorSet = LEVEL_COLORS[Math.min(LEVEL_COLORS.length-1, lv-1)];
+    // 时间
+    let t = 60 - (lv-1)*3;
+    if (t < 18) t = 18;
+    // 目标数量
+    const nTargets = Math.min(colorSet.length, 2 + Math.floor((lv-1)/2) + 1);
+    const total = 6 + lv*2 + Math.floor(lv/2);
+    return { cols, rows, colorSet, time: t, nTargets, total };
+  }
+
+  function buildLevel(lv){
+    const cfg = levelConfig(lv);
+    gridCols = cfg.cols; gridRows = cfg.rows;
+    timeMax = cfg.time; timeLeft = cfg.time;
+
+    // 选目标颜色
+    const picked = shuffle(cfg.colorSet.slice()).slice(0, cfg.nTargets);
+    // 网格配色：目标颜色出现较多，其他干扰色出现较少
+    const others = PALETTE.map((_,i)=>i).filter(i=>picked.indexOf(i)<0);
+    const dist = shuffle(picked);
+    const counts = picked.map(()=> 0);
+
+    const total = Math.min(cfg.total, gridCols*gridRows);
+    let arr = [];
+    // 目标颜色先分配
+    let assigned = 0;
+    picked.forEach((c, ci)=>{
+      const n = Math.max(2, Math.round(total*0.55/picked.length));
+      for(let i=0;i<n && assigned<total;i++){ arr.push(c); assigned++; counts[ci]++; }
+    });
+    // 补充干扰色
+    while(arr.length < total){
+      const useOther = others.length && Math.random() < 0.45;
+      if(useOther) arr.push(others[rand(others.length)]);
+      else {
+        const ci = rand(picked.length);
+        arr.push(picked[ci]);
+        counts[ci]++;
+      }
+    }
+    arr = shuffle(arr).slice(0, total);
+
+    // 目标清单
+    targets = picked.map((c,i)=>({ colorIdx: c, need: counts[i], left: counts[i] }));
+
+    // 渲染网格
+    board.innerHTML = '';
+    board.style.gridTemplateColumns = 'repeat(' + gridCols + ', 1fr)';
+    board.style.gridTemplateRows = 'repeat(' + gridRows + ', 1fr)';
+    cells = [];
+    arr.forEach((cIdx, i)=>{
+      const el = document.createElement('div');
+      el.className = 'cell';
+      const col = PALETTE[cIdx];
+      el.style.background = col.hex;
+      el.style.color = col.hex;
+      el.dataset.i = i;
+      board.appendChild(el);
+      cells.push({ el, colorIdx: cIdx, on: true });
+    });
+
+    renderTasks();
+    updateHud();
+  }
+
+  function renderTasks(){
+    taskWrap.innerHTML = '';
+    targets.forEach((t, idx)=>{
+      const chip = document.createElement('div');
+      chip.className = 'chip' + (t.left<=0 ? ' done' : '');
+      chip.dataset.idx = idx;
+      const dot = document.createElement('span');
+      dot.className = 'dot';
+      dot.style.background = PALETTE[t.colorIdx].hex;
+      const txt = document.createElement('span');
+      txt.textContent = PALETTE[t.colorIdx].name + ' ' + t.left;
+      chip.appendChild(dot); chip.appendChild(txt);
+      chip.onclick = ()=>{ if(state==='playing'){ pulseChip(idx); } };
+      taskWrap.appendChild(chip);
+    });
+  }
+
+  function pulseChip(idx){
+    const chips = taskWrap.querySelectorAll('.chip');
+    const c = chips[idx];
+    if(c){ c.classList.add('pop'); setTimeout(()=>c.classList.remove('pop'),150); }
+  }
+
+  function updateHud(){
+    document.getElementById('lvVal').textContent = level;
+    document.getElementById('scoreVal').textContent = score;
+    const t = Math.max(0, timeLeft);
+    document.getElementById('timeVal').textContent = t.toFixed(1);
+    let need = 0, left = 0;
+    targets.forEach(tg=>{ need += tg.need; left += tg.left; });
+    document.getElementById('goalVal').textContent = (need-left) + '/' + need;
+    const pct = timeMax ? Math.max(0, Math.min(1, timeLeft/timeMax)) : 0;
+    barFill.style.width = (pct*100).toFixed(1) + '%';
+    const low = timeLeft <= 10;
+    bar.classList.toggle('low', low);
+    timeStat.classList.toggle('low', low);
+  }
+
+  // ---------- 点击逻辑 ----------
+  function onCellClick(ev){
+    if(state !== 'playing') return;
+    const el = ev.currentTarget;
+    const i = +el.dataset.i;
+    const cell = cells[i];
+    if(!cell || !cell.on) return;
+
+    const t = targets.find(tg => tg.colorIdx === cell.colorIdx && tg.left > 0);
+    if(t){
+      cell.on = false;
+      cell.el.classList.add('hit');
+      t.left--;
+      score += 10 + level*2;
+      const idx = targets.indexOf(t);
+      pulseChip(idx);
+      renderTasks();
+      updateHud();
+      if(t.left <= 0){
+        score += 25;
+        showToast(PALETTE[t.colorIdx].name + '色清空！ +' + 25);
+      }
+      checkLevelClear();
+    } else {
+      // 点错：扣时间
+      timeLeft = Math.max(0, timeLeft - 3);
+      score = Math.max(0, score - 5);
+      cell.el.classList.remove('miss');
+      void cell.el.offsetWidth;
+      cell.el.classList.add('miss');
+      cell.el.style.filter = 'brightness(1.9) saturate(.4)';
+      setTimeout(()=>{ cell.el.style.filter=''; }, 220);
+      showToast('不是这个颜色！ -3秒', true);
+      updateHud();
+      if(timeLeft <= 0) gameOver();
+    }
+  }
+
+  function checkLevelClear(){
+    if(targets.every(t => t.left <= 0)){
+      state = 'levelclear';
+      stopLoop();
+      const bonus = Math.round(timeLeft * 3);
+      score += bonus;
+      updateHud();
+      setTimeout(()=>{
+        showPanel({
+          title: '第 ' + level + ' 关 通过！',
+          html: '<div class="big">+' + bonus + '</div><p>剩余时间奖励已计入总分</p>' +
+                '<p>当前总分：<b>' + score + '</b></p>',
+          buttons: [{ label: '进入第 ' + (level+1) + ' 关', action: ()=>{
+              level++;
+              scoreBase = score;
+              buildLevel(level);
+              state = 'playing';
+              hidePanel();
+              startLoop();
+          }}]
+        });
+      }, 320);
+    }
+  }
+
+  // ---------- 计时循环 ----------
+  function startLoop(){
+    stopLoop();
+    lastTs = performance.now();
+    const step = function(ts){
+      if(state !== 'playing') return;
+      const dt = (ts - lastTs)/1000;
+      lastTs = ts;
+      timeLeft -= dt;
+      if(timeLeft <= 0){ timeLeft = 0; updateHud(); gameOver(); return; }
+      updateHud();
+      rafId = requestAnimationFrame(step);
+    };
+    rafId = requestAnimationFrame(step);
+  }
+  function stopLoop(){ if(rafId){ cancelAnimationFrame(rafId); rafId = null; } }
+
+  // ---------- 面板 ----------
+  function showPanel(cfg){
+    panel.innerHTML = '';
+    const h = document.createElement('h2'); h.textContent = cfg.title; panel.appendChild(h);
+    if(cfg.html){
+      const d = document.createElement('div'); d.innerHTML = cfg.html; panel.appendChild(d);
+    }
+    const row = document.createElement('div'); row.className = 'btnrow';
+    (cfg.buttons||[]).forEach(b=>{
+      const btn = document.createElement('button');
+      btn.textContent = b.label;
+      if(b.ghost) btn.className = 'ghost';
+      btn.onclick = b.action;
+      row.appendChild(btn);
+    });
+    panel.appendChild(row);
+    overlay.classList.remove('hide');
+  }
+  function hidePanel(){ overlay.classList.add('hide'); }
+
+  function gameOver(){
+    if(state === 'over') return;
+    state = 'over';
+    stopLoop();
+    updateHud();
+    showPanel({
+      title: '时间到！',
+      html: '<p>你到达了第 <b>' + level + '</b> 关，最终得分 <b>' + score + '</b></p>',
+      buttons: [
+        { label: '重新开始', action: ()=>{ level=1; score=0; scoreBase=0; buildLevel(1); state='playing'; hidePanel(); startLoop(); } },
+        { label: '回到首页', ghost:true, action: ()=>{ state='idle'; showStartPanel(); } }
+      ]
+    });
+  }
+
+  function showStartPanel(){
+    state = 'idle';
+    stopLoop();
+    level = 1; score = 0; scoreBase = 0;
+    buildLevel(1);
+    showPanel({
+      title: '颜色大搜查',
+      html: '<p>在限时内找出网格中所有<b>指定颜色</b>的方块！</p>' +
+            '<ul class="rule">' +
+            '<li>点<b>正确颜色</b>：清除方块并得分（分值随关卡提升）。</li>' +
+            '<li>点<b>错误颜色</b>：扣 3 秒并扣 5 分。</li>' +
+            '<li>清空全部目标 → <b>过关</b>，剩余时间还能换额外奖励分。</li>' +
+            '<li>时间归零 → 失败，可立即重开。</li>' +
+            '<li>键盘：<kbd>1</kbd>~<kbd>9</kbd> 高亮目标色，<kbd>空格</kbd> 暂停/继续，<kbd>R</kbd> 重开。</li>' +
+            '</ul>',
+      buttons: [{ label: '开始游戏', action: ()=>{ state='playing'; hidePanel(); startLoop(); } }]
+    });
+  }
+
+  function togglePause(){
+    if(state === 'playing'){
+      state = 'paused'; stopLoop();
+      showPanel({
+        title: '已暂停',
+        html: '<p>休息一下，准备继续吧！</p>',
+        buttons: [
+          { label: '继续游戏', action: ()=>{ state='playing'; hidePanel(); startLoop(); } },
+          { label: '重开本关', ghost:true, action: ()=>{ buildLevel(level); state='playing'; hidePanel(); startLoop(); } }
+        ]
+      });
+    } else if(state === 'paused'){
+      state = 'playing'; hidePanel(); startLoop();
+    }
+  }
+
+  // ---------- 事件绑定 ----------
+  board.addEventListener('click', onCellClick);
+  // 触屏：避免 300ms 延迟
+  board.addEventListener('touchstart', function(e){
+    if(state !== 'playing') return;
+    const t = e.changedTouches[0];
+    const el = document.elementFromPoint(t.clientX, t.clientY);
+    if(el && el.classList && el.classList.contains('cell')){
+      onCellClick({ currentTarget: el });
+      e.preventDefault();
+    }
+  }, {passive:false});
+
+  document.getElementById('startBtn').addEventListener('click', function(){
+    state = 'playing'; hidePanel(); startLoop();
+  });
+
+  document.addEventListener('keydown', function(e){
+    if(e.code === 'Space'){ e.preventDefault(); togglePause(); }
+    else if(e.key === 'r' || e.key === 'R'){
+      if(state==='playing' || state==='paused' || state==='over'){
+        buildLevel(level); state='playing'; hidePanel(); startLoop();
+      }
+    } else if(/^[1-9]$/.test(e.key)){
+      const idx = +e.key - 1;
+      if(idx < targets.length){
+        const chips = taskWrap.querySelectorAll('.chip');
+        chips.forEach((c,i)=>{ c.style.outline = (i===idx)?'2px solid #ffd76e':'none'; });
+        const cell = cells.find(c=> c.on && c.colorIdx === targets[idx].colorIdx);
+        if(cell) cell.el.style.outline = '2px solid rgba(255,255,255,.85)';
+        setTimeout(()=>{ if(cell) cell.el.style.outline=''; }, 1200);
+      }
+    }
+  });
+
+  // 防止双击缩放
+  document.addEventListener('dblclick', function(e){ e.preventDefault(); }, {passive:false});
+  document.addEventListener('gesturestart', function(e){ e.preventDefault(); });
+
+  showStartPanel();
+})();
+</script>
+</body>
+</html>

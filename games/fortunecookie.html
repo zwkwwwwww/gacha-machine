@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>幸运饼干签</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(135deg,#f6d365,#fda085,#fbc2eb);color:#333;}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:16px;overflow:hidden;}
+.container{width:100%;max-width:420px;text-align:center;}
+h1{font-size:28px;margin-bottom:6px;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.2);}
+.subtitle{color:#fff;font-size:14px;margin-bottom:14px;opacity:.9;}
+.card{background:rgba(255,255,255,.85);border-radius:20px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,.15);backdrop-filter:blur(6px);}
+.stats{display:flex;justify-content:space-around;margin-bottom:14px;font-size:14px;color:#555;}
+.stats b{color:#e67e22;}
+.cookie-wrap{position:relative;height:180px;display:flex;align-items:center;justify-content:center;margin:8px 0 14px;}
+.cookie{font-size:130px;cursor:pointer;user-select:none;transition:transform .2s;filter:drop-shadow(0 6px 10px rgba(0,0,0,.2));}
+.cookie:active{transform:scale(.95);}
+.cookie.cracking{animation:crack .6s ease forwards;}
+@keyframes crack{0%{transform:scale(1) rotate(0);}30%{transform:scale(1.1) rotate(-8deg);}60%{transform:scale(1.1) rotate(8deg);}100%{transform:scale(0) rotate(0);opacity:0;}}
+.paper{display:none;max-width:320px;margin:0 auto 14px;padding:18px 16px;border-radius:12px;background:#fff7e6;border:2px dashed #e67e22;box-shadow:0 6px 16px rgba(0,0,0,.12);animation:slideup .5s ease;}
+.paper.show{display:block;}
+@keyframes slideup{from{transform:translateY(30px);opacity:0;}to{transform:translateY(0);opacity:1;}}
+.level{font-size:20px;font-weight:bold;margin-bottom:6px;}
+.level.大吉{color:#e74c3c;} .level.中吉{color:#e67e22;} .level.小吉{color:#27ae60;} .level.平{color:#7f8c8d;} .level.凶{color:#7f8c8d;}
+.text{font-size:16px;line-height:1.5;color:#333;}
+.newtag{display:inline-block;margin-top:8px;padding:2px 8px;border-radius:10px;background:#e74c3c;color:#fff;font-size:12px;}
+.btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px;}
+button{border:none;border-radius:12px;padding:10px 16px;font-size:15px;cursor:pointer;background:#e67e22;color:#fff;box-shadow:0 4px 10px rgba(0,0,0,.15);transition:transform .1s,background .2s;}
+button:active{transform:scale(.96);}
+button.secondary{background:#7f8c8d;}
+button.ghost{background:rgba(255,255,255,.7);color:#333;}
+.hint{font-size:12px;color:#666;margin-top:10px;line-height:1.6;}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:16px;z-index:10;}
+.modal.show{display:flex;}
+.modalbox{background:#fff;border-radius:16px;max-width:420px;width:100%;max-height:80vh;overflow:auto;padding:16px;}
+.modalbox h2{margin-bottom:10px;}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;}
+.item{padding:10px;border-radius:10px;background:#f7f7f7;font-size:13px;text-align:left;min-height:60px;}
+.item.locked{color:#bbb;background:#eee;}
+.item .lvl{font-weight:bold;font-size:12px;margin-bottom:4px;}
+.close{margin-top:12px;width:100%;}
+.start{position:fixed;inset:0;background:linear-gradient(135deg,#f6d365,#fda085,#fbc2eb);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;z-index:20;}
+.start h1{font-size:34px;margin-bottom:8px;}
+.start p{color:#fff;margin:4px 0;font-size:15px;text-shadow:0 1px 3px rgba(0,0,0,.2);}
+.start button{margin-top:16px;font-size:18px;padding:12px 28px;}
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#fff;padding:8px 14px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:30;}
+.toast.show{opacity:1;}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🥠 幸运饼干签</h1>
+  <div class="subtitle">掰开饼干，收获今日运势</div>
+  <div class="card">
+    <div class="stats">
+      <div>已抽：<b id="draws">0</b> 次</div>
+      <div>收藏：<b id="collected">0</b>/<span id="total">0</span></div>
+    </div>
+    <div class="cookie-wrap">
+      <div class="cookie" id="cookie">🥠</div>
+    </div>
+    <div class="paper" id="paper">
+      <div class="level" id="level"></div>
+      <div class="text" id="text"></div>
+      <div id="newtag"></div>
+    </div>
+    <div class="btns">
+      <button id="againBtn" class="secondary" disabled>再抽一次</button>
+      <button id="albumBtn" class="ghost">收藏图鉴</button>
+      <button id="resetBtn" class="ghost">重置收藏</button>
+    </div>
+    <div class="hint">
+      操作说明：点击饼干掰开，随机获得一张运势签文；新签文会自动收录进收藏图鉴。手机可直接触屏点击。点击「再抽一次」继续。
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="modalbox">
+    <h2>📖 收藏图鉴</h2>
+    <div class="grid" id="grid"></div>
+    <button class="close" id="closeBtn">关闭</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="start" id="start">
+  <h1>🥠 幸运饼干签</h1>
+  <p>点击饼干，掰开 reveals 今日运势</p>
+  <p>收集全部签文，解锁完整图鉴</p>
+  <p>手机触屏可玩，祝你好运！</p>
+  <button id="startBtn">开始游戏</button>
+</div>
+
+<script>
+const FORTUNES = [
+ {l:"大吉",t:"诸事顺利，心想事成，今日宜大胆行动。"},
+ {l:"大吉",t:"贵人相助，财运亨通，机不可失。"},
+ {l:"大吉",t:"福星高照，所求皆得，心情愉悦。"},
+ {l:"中吉",t:"稳中求进，渐入佳境，耐心会有回报。"},
+ {l:"中吉",t:" minor setback becomes opportunity; 保持乐观。"},
+ {l:"中吉",t:"人际和谐，合作顺利，沟通带来好运。"},
+ {l:"中吉",t:"学习进步，灵感涌现，适合创作。"},
+ {l:"小吉",t:"小有收获，心情不错，保持节奏。"},
+ {l:"小吉",t:" minor joy arrives; 注意休息。"},
+ {l:"小吉",t:" minor luck in daily tasks; 细节决定成败。"},
+ {l:"小吉",t:" minor gain, major peace; 平和是福。"},
+ {l:"小吉",t:" minor surprise; 朋友带来好消息。"},
+ {l:"平",t:"平淡是福，按部就班，无须强求。"},
+ {l:"平",t:" ordinary day; 保持平常心。"},
+ {l:"平",t:" no major changes; 稳定即是幸运。"},
+ {l:"平",t:" calm waters; 适合整理与规划。"},
+ {l:"平",t:" steady as she goes; 今日无妨。"},
+ {l:"凶",t:" minor obstacle; 耐心等待，勿急躁。"},
+ {l:"凶",t:" minor loss possible; 谨慎理财。"},
+ {l:"凶",t:" communication mishap; 先听后说。"},
+ {l:"凶",t:" minor fatigue; 早睡早起。"},
+ {l:"凶",t:" small delay; 调整计划即可。"},
+ {l:"凶",t:" minor conflict; 退一步海阔天空。"}
+];
+// fix mixed-language lines? keep all Chinese; replace above mixed entries
+FORTUNES[4].t="小有波折转为机遇，保持乐观前行。";
+FORTUNES[8].t="小确幸降临，注意适当休息。";
+FORTUNES[9].t="日常任务顺利，细节决定成败。";
+
+const STORAGE_KEY="lucky_cookie_collection_v1";
+let collected=new Set();
+try{const raw=localStorage.getItem(STORAGE_KEY);if(raw) collected=new Set(JSON.parse(raw));}catch(e){}
+function save(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify([...collected]));}catch(e){}}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1800);}
+
+const total=FORTUNES.length;
+document.getElementById('total').textContent=total;
+
+let draws=0;
+let busy=false;
+
+const cookie=document.getElementById('cookie');
+const paper=document.getElementById('paper');
+const levelEl=document.getElementById('level');
+const textEl=document.getElementById('text');
+const newtag=document.getElementById('newtag');
+const againBtn=document.getElementById('againBtn');
+const drawsEl=document.getElementById('draws');
+const collectedEl=document.getElementById('collected');
+
+function updateStats(){drawsEl.textContent=draws;collectedEl.textContent=collected.size;}
+
+function crackCookie(){
+ if(busy) return;
+ busy=true;
+ cookie.classList.add('cracking');
+ setTimeout(()=>{
+   cookie.classList.remove('cracking');
+   // pick random
+   const idx=Math.floor(Math.random()*FORTUNES.length);
+   const f=FORTUNES[idx];
+   levelEl.textContent=f.l;
+   levelEl.className='level '+f.l;
+   textEl.textContent=f.t;
+   const isNew=!collected.has(idx);
+   if(isNew){collected.add(idx);save();newtag.innerHTML='<span class="newtag">NEW 新收录</span>';toast('新签文已收录！');}
+   else{newtag.innerHTML='';}
+   paper.classList.add('show');
+   draws++;
+   updateStats();
+   againBtn.disabled=false;
+   busy=false;
+ },600);
+}
+
+cookie.addEventListener('click',crackCookie);
+cookie.addEventListener('touchstart',e=>{e.preventDefault();crackCookie();},{passive:false});
+
+againBtn.addEventListener('click',()=>{
+ paper.classList.remove('show');
+ newtag.innerHTML='';
+ // reset cookie visibility (already visible)
+});
+// ensure cookie visible after again: it never removed, just animated; ok
+
+document.getElementById('albumBtn').addEventListener('click',openAlbum);
+document.getElementById('closeBtn').addEventListener('click',()=>document.getElementById('modal').classList.remove('show'));
+document.getElementById('resetBtn').addEventListener('click',()=>{
+ if(confirm('确定清空所有收藏？')){collected.clear();save();updateStats();toast('收藏已清空');renderGrid();}
+});
+
+function openAlbum(){
+ renderGrid();
+ document.getElementById('modal').classList.add('show');
+}
+function renderGrid(){
+ const grid=document.getElementById('grid');
+ grid.innerHTML='';
+ FORTUNES.forEach((f,i)=>{
+   const div=document.createElement('div');
+   if(collected.has(i)){
+     div.className='item';
+     div.innerHTML=`<div class="lvl ${f.l}">${f.l}</div><div>${f.t}</div>`;
+   } else {
+     div.className='item locked';
+     div.innerHTML=`<div class="lvl">???</div><div>未解锁</div>`;
+   }
+   grid.appendChild(div);
+ });
+}
+
+document.getElementById('startBtn').addEventListener('click',()=>{
+ document.getElementById('start').style.display='none';
+ updateStats();
+});
+
+updateStats();
+</script>
+</body>
+</html>

@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>戳气球乐园</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; overflow:hidden; font-family:"PingFang SC","Microsoft YaHei",-apple-system,sans-serif; }
+  body {
+    background:linear-gradient(180deg,#8fd6ff 0%,#bfeaff 45%,#e8f7ff 100%);
+    user-select:none; -webkit-user-select:none; touch-action:manipulation;
+  }
+  #game { position:relative; width:100%; height:100%; overflow:hidden; }
+  canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
+
+  .hud {
+    position:absolute; top:0; left:0; width:100%;
+    display:flex; justify-content:space-between; align-items:flex-start;
+    padding:10px 12px; pointer-events:none; z-index:5;
+  }
+  .card {
+    background:rgba(255,255,255,.72); border-radius:14px; padding:6px 12px;
+    box-shadow:0 3px 10px rgba(0,0,0,.12); backdrop-filter:blur(4px);
+    font-weight:700; color:#2b4a63; font-size:15px; line-height:1.35; white-space:nowrap;
+  }
+  .card b { font-size:19px; color:#e0405a; }
+  #timeBarWrap {
+    position:absolute; top:56px; left:12px; right:12px; height:10px;
+    background:rgba(255,255,255,.55); border-radius:6px; overflow:hidden;
+    box-shadow:0 2px 6px rgba(0,0,0,.1); z-index:5; pointer-events:none;
+  }
+  #timeBar { height:100%; width:100%; background:linear-gradient(90deg,#ffd166,#ff6b6b); transition:width .2s linear; }
+
+  #combo {
+    position:absolute; top:74px; left:50%; transform:translateX(-50%);
+    font-size:22px; font-weight:900; color:#ff7043; text-shadow:0 2px 4px rgba(255,255,255,.9);
+    z-index:5; pointer-events:none; opacity:0; transition:opacity .2s;
+  }
+
+  .overlay {
+    position:absolute; inset:0; z-index:20; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; text-align:center;
+    background:rgba(20,45,70,.55); backdrop-filter:blur(3px); padding:20px;
+  }
+  .panel {
+    background:rgba(255,255,255,.95); border-radius:22px; padding:22px 26px;
+    max-width:420px; width:100%; box-shadow:0 10px 30px rgba(0,0,0,.25);
+    max-height:92%; overflow:auto;
+  }
+  .panel h1 { font-size:30px; color:#e0405a; margin-bottom:6px; letter-spacing:2px; }
+  .panel h2 { font-size:24px; color:#2b4a63; margin-bottom:10px; }
+  .panel p { font-size:14px; color:#4a6377; line-height:1.7; margin:6px 0; }
+  .rules { text-align:left; background:#f2f9ff; border-radius:14px; padding:12px 14px; margin:12px 0; }
+  .rules li { font-size:14px; color:#35526b; line-height:1.75; list-style:none; }
+  .rules li:before { content:"🎈 "; }
+  .big { font-size:44px; font-weight:900; color:#e0405a; line-height:1.1; }
+  .stats { display:flex; justify-content:space-around; margin:12px 0 4px; }
+  .stats div { font-size:13px; color:#4a6377; }
+  .stats div b { display:block; font-size:24px; color:#2b4a63; }
+  .btn {
+    display:inline-block; margin-top:14px; padding:13px 30px; font-size:19px; font-weight:800;
+    color:#fff; background:linear-gradient(180deg,#ff8a9b,#e0405a); border:none; border-radius:30px;
+    cursor:pointer; box-shadow:0 5px 0 #b32b41; letter-spacing:2px; font-family:inherit;
+  }
+  .btn:active { transform:translateY(3px); box-shadow:0 2px 0 #b32b41; }
+  .btn.alt { background:linear-gradient(180deg,#63c7f0,#2b9fd6); box-shadow:0 5px 0 #1e7ea9; }
+  .hidden { display:none !important; }
+
+  #touchHint {
+    position:absolute; bottom:8px; left:50%; transform:translateX(-50%);
+    font-size:12px; color:rgba(43,74,99,.55); z-index:4; pointer-events:none;
+  }
+  .pop {
+    position:absolute; z-index:6; font-size:20px; font-weight:900; color:#ff7043;
+    pointer-events:none; text-shadow:0 2px 3px rgba(255,255,255,.9);
+    animation:rise .8s ease-out forwards;
+  }
+  .pop.neg { color:#4a6377; }
+  @keyframes rise { to { transform:translateY(-52px) scale(1.35); opacity:0; } }
+  .float {
+    position:absolute; z-index:6; font-size:30px; pointer-events:none;
+    animation:floatUp .7s ease-out forwards;
+  }
+  @keyframes floatUp { to { transform:translateY(-40px) scale(1.6); opacity:0; } }
+</style>
+</head>
+<body>
+<div id="game">
+  <canvas id="cv"></canvas>
+
+  <div class="hud">
+    <div class="card">得分 <b id="score">0</b></div>
+    <div class="card">剩余 <b id="time">60</b> 秒</div>
+  </div>
+  <div id="timeBarWrap"><div id="timeBar"></div></div>
+  <div id="combo"></div>
+
+  <div id="startScreen" class="overlay">
+    <div class="panel">
+      <h1>🎈 戳气球乐园 🎈</h1>
+      <p>60 秒挑战，看看你能戳破多少气球！</p>
+      <ul class="rules">
+        <li>点击 / 触摸气球即可戳破，普通气球 <b>+1 分</b></li>
+        <li>金色气球 <b>+5 分</b>，幸运惊喜！</li>
+        <li><b>红色气球漏掉要扣 2 分</b>，小心！</li>
+        <li>连续戳破 3 个气球触发 <b>连击加倍</b> 得分</li>
+        <li>键盘可用 <b>空格</b> 键戳破最靠上的气球</li>
+        <li>手机可点下方 <b>「戳气球」</b> 按钮辅助操作</li>
+      </ul>
+      <button class="btn" id="startBtn">开始游戏</button>
+      <p style="font-size:12px;color:#8aa0b0;margin-top:10px;">提示：气球会越飘越高，戳破要趁早哦～</p>
+    </div>
+  </div>
+
+  <div id="endScreen" class="overlay hidden">
+    <div class="panel">
+      <h2>🏁 时间到！</h2>
+      <div class="big" id="finalScore">0</div>
+      <p id="rank">评价文字</p>
+      <div class="stats">
+        <div>戳破<b id="sPop">0</b></div>
+        <div>漏掉红球<b id="sMiss">0</b></div>
+        <div>最高连击<b id="sCombo">0</b></div>
+      </div>
+      <button class="btn" id="againBtn">再玩一次</button>
+      <button class="btn alt" id="homeBtn">返回首页</button>
+    </div>
+  </div>
+
+  <button id="padBtn" class="hidden" style="position:absolute;right:16px;bottom:18px;z-index:10;
+     width:92px;height:92px;border-radius:50%;border:none;font-family:inherit;
+     font-size:17px;font-weight:800;color:#fff;letter-spacing:1px;
+     background:radial-gradient(circle at 35% 30%,#ff9db0,#e0405a);
+     box-shadow:0 6px 14px rgba(0,0,0,.25); cursor:pointer;">戳气球</button>
+
+  <div id="touchHint">点击气球即可戳破 · 漏掉红气球会扣分</div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const G = document.getElementById('game');
+  const $ = id => document.getElementById(id);
+  const scoreEl=$('score'), timeEl=$('time'), barEl=$('timeBar'), comboEl=$('combo');
+  const startScreen=$('startScreen'), endScreen=$('endScreen'), padBtn=$('padBtn');
+  const touchHint=$('touchHint');
+
+  let W=0,H=0,DPR=1;
+  function resize(){
+    DPR = Math.min(window.devicePixelRatio||1, 2);
+    W = G.clientWidth; H = G.clientHeight;
+    cv.width = W*DPR; cv.height = H*DPR;
+    cv.style.width = W+'px'; cv.style.height = H+'px';
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // ---------- 游戏状态 ----------
+  const GAME_TIME = 60;
+  let balloons=[], particles=[], floaters=[];
+  let score=0, pops=0, misses=0, combo=0, maxCombo=0, comboTimer=0;
+  let timeLeft=GAME_TIME, running=false, spawnTimer=0, rafId=null, lastTs=0;
+  let elapsed=0;
+
+  const TYPES = {
+    normal: { r:34, up:52, score:1,  col:['#ff6b81','#ff9aa8','#f764a2','#ff5d8f'], sat:1 },
+    blue:   { r:36, up:56, score:1,  col:['#4facfe','#74d0ff','#2f80ed'], sat:.9 },
+    green:  { r:34, up:50, score:1,  col:['#43e97b','#7ef0b0','#22c55e'], sat:.9 },
+    purple: { r:36, up:54, score:1,  col:['#a18cd1','#c3b1e1','#8367c7'], sat:.95 },
+    yellow: { r:32, up:58, score:1,  col:['#ffd166','#ffe29a','#f6b93b'], sat:1 },
+    gold:   { r:42, up:34, score:5,  col:['#ffd700','#fff3b0','#ffb700'], sat:1 },
+    red:    { r:38, up:44, score:-2, col:['#e03131','#ff6b6b','#c92a2a'], sat:1 }
+  };
+  const WEIGHTS = [
+    ['normal',26],['blue',16],['green',14],['purple',12],['yellow',10],['gold',4],['red',18]
+  ];
+  function pickType(){
+    const tot = WEIGHTS.reduce((s,w)=>s+w[1],0);
+    let r = Math.random()*tot;
+    for(const [t,w] of WEIGHTS){ r-=w; if(r<=0) return t; }
+    return 'normal';
+  }
+
+  function makeBalloons(n){
+    for(let i=0;i<n;i++) spawnBalloon(true);
+  }
+  function spawnBalloon(initial){
+    const type = TYPES[pickType()];
+    const r = type.r * (0.85+Math.random()*0.35);
+    const b = {
+      x: r+Math.random()*(W-2*r),
+      y: initial ? H + Math.random()*H*0.6 : H + r + 10,
+      r: r,
+      vx: (Math.random()-0.5)*22,
+      vy: -(type.up*(0.75+Math.random()*0.6)),
+      type: type.type,
+      score: type.score,
+      col: type.col,
+      wob: Math.random()*Math.PI*2,
+      wobSpd: 0.8+Math.random()*0.8,
+      tilt: (Math.random()-0.5)*0.25,
+      spin: (Math.random()-0.5)*0.6,
+      string: 0
+    };
+    b.string = r*1.6+20;
+    balloons.push(b);
+  }
+
+  // ---------- 绘制 ----------
+  function drawBalloon(b){
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    const s = Math.sin(elapsed/300 + b.wob)*0.12;
+    ctx.rotate(b.tilt + s*0.2);
+
+    // 绳子
+    ctx.beginPath();
+    ctx.moveTo(0, b.r*0.92);
+    ctx.quadraticCurveTo(6*Math.sin(elapsed/200+b.wob), b.r*0.92+b.string*0.55, 2*Math.sin(elapsed/200+b.wob), b.r*0.92+b.string);
+    ctx.strokeStyle='rgba(255,255,255,0.75)';
+    ctx.lineWidth=2; ctx.stroke();
+
+    // 气球主体
+    const g = ctx.createRadialGradient(-b.r*0.35,-b.r*0.45,b.r*0.12, 0,0,b.r*1.05);
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(0.18, b.col[1]);
+    g.addColorStop(1, b.col[0]);
+    ctx.beginPath();
+    ctx.ellipse(0,0,b.r, b.r*1.12, 0, 0, Math.PI*2);
+    ctx.fillStyle=g; ctx.fill();
+
+    // 描边
+    ctx.strokeStyle='rgba(0,0,0,0.12)'; ctx.lineWidth=1.5; ctx.stroke();
+
+    // 结
+    ctx.beginPath();
+    ctx.moveTo(-b.r*0.2, b.r*1.06);
+    ctx.lineTo(0, b.r*1.32);
+    ctx.lineTo(b.r*0.2, b.r*1.06);
+    ctx.closePath();
+    ctx.fillStyle=b.col[0]; ctx.fill();
+
+    // 高光
+    ctx.beginPath();
+    ctx.ellipse(-b.r*0.34,-b.r*0.42, b.r*0.19, b.r*0.3, -0.5, 0, Math.PI*2);
+    ctx.fillStyle='rgba(255,255,255,0.75)'; ctx.fill();
+
+    // 红色气球警示符号
+    if(b.type==='red'){
+      ctx.beginPath();
+      ctx.arc(0,0,b.r*0.42,0,Math.PI*2);
+      ctx.fillStyle='rgba(255,255,255,0.9)'; ctx.fill();
+      ctx.fillStyle='#c92a2a';
+      ctx.font='bold '+(b.r*0.55)+'px sans-serif';
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText('!',0,b.r*0.02);
+    }
+    // 金色气球星星
+    if(b.type==='gold'){
+      ctx.fillStyle='rgba(255,255,255,0.9)';
+      star(ctx,0,0,5,b.r*0.42,b.r*0.19);
+      ctx.fill();
+      ctx.fillStyle='#d99a00';
+      ctx.font='bold '+(b.r*0.3)+'px sans-serif';
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText('+5',0,b.r*0.02);
+    }
+    ctx.restore();
+  }
+  function star(ctx,cx,cy,spikes,outer,inner){
+    let rot=Math.PI/2, x=cx, y=cy;
+    ctx.beginPath();
+    for(let i=0;i<spikes;i++){
+      ctx.lineTo(x,y); x=cx+Math.cos(rot)*outer; y=cy+Math.sin(rot)*outer; rot+=Math.PI/spikes;
+      ctx.lineTo(x,y); x=cx+Math.cos(rot)*inner; y=cy+Math.sin(rot)*inner; rot+=Math.PI/spikes;
+    }
+    ctx.closePath();
+  }
+
+  function draw(){
+    // 背景装饰
+    const g = ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,'#7fd0ff'); g.addColorStop(.5,'#bfe9ff'); g.addColorStop(1,'#e9f7ff');
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+
+    // 云
+    ctx.fillStyle='rgba(255,255,255,0.5)';
+    for(let i=0;i<4;i++){
+      const cx=((i*311+elapsed*0.008)%(W+220))-110, cy=60+i*70;
+      ctx.beginPath();
+      ctx.ellipse(cx,cy,50,22,0,0,Math.PI*2); ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(cx+30,cy+6,34,16,0,0,Math.PI*2); ctx.fill();
+    }
+    // 草地
+    ctx.fillStyle='#9ae6b4';
+    ctx.beginPath();
+    ctx.moveTo(0,H); ctx.lineTo(0,H-26);
+    for(let x=0;x<=W;x+=20){
+      ctx.quadraticCurveTo(x+10, H-26-(Math.sin(x/40)*6), x+20, H-26);
+    }
+    ctx.lineTo(W,H); ctx.closePath(); ctx.fill();
+
+    for(const b of balloons) drawBalloon(b);
+
+    // 粒子
+    for(const p of particles){
+      ctx.globalAlpha = p.life/p.max;
+      ctx.fillStyle = p.c;
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fill();
+    }
+    ctx.globalAlpha=1;
+  }
+
+  // ---------- 逻辑 ----------
+  function update(dt){
+    elapsed += dt;
+    for(let i=balloons.length-1;i>=0;i--){
+      const b=balloons[i];
+      b.x += b.vx*dt/16.7 + Math.sin(elapsed/400+b.wob)*0.6;
+      b.y += b.vy*dt/16.7;
+      b.tilt += b.spin*dt/1600;
+      if(b.x < b.r){ b.x=b.r; b.vx=Math.abs(b.vx); }
+      if(b.x > W-b.r){ b.x=W-b.r; b.vx=-Math.abs(b.vx); }
+      if(b.y + b.r < -10){
+        balloons.splice(i,1);
+            if(b.type==='red'){
+              misses++;
+              addScore(-2, b.x, Math.max(b.y,40));
+              showFloater('💨 -2', b.x, Math.max(b.y,40), 'pop neg');
+            } else {
+              addScore(-1, b.x, Math.max(b.y,40));
+              showFloater('-1', b.x, Math.max(b.y,40), 'pop neg');
+            }
+          }
+        }
+    // 粒子
+    for(let i=particles.length-1;i>=0;i--){
+      const p=particles[i];
+      p.x+=p.vx*dt/16.7; p.y+=p.vy*dt/16.7;
+      p.vy+=0.35*dt/16.7; p.vx*=0.99; p.vy*=0.99;
+      p.life-=dt/16.7;
+      if(p.life<=0) particles.splice(i,1);
+    }
+    // 计时
+    timeLeft -= dt/1000;
+    if(timeLeft<=0){ timeLeft=0; endGame(); }
+    timeEl.textContent = Math.ceil(timeLeft);
+    barEl.style.width = (timeLeft/GAME_TIME*100)+'%';
+
+    // 连击计时
+    if(comboTimer>0){
+      comboTimer-=dt;
+      if(comboTimer<=0){ combo=0; comboEl.style.opacity=0; }
+    }
+    // 生成
+    spawnTimer -= dt/16.7;
+    if(spawnTimer<=0){
+      spawnTimer = Math.max(22, 62 - (GAME_TIME-timeLeft)*0.5) * (0.75+Math.random()*0.5);
+      spawnBalloon(false);
+      if(Math.random()<0.25) spawnBalloon(false);
+    }
+  }
+
+  function burst(x,y,color){
+    for(let i=0;i<12;i++){
+      const a=Math.random()*Math.PI*2, sp=2+Math.random()*4.5;
+      particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-1,r:2+Math.random()*3.5,c:color,life:26,max:26});
+    }
+  }
+
+  function addScore(n, x, y){
+    score += n;
+    scoreEl.textContent = score;
+    if(n>0){
+      showFloater('+'+n, x, y-10, 'pop');
+      burst(x,y,'#ffd166');
+    }
+  }
+
+  function showFloater(txt,x,y,cls){
+    const el=document.createElement('div');
+    el.className=cls||'pop';
+    el.textContent=txt;
+    el.style.left=(x-14)+'px'; el.style.top=(y-14)+'px';
+    G.appendChild(el);
+    setTimeout(()=>el.remove(), 800);
+  }
+
+  function popAt(x,y){
+    if(!running) return;
+    // 从上到下找最上面的气球
+    let idx=-1;
+    for(let i=0;i<balloons.length;i++){
+      const b=balloons[i];
+      const dx=x-b.x, dy=y-b.y;
+      const rr=(b.r*1.15)*(b.r*1.22);
+      if(dx*dx+dy*dy <= rr){ idx=i; break; }
+    }
+    if(idx<0) return;
+    const b=balloons.splice(idx,1)[0];
+    pops++;
+    combo++;
+    maxCombo=Math.max(maxCombo,combo);
+    comboTimer=2200;
+    let gain = b.score;
+    if(b.score>0 && combo>=3){
+      const mult = 1+Math.min(Math.floor(combo/3),3); // x2,x3,x4
+      gain = b.score*mult;
+      showCombo('连击 x'+mult+'！');
+    }
+    addScore(gain, b.x, b.y);
+    burst(b.x,b.y, b.col[1]);
+    showFloater('💥', b.x, b.y, 'float');
+    if(combo>=3){
+      comboEl.textContent='🔥 连击 '+combo;
+      comboEl.style.opacity=1;
+    }
+  }
+  function showCombo(txt){
+    comboEl.textContent=txt;
+    comboEl.style.opacity=1;
+    clearTimeout(showCombo._t);
+    showCombo._t=setTimeout(()=>comboEl.style.opacity=0,600);
+  }
+
+  // ---------- 输入 ----------
+  function getPos(e){
+    const r=cv.getBoundingClientRect();
+    const p = e.touches && e.touches[0] ? e.touches[0] : e;
+    return { x: p.clientX-r.left, y: p.clientY-r.top };
+  }
+  function onTap(e){
+    if(!running) return;
+    const pos=getPos(e);
+    popAt(pos.x,pos.y);
+  }
+  cv.addEventListener('mousedown', onTap);
+  cv.addEventListener('touchstart', function(e){ e.preventDefault(); onTap(e); }, {passive:false});
+
+  // 触屏按钮：戳最靠上的气球
+  function popTop(){
+    if(!running) return;
+    if(balloons.length===0){ spawnBalloon(false); return; }
+    let top=0;
+    for(let i=1;i<balloons.length;i++) if(balloons[i].y<balloons[top].y) top=i;
+    const b=balloons[top];
+    popAt(b.x, b.y);
+  }
+  padBtn.addEventListener('click', popTop);
+  padBtn.addEventListener('touchstart', function(e){ e.preventDefault(); popTop(); }, {passive:false});
+
+  // 键盘：空格戳最上方气球
+  window.addEventListener('keydown', function(e){
+    if(e.code==='Space'||e.key===' '){
+      e.preventDefault();
+      if(running) popTop();
+      else if(!startScreen.classList.contains('hidden')) startGame();
+      else if(!endScreen.classList.contains('hidden')) startGame();
+    }
+  });
+
+  // ---------- 开始 / 结束 ----------
+  function reset(){
+    balloons=[]; particles=[]; floaters=[];
+    score=0; pops=0; misses=0; combo=0; maxCombo=0; comboTimer=0;
+    timeLeft=GAME_TIME; elapsed=0; spawnTimer=30;
+    scoreEl.textContent='0'; timeEl.textContent='60'; barEl.style.width='100%';
+    comboEl.style.opacity=0;
+  }
+  function startGame(){
+    reset();
+    running=true;
+    startScreen.classList.add('hidden');
+    endScreen.classList.add('hidden');
+    padBtn.classList.remove('hidden');
+    touchHint.classList.add('hidden');
+    makeBalloons(7);
+    lastTs=performance.now();
+    cancelAnimationFrame(rafId);
+    rafId=requestAnimationFrame(loop);
+  }
+  function endGame(){
+    running=false;
+    cancelAnimationFrame(rafId);
+    padBtn.classList.add('hidden');
+    $('finalScore').textContent=score;
+    $('sPop').textContent=pops;
+    $('sMiss').textContent=misses;
+    $('sCombo').textContent=maxCombo;
+    const ranks=[
+      [180,'🏆 气球大师！太厉害了！'],
+      [120,'🥇 气球高手！表现很棒！'],
+      [70,'🥈 不错哦，继续加油！'],
+      [30,'🥉 还行，多练练手感～'],
+      [0,'💪 别灰心，再来一局吧！']
+    ];
+    let r='继续努力～';
+    for(const [v,t] of ranks){ if(score>=v){ r=t; break; } }
+    $('rank').textContent = r + '（漏掉红气球 '+misses+' 个）';
+    endScreen.classList.remove('hidden');
+  }
+  function loop(ts){
+    if(!running) return;
+    let dt = ts-lastTs; lastTs=ts;
+    if(dt>100) dt=100;
+    update(dt);
+    draw();
+    rafId=requestAnimationFrame(loop);
+  }
+
+  $('startBtn').addEventListener('click', startGame);
+  $('againBtn').addEventListener('click', startGame);
+  $('homeBtn').addEventListener('click', function(){
+    endScreen.classList.add('hidden');
+    startScreen.classList.remove('hidden');
+    reset(); draw();
+  });
+
+  // 防止双击缩放
+  document.addEventListener('gesturestart', e=>e.preventDefault());
+  document.addEventListener('dblclick', e=>e.preventDefault());
+
+  draw();
+})();
+</script>
+</body>
+</html>

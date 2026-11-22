@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>颜色文字大考验</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);
+  color:#fff;
+  display:flex;align-items:center;justify-content:center;
+  min-height:100vh;padding:16px;
+  -webkit-tap-highlight-color:transparent;
+  user-select:none;
+}
+.app{
+  width:100%;max-width:460px;background:rgba(255,255,255,.12);
+  backdrop-filter:blur(8px);border-radius:20px;padding:24px 20px;
+  box-shadow:0 10px 40px rgba(0,0,0,.25);
+}
+h1{text-align:center;font-size:1.9rem;margin-bottom:8px}
+.subtitle{text-align:center;font-size:.9rem;opacity:.85;margin-bottom:16px}
+.panel{display:block}
+.panel.hidden{display:none}
+.desc{font-size:.95rem;line-height:1.6;margin:10px 0;opacity:.95}
+.btn{
+  display:block;width:100%;padding:14px;border:none;border-radius:12px;
+  font-size:1.1rem;font-weight:bold;cursor:pointer;color:#fff;
+  background:rgba(255,255,255,.25);margin-top:12px;
+  transition:transform .1s,background .2s;
+}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:#ff7043}
+.btn.primary:hover{background:#ff5722}
+.stats{
+  display:flex;justify-content:space-between;font-size:1.1rem;font-weight:bold;
+  margin-bottom:8px;
+}
+.progress{height:10px;background:rgba(255,255,255,.2);border-radius:5px;overflow:hidden;margin-bottom:16px}
+#bar{height:100%;width:100%;background:#4caf50;transition:width .1s linear}
+.word-wrap{
+  display:flex;align-items:center;justify-content:center;
+  min-height:120px;margin:8px 0 4px;
+}
+.word{font-size:4rem;font-weight:900;letter-spacing:2px;text-shadow:0 4px 12px rgba(0,0,0,.3)}
+.feedback{
+  text-align:center;height:24px;font-size:1rem;font-weight:bold;margin-bottom:12px;
+  opacity:0;transition:opacity .2s;
+}
+.feedback.show{opacity:1}
+.feedback.ok{color:#a5d6a7}
+.feedback.bad{color:#ef9a9a}
+.colors{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.color-btn{
+  min-height:72px;border:none;border-radius:14px;font-size:1.05rem;font-weight:bold;
+  color:#fff;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.2);
+  transition:transform .1s,filter .1s;
+}
+.color-btn:active{transform:scale(.94);filter:brightness(.9)}
+.color-btn.light{color:#222}
+.end-score{font-size:2.4rem;font-weight:900;margin:8px 0}
+#rank{font-size:1.1rem;opacity:.9;margin-bottom:8px}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>颜色文字大考验</h1>
+  <p class="subtitle">Stroop 颜色挑战</p>
+
+  <div class="panel" id="startPanel">
+    <p class="desc">屏幕上会显示一个颜色词，但它的<strong>字体颜色</strong>是另一种颜色。请判断文字真正的颜色，点击对应颜色按钮。</p>
+    <p class="desc">限时 60 秒。答对 +1 分，答错 -1 分（最低 0 分）。手机上直接点按钮即可。</p>
+    <button class="btn primary" id="startBtn">开始游戏</button>
+  </div>
+
+  <div class="panel hidden" id="gamePanel">
+    <div class="stats">
+      <div>时间：<span id="time">60.0</span>s</div>
+      <div>分数：<span id="score">0</span></div>
+    </div>
+    <div class="progress"><div id="bar"></div></div>
+    <div class="word-wrap"><div id="word" class="word">红色</div></div>
+    <div class="feedback" id="feedback"></div>
+    <div class="colors" id="colors"></div>
+  </div>
+
+  <div class="panel hidden" id="endPanel">
+    <h2>游戏结束</h2>
+    <p>最终得分</p>
+    <div class="end-score" id="finalScore">0</div>
+    <p id="rank"></p>
+    <button class="btn primary" id="restartBtn">重新开始</button>
+  </div>
+</div>
+
+<script>
+const colors = [
+  {name:'红色', value:'#e53935', light:false},
+  {name:'蓝色', value:'#1e88e5', light:false},
+  {name:'绿色', value:'#43a047', light:false},
+  {name:'黄色', value:'#fdd835', light:true},
+  {name:'紫色', value:'#8e24aa', light:false},
+  {name:'橙色', value:'#fb8c00', light:false}
+];
+
+let score = 0;
+let playing = false;
+let currentColorValue = '';
+let startTime = 0;
+let timer = null;
+const TOTAL = 60000;
+
+const startPanel = document.getElementById('startPanel');
+const gamePanel = document.getElementById('gamePanel');
+const endPanel = document.getElementById('endPanel');
+const wordEl = document.getElementById('word');
+const timeEl = document.getElementById('time');
+const scoreEl = document.getElementById('score');
+const barEl = document.getElementById('bar');
+const feedbackEl = document.getElementById('feedback');
+const colorsEl = document.getElementById('colors');
+
+function buildButtons(){
+  colorsEl.innerHTML = '';
+  colors.forEach(c=>{
+    const b = document.createElement('button');
+    b.className = 'color-btn' + (c.light ? ' light' : '');
+    b.style.background = c.value;
+    b.textContent = c.name;
+    b.dataset.value = c.value;
+    b.addEventListener('click', onColorClick);
+    colorsEl.appendChild(b);
+  });
+}
+buildButtons();
+
+function nextRound(){
+  const textIdx = Math.floor(Math.random()*colors.length);
+  let colorIdx = Math.floor(Math.random()*colors.length);
+  while (colorIdx === textIdx) colorIdx = Math.floor(Math.random()*colors.length);
+  currentColorValue = colors[colorIdx].value;
+  wordEl.textContent = colors[textIdx].name;
+  wordEl.style.color = colors[colorIdx].value;
+}
+
+function onColorClick(e){
+  if (!playing) return;
+  const val = e.currentTarget.dataset.value;
+  if (val === currentColorValue){
+    score++;
+    showFeedback('正确！+1', 'ok');
+  } else {
+    score = Math.max(0, score-1);
+    showFeedback('错误 -1', 'bad');
+  }
+  scoreEl.textContent = score;
+  nextRound();
+}
+
+function showFeedback(text, cls){
+  feedbackEl.textContent = text;
+  feedbackEl.className = 'feedback show ' + cls;
+  clearTimeout(feedbackEl._t);
+  feedbackEl._t = setTimeout(()=>{ feedbackEl.className = 'feedback'; }, 500);
+}
+
+function startGame(){
+  score = 0;
+  scoreEl.textContent = '0';
+  playing = true;
+  startPanel.classList.add('hidden');
+  endPanel.classList.add('hidden');
+  gamePanel.classList.remove('hidden');
+  nextRound();
+  startTime = performance.now();
+  if (timer) clearInterval(timer);
+  timer = setInterval(tick, 50);
+}
+
+function tick(){
+  const elapsed = performance.now() - startTime;
+  const remain = Math.max(0, TOTAL - elapsed);
+  timeEl.textContent = (remain/1000).toFixed(1);
+  barEl.style.width = (remain/TOTAL*100) + '%';
+  if (remain <= 0){
+    endGame();
+  }
+}
+
+function endGame(){
+  playing = false;
+  if (timer){ clearInterval(timer); timer = null; }
+  gamePanel.classList.add('hidden');
+  endPanel.classList.remove('hidden');
+  document.getElementById('finalScore').textContent = score;
+  let rank = '';
+  if (score >= 40) rank = '颜色大师！反应超快 🏆';
+  else if (score >= 25) rank = '眼疾手快，继续加油 💪';
+  else if (score >= 10) rank = '不错，再多练练 👍';
+  else rank = '颜色有点骗人，再试一次吧 😄';
+  document.getElementById('rank').textContent = rank;
+}
+
+document.getElementById('startBtn').addEventListener('click', startGame);
+document.getElementById('restartBtn').addEventListener('click', startGame);
+
+// optional keyboard support
+document.addEventListener('keydown', (e)=>{
+  if (!playing) return;
+  const idx = parseInt(e.key,10);
+  if (idx>=1 && idx<=colors.length){
+    const btn = colorsEl.children[idx-1];
+    if (btn) btn.click();
+  }
+});
+</script>
+</body>
+</html>

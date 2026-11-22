@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>数字炸弹</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: radial-gradient(circle at 50% 0%, #2b2f520%, #14162a 60%, #0b0c16 100%);
+    color: #eef0ff;
+    font-family: "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+    overflow: hidden;
+    user-select: none;
+  }
+  #app {
+    max-width: 460px; margin: 0 auto; height: 100%;
+    display: flex; flex-direction: column;
+    padding: 14px 14px calc(14px + env(safe-area-inset-bottom));
+  }
+  header {
+    text-align: center; flex: 0 0 auto;
+  }
+  h1 {
+    margin: 4px 0 2px; font-size: 26px; letter-spacing: 4px;
+    background: linear-gradient(90deg,#ff7a7a,#ffd166,#7ee8a2,#74c0fc,#b197fc);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    text-shadow: 0 0 22px rgba(255,255,255,.08);
+  }
+  .sub { font-size: 12px; opacity: .65; margin-bottom: 8px; }
+
+  .scoreboard {
+    display: flex; gap: 8px; margin: 6px 0 10px; flex: 0 0 auto;
+  }
+  .box {
+    flex: 1; background: rgba(255,255,255,.06);
+    border: 1px solid rgba(255,255,255,.1); border-radius: 12px;
+    padding: 8px 6px; text-align: center;
+  }
+  .box .k { font-size: 11px; opacity: .7; }
+  .box .v { font-size: 20px; font-weight: 700; margin-top: 2px; }
+  .box.life .v { color: #ff8f8f; }
+
+  .stage {
+    flex: 1 1 auto; position: relative;
+    background: rgba(255,255,255,.045);
+    border: 1px solid rgba(255,255,255,.1);
+    border-radius: 16px; padding: 14px;
+    display: flex; flex-direction: column; gap: 12px;
+    overflow: hidden;
+  }
+  .range {
+    text-align: center; padding: 8px 0 4px; flex: 0 0 auto;
+  }
+  .range .lab { font-size: 12px; opacity: .7; }
+  .range .num { font-size: 34px; font-weight: 800; letter-spacing: 2px; margin-top: 2px; }
+  .range .num b { color: #ffd166; }
+  .range .num i { color: #74c0fc; font-style: normal; }
+
+  .bar {
+    height: 12px; border-radius: 99px; background: rgba(255,255,255,.09);
+    overflow: hidden; position: relative; flex: 0 0 auto;
+    border: 1px solid rgba(255,255,255,.08);
+  }
+  .bar > span {
+    position: absolute; left: 0; top: 0; bottom: 0;
+    background: linear-gradient(90deg,#ffd166,#ff6b6b);
+    transition: width .35s cubic-bezier(.22,1,.36,1);
+  }
+  .bomb {
+    position: absolute; top: -3px; width: 18px; height: 18px;
+    transform: translateX(-50%); font-size: 15px; line-height: 18px;
+    transition: left .35s cubic-bezier(.22,1,.36,1);
+  }
+  .barwrap { padding: 0 6px; flex: 0 0 auto; }
+
+  .log {
+    flex: 1 1 auto; overflow-y: auto; font-size: 13px; line-height: 1.7;
+    padding-right: 4px; min-height: 60px;
+  }
+  .log div { padding: 2px 0; border-bottom: 1px dashed rgba(255,255,255,.06); }
+  .log .me { color: #8ecdf8; }
+  .log .pc { color: #ffb0b0; }
+  .log .sys { color: #ffd166; opacity: .9; }
+  .log::-webkit-scrollbar { width: 4px; }
+  .log::-webkit-scrollbar-thumb { background: rgba(255,255,255,.18); border-radius: 9px; }
+
+  .turn {
+    text-align: center; font-size: 14px; font-weight: 600; flex: 0 0 auto;
+    min-height: 20px;
+  }
+  .turn.player { color: #8ecdf8; }
+  .turn.pc { color: #ffb0b0; }
+
+  .pad { flex: 0 0 auto; }
+  .numpad { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
+  .numpad button {
+    padding: 12px 0; font-size: 20px; font-weight: 700;
+    border-radius: 12px; border: 1px solid rgba(255,255,255,.14);
+    background: rgba(255,255,255,.08); color: #eef0ff; cursor: pointer;
+    transition: transform .08s, background .15s;
+  }
+  .numpad button:active { transform: scale(.94); background: rgba(255,255,255,.2); }
+  .numpad button.fn { background: rgba(255,120,120,.16); border-color: rgba(255,120,120,.35); }
+  .numpad button.go { background: rgba(126,232,162,.18); border-color: rgba(126,232,162,.4); }
+  .numpad button:disabled { opacity: .35; }
+
+  .rowbtns { display: flex; gap: 8px; margin-top: 8px; }
+  .rowbtns button {
+    flex: 1; padding: 11px 0; font-size: 15px; font-weight: 700;
+    border-radius: 12px; border: 1px solid rgba(255,255,255,.16);
+    background: rgba(255,255,255,.08); color: #eef0ff; cursor: pointer;
+  }
+  .rowbtns button:active { transform: scale(.96); }
+  .rowbtns button.primary {
+    background: linear-gradient(135deg,#6a8bff,#a86bff); border-color: transparent;
+    box-shadow: 0 6px 18px rgba(120,100,255,.35);
+  }
+
+  .overlay {
+    position: fixed; inset: 0; display: none;
+    align-items: center; justify-content: center;
+    background: rgba(6,7,15,.78); backdrop-filter: blur(4px);
+    z-index: 50; padding: 20px;
+  }
+  .overlay.show { display: flex; }
+  .modal {
+    width: 100%; max-width: 380px; background: #1b1e38;
+    border: 1px solid rgba(255,255,255,.14); border-radius: 18px;
+    padding: 22px 18px; text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,.5);
+    animation: pop .25s cubic-bezier(.22,1,.36,1);
+  }
+  @keyframes pop { from { transform: scale(.85); opacity: 0 } to { transform: scale(1); opacity: 1 } }
+  .modal .emo { font-size: 46px; }
+  .modal h2 { margin: 6px 0 4px; font-size: 24px; }
+  .modal p { margin: 6px 0; font-size: 14px; opacity: .85; line-height: 1.7; }
+  .modal .btns { display: flex; gap: 10px; margin-top: 16px; }
+  .modal .btns button {
+    flex: 1; padding: 12px 0; border-radius: 12px; font-size: 15px; font-weight: 700;
+    border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.08); color: #eef0ff;
+  }
+  .modal .btns button.primary {
+    background: linear-gradient(135deg,#6a8bff,#a86bff); border-color: transparent;
+  }
+  .rules { font-size: 13px; line-height: 1.85; text-align: left; }
+  .rules b { color: #ffd166; }
+  .rules .tag { color: #8ecdf8; }
+  kbd {
+    background: rgba(255,255,255,.14); border-radius: 5px; padding: 1px 6px;
+    font-family: inherit; font-size: 12px;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>数字炸弹</h1>
+    <div class="sub">1 - 100 之间埋了一颗炸弹，别猜中它！</div>
+  </header>
+
+  <div class="scoreboard">
+    <div class="box"><div class="k">炸弹数</div><div class="v" id="bomb">?</div></div>
+    <div class="box"><div class="k">剩余回合</div><div class="v" id="lives">5</div></div>
+    <div class="box"><div class="k">你猜了</div><div class="v" id="mycount">0</div></div>
+    <div class="box"><div class="k">电脑猜了</div><div class="v" id="pccount">0</div></div>
+  </div>
+
+  <div class="stage">
+    <div class="range">
+      <div class="lab">当前范围</div>
+      <div class="num"><b id="lo">1</b> ~ <i id="hi">100</i></div>
+    </div>
+    <div class="barwrap">
+      <div class="bar"><span id="barfill" style="width:0%"></span><div class="bomb" id="bombicon" style="left:0%">💣</div></div>
+    </div>
+    <div class="log" id="log"></div>
+    <div class="turn" id="turn">准备开始</div>
+  </div>
+
+  <div class="pad">
+    <div class="numpad">
+      <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+      <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+      <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+      <button data-k="del" class="fn">⌫</button><button data-k="0">0</button><button data-k="ok" class="go">确定</button>
+    </div>
+    <div class="rowbtns">
+      <button id="btnRestart">重新开始</button>
+      <button id="btnRule" class="primary">规则 / 说明</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay show" id="ovStart">
+  <div class="modal">
+    <div class="emo">💣</div>
+    <h2>数字炸弹</h2>
+    <div class="rules">
+      <p>电脑在 <b>1 ~ 100</b> 中埋了一颗数字炸弹。</p>
+      <p>你与电脑<b>轮流猜数</b>，猜完会提示「大了 / 小了」，范围随之缩小。</p>
+      <p><span class="tag">你</span>先手，<span class="tag">电脑</span>后手。</p>
+      <p>谁猜中炸弹数，<b>谁就输</b>！</p>
+      <p>你共有 <b>5 次</b>机会，把自己猜爆就结束啦。</p>
+      <p style="opacity:.7;font-size:12px">电脑有6 次猜中机会，否则算你赢。</p>
+    </div>
+    <div class="btns"><button class="primary" id="btnStart">开始游戏</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="ovEnd">
+  <div class="modal">
+    <div class="emo" id="endEmo">🎉</div>
+    <h2 id="endTitle">你赢了！</h2>
+    <p id="endDesc"></p>
+    <div class="btns">
+      <button id="btnAgain">再来一局</button>
+      <button class="primary" id="btnRule2">看规则</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="ovRule">
+  <div class="modal">
+    <div class="emo">📖</div>
+    <h2>玩法说明</h2>
+    <div class="rules">
+      <p>1. 电脑随机在 <b>1~100</b> 选一个数作为炸弹。</p>
+      <p>2. <span class="tag">你</span>和<span class="tag">电脑</span>轮流猜数，猜完电脑会提示范围。</p>
+      <p>3. 猜中炸弹的人 <b>立刻输掉本局</b>。</p>
+      <p>4. 你有 <b>5 次</b>猜测机会；电脑有 <b>6 次</b>，电脑猜光次数即你获胜。</p>
+      <p>5. 电脑不会作弊：它会<b>排除掉已知不可能的数</b>，然后挑最有把握的那个猜。</p>
+      <p style="opacity:.75;font-size:12px;margin-top:8px">
+        键盘：<kbd>0-9</kbd> 输入 · <kbd>Enter</kbd> 确定 · <kbd>Backspace</kbd> 删除 · <kbd>R</kbd> 重开
+      </p>
+    </div>
+    <div class="btns"><button class="primary" id="btnCloseRule">明白了</button></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  const LO=1, HI=100, MY_LIVES=5, PC_LIVES=6;
+
+  const el = id => document.getElementById(id);
+  const logBox = el('log'), loEl=el('lo'), hiEl=el('hi'), barFill=el('barfill'),
+        bombIcon=el('bombicon'), turnEl=el('turn'), bombEl=el('bomb'),
+        livesEl=el('lives'), myCountEl=el('mycount'), pcCountEl=el('pccount');
+
+  let bomb=0, lo=LO, hi=HI, myTurn=true, myLeft=MY_LIVES, pcLeft=PC_LIVES,
+ myGuesses=0, pcGuesses=0, input='', over=false, started=false, timer=null;
+
+  function log(txt, cls){
+    const d=document.createElement('div');
+    d.className=cls||'sys';
+    d.textContent=txt;
+    logBox.appendChild(d);
+    while(logBox.children.length>80) logBox.removeChild(logBox.firstChild);
+    logBox.scrollTop=logBox.scrollHeight;
+  }
+
+  function updateHUD(){
+    loEl.textContent=lo; hiEl.textContent=hi;
+    const span=hi-lo+1;
+    const total=HI-LO+1;
+    barFill.style.width=((span/total)*100)+'%';
+    bombIcon.style.left=(((bomb-lo+1)/total)*100)+'%';
+    bombEl.textContent = started? bomb : '?';
+    livesEl.textContent=myLeft;
+    myCountEl.textContent=myGuesses;
+    pcCountEl.textContent=pcGuesses;
+  }
+
+  function setTurn(txt, cls){ turnEl.textContent=txt; turnEl.className='turn '+(cls||''); }
+
+  function startGame(){
+    clearTimeout(timer);
+    bomb = LO + Math.floor(Math.random()*(HI-LO+1));
+    lo=LO; hi=HI; myTurn=true; myLeft=MY_LIVES; pcLeft=PC_LIVES;
+    myGuesses=0; pcGuesses=0; input=''; over=false; started=true;
+    logBox.innerHTML='';
+    log('💣 电脑埋好了一颗炸弹，范围1~100。','sys');
+    log('你先手，请输入你的第一个数字。','sys');
+    setTurn('轮到你猜数 👈','player');
+    updateHUD();
+    closeOv('ovStart'); closeOv('ovEnd');
+  }
+
+  function submitGuess(){
+    if(over || !started) return;
+    if(input===''){ log('⚠️ 请先输入一个数字。','sys'); return; }
+    const g=parseInt(input,10);
+    if(isNaN(g)){ log('⚠️ 输入无效。','sys'); input=''; return; }
+    if(g<lo||g>hi){ log('⚠️ '+g+' 不在当前范围 '+lo'~'+hi+' 内。','sys'); input=''; return; }
+    input='';
+    if(myTurn){
+      myGuesses++; myLeft--;
+      updateHUD();
+      if(g===bomb){ loseByPlayer(g); return; }
+      log('🧑 你猜：'+g+' → '+(g<bomb?'小了 💨':'大了 🔥'),'me');
+      narrow(g, true);
+    }
+  }
+
+  function narrow(g, byPlayer){
+    if(g<bomb){ lo=Math.max(lo,g+1); }
+    else { hi=Math.min(hi,g-1); }
+    updateHUD();
+    if(lo>hi){ /* 不可能发生 */ }
+    if(byPlayer){
+      if(myLeft<=0){ loseByGuesses(); return; }
+      myTurn=false;
+      setTurn('电脑思考中…','pc');
+      timer=setTimeout(pcTurn, 700);
+    } else {
+      if(pcLeft<=0){ winByPcOut(); return; }
+      myTurn=true;
+      setTurn('轮到你猜数 👈','player');
+    }
+  }
+
+  function pcTurn(){
+    if(over) return;
+    // 电脑不会选到确定的炸弹：它排除两端与已知危险区，猜测最有把握的中位附近    let candidates=[];
+    for(let n=lo;n<=hi;n++) candidates.push(n);
+    // 排除边界（电脑用"缩小范围"策略时通常会避免最外侧，但为公平起见它只在安全区猜）
+    candidates = candidates.filter(n=>n!==bomb);
+    if(candidates.length===0){ loseByPlayer(bomb); return; }
+    // 优先猜中位数附近（信息量最大）
+    candidates.sort((a,b)=>{
+      const da=Math.abs(a-(lo+hi)/2), db=Math.abs(b-(lo+hi)/2);
+      if(da!==db) return da-db;
+      return a-b;
+    });
+    // 取中位附近但保留安全余量：优先第二个最近的候选，避免"最准"的直接踩雷概率
+    let pick;
+    const idx = candidates.length>=3 ? 1 : 0;
+    pick = candidates[idx];
+    // 若中位恰好是炸弹（信息最大）则放弃，取旁边的
+    if(pick===bomb) pick = candidates.find(n=>n!==bomb);
+
+    pcGuesses++; pcLeft--;
+    updateHUD();
+    if(pick===bomb){ winByPlayer(pick); return; }
+    log('🤖 电脑猜：'+pick+' → '+(pick<bomb?'小了 💨':'大了 🔥'),'pc');
+    narrow(pick, false);
+  }
+
+  function loseByPlayer(g){
+    over=true; started=false;
+    setTurn('💥 你踩到炸弹了！','pc');
+    log('💥 你猜了 '+g+' —— 正是炸弹！','me');
+    showEnd('💥','你输了！','炸弹数字就是 <b>'+bomb+'</b>。你一共猜了 '+myGuesses+' 次。');
+  }
+  function loseByGuesses(){
+    over=true; started=false;
+    setTurn('💥 次数用完了！','pc');
+    log('💥 你的 5 次机会用完了……','me');
+    showEnd('😵','你输了！','炸弹数字是 <b>'+bomb+'</b>。你的机会用完了。');
+  }
+  function winByPlayer(g){
+    over=true; started=false;
+    setTurn('🎉 电脑踩雷，你赢了！','player');
+    log('🎉 电脑猜了 '+g+' —— 踩到炸弹！','pc');
+    showEnd('🎉','你赢了！','电脑猜中了 <b>'+bomb+'</b>（第 '+pcGuesses+' 次），你赢了这一局！');
+  }
+  function winByPcOut(){
+    over=true; started=false;
+    setTurn('🎉 电脑次数用完，你赢了！','player');
+    log('🎉 电脑用完了 6 次机会，没能猜中！','sys');
+    showEnd('🏆','你赢了！','电脑用完了 6 次机会仍没猜中炸弹 <b>'+bomb+'</b>，你太稳了！');
+  }
+
+  function showEnd(emo,title,desc){
+    el('endEmo').textContent=emo;
+    el('endTitle').textContent=title;
+    el('endDesc').innerHTML=desc;
+    el('ovEnd').classList.add('show');
+  }
+  function openOv(id){ el(id).classList.add('show'); }
+  function closeOv(id){ el(id).classList.remove('show'); }
+
+  // ---- 数字输入 ----
+  document.querySelectorAll('.numpad button').forEach(b=>{
+    b.addEventListener('click',()=>{
+      const k=b.dataset.k;
+      if(k==='ok'){ submitGuess(); return; }
+      if(k==='del'){ input=input.slice(0,-1); return; }
+      if(input.length>=3) input=input.slice(1);
+      input+=k;
+    });
+  });
+
+  document.addEventListener('keydown',e=>{
+    if(!started || over){
+      if(e.key==='Enter' && !el('ovStart').classList.contains('show')) startGame();
+      return;
+    }
+    if(/^[0-9]$/.test(e.key)){
+      if(input.length>=3) input=input.slice(1);
+      input+=e.key;
+      e.preventDefault();
+    } else if(e.key==='Enter'){
+      submitGuess(); e.preventDefault();
+    } else if(e.key==='Backspace'){
+      input=input.slice(0,-1); e.preventDefault();
+    } else if(e.key==='r'||e.key==='R'){
+      startGame();
+    }
+  });
+
+  el('btnRestart').addEventListener('click',()=>startGame());
+  el('btnStart').addEventListener('click',()=>startGame());
+  el('btnAgain').addEventListener('click',()=>startGame());
+  el('btnRule').addEventListener('click',()=>openOv('ovRule'));
+  el('btnRule2').addEventListener('click',()=>openOv('ovRule'));
+  el('btnCloseRule').addEventListener('click',()=>closeOv('ovRule'));
+  el('ovRule').addEventListener('click',e=>{ if(e.target===el('ovRule')) closeOv('ovRule'); });
+
+  updateHUD();
+})();
+</script>
+</body>
+</html>

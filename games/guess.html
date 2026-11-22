@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>猜数字大师</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    font-family: "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+    background: radial-gradient(circle at 20% 20%, #4a2c7a 0%, transparent 55%),
+                radial-gradient(circle at 85% 80%, #1e5f74 0%, transparent 55%),
+                linear-gradient(160deg, #1b1035, #0d0a1c 60%, #071018);
+    color: #f2f3ff;
+  }
+  .wrap {
+    width: 100%;
+    max-width: 520px;
+  }
+  .card {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 22px;
+    padding: 26px 24px 24px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.55);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  h1 {
+    font-size: 30px;
+    letter-spacing: 2px;
+    text-align: center;
+    background: linear-gradient(90deg, #ffd76e, #ff8fb1, #8fe3ff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    margin-bottom: 6px;
+  }
+  .subtitle {
+    text-align: center;
+    color: #b9bedd;
+    font-size: 13px;
+    margin-bottom: 20px;
+  }
+  .hints {
+    background: rgba(0,0,0,0.25);
+    border-radius: 14px;
+    padding: 12px 14px;
+    font-size: 13px;
+    line-height: 1.8;
+    color: #cdd3f0;
+    margin-bottom: 18px;
+  }
+  .hints b { color: #ffd76e; }
+  .hints ul { padding-left: 18px; }
+  .stats {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .stat {
+    flex: 1;
+    background: rgba(255,255,255,0.07);
+    border-radius: 14px;
+    padding: 10px 6px;
+    text-align: center;
+  }
+  .stat .k { font-size: 12px; color: #a9b0d6; }
+  .stat .v { font-size: 22px; font-weight: 700; color: #fff; }
+  .guessbox { position: relative; margin-bottom: 14px; }
+  input[type="number"] {
+    width: 100%;
+    padding: 16px 18px;
+    font-size: 24px;
+    text-align: center;
+    border-radius: 14px;
+    border: 2px solid rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.08);
+    color: #fff;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+    font-weight: 700;
+  }
+  input[type="number"]:focus {
+    border-color: #8fe3ff;
+    box-shadow: 0 0 0 4px rgba(143,227,255,0.18);
+  }
+  input::-webkit-outer-spin-button,
+  input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type=number] { -moz-appearance: textfield; }
+  .btns { display: flex; gap: 10px; }
+  button {
+    flex: 1;
+    padding: 14px 10px;
+    font-size: 16px;
+    font-weight: 700;
+    border: none;
+    border-radius: 14px;
+    cursor: pointer;
+    transition: transform .12s, filter .2s, opacity .2s;
+    letter-spacing: 1px;
+  }
+  button:active { transform: scale(0.97); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-main {
+    background: linear-gradient(135deg, #ff9a3c, #ff5f9e);
+    color: #fff;
+    box-shadow: 0 8px 20px rgba(255,95,158,0.35);
+  }
+  .btn-main:hover:not(:disabled) { filter: brightness(1.08); }
+  .btn-sub {
+    background: rgba(255,255,255,0.12);
+    color: #dfe4ff;
+    border: 1px solid rgba(255,255,255,0.18);
+  }
+  .btn-sub:hover:not(:disabled) { background: rgba(255,255,255,0.2); }
+  .msg {
+    margin-top: 16px;
+    min-height: 54px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    border-radius: 14px;
+    padding: 10px 12px;
+    font-size: 17px;
+    font-weight: 700;
+    transition: background .2s, color .2s;
+  }
+  .msg.idle { background: rgba(255,255,255,0.06); color: #a9b0d6; font-weight: 500; font-size: 14px; }
+  .msg.hint { background: rgba(143,227,255,0.14); color: #9fe9ff; }
+  .msg.hit  { background: rgba(255,215,110,0.16); color: #ffd76e; }
+  .msg.err  { background: rgba(255,95,110,0.16); color: #ff9aa6; }
+  .history {
+    margin-top: 16px;
+    max-height: 140px;
+    overflow-y: auto;
+    background: rgba(0,0,0,0.22);
+    border-radius: 14px;
+    padding: 10px 12px;
+    font-size: 13px;
+  }
+  .history h3 { font-size: 13px; color: #a9b0d6; margin-bottom: 6px; font-weight: 600; }
+  .history ol { padding-left: 20px; color: #d6dbff; }
+  .history li { margin: 3px 0; }
+  .history li span { color: #9fe9ff; }
+  .history li span.up { color: #ffb36b; }
+  .history li span.down { color: #8fe3ff; }
+  .history .none { color: #7d84ab; font-size: 12px; }
+  .best { text-align:center; margin-top: 12px; font-size: 13px; color: #ffd76e; }
+  /* 庆祝 */
+  #confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 99; }
+  .conf {
+    position: absolute;
+    width: 10px; height: 14px;
+    opacity: 0;
+    animation: fall linear forwards;
+  }
+  @keyframes fall {
+    0% { opacity: 1; transform: translateY(-10vh) rotate(0deg); }
+    100% { opacity: 0; transform: translateY(110vh) rotate(720deg); }
+  }
+  .winner .card { animation: pop .6s ease; }
+  @keyframes pop {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.04); }
+    100% { transform: scale(1); }
+  }
+  @media (max-width: 420px) {
+    h1 { font-size: 25px; }
+    .stat .v { font-size: 19px; }
+  }
+</style>
+</head>
+<body>
+<div id="confetti"></div>
+
+<div class="wrap">
+  <div class="card" id="card">
+    <h1>猜数字大师</h1>
+    <div class="subtitle">电脑已想好一个 1 ~ 100 的整数，看看你能几次猜中！</div>
+
+    <div class="hints">
+      <b>玩法说明</b>
+      <ul>
+        <li>在输入框中填入你猜的数字（1~100 的整数）。</li>
+        <li>点击「猜一猜」，电脑会提示 <b>大了</b> 或 <b>小了</b>。</li>
+        <li>根据提示不断缩小范围，猜中即获胜。</li>
+        <li>系统会记录你的猜测次数，也可以点「历史」查看每一步提示。</li>
+        <li>获胜后可点击「新的一局」重新开始。</li>
+      </ul>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="k">猜测次数</div><div class="v" id="count">0</div></div>
+      <div class="stat"><div class="k">当前范围</div><div class="v" id="range">1-100</div></div>
+      <div class="stat"><div class="k">最佳纪录</div><div class="v" id="best">-</div></div>
+    </div>
+
+    <div class="guessbox">
+      <input type="number" id="input" min="1" max="100" step="1" placeholder="输入 1 ~ 100 的数字" autocomplete="off">
+    </div>
+
+    <div class="btns">
+      <button class="btn-main" id="guessBtn">猜一猜</button>
+      <button class="btn-sub" id="newBtn">新的一局</button>
+    </div>
+
+    <div class="msg idle" id="msg">准备好了吗？输入你的第一个猜测吧！</div>
+
+    <div class="history">
+      <h3>猜测历史</h3>
+      <div id="history"><span class="none">还没有任何记录。</span></div>
+    </div>
+
+    <div class="best" id="bestLine"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var target, count, min, max, over, history;
+  var el = {
+    input: document.getElementById('input'),
+    guessBtn: document.getElementById('guessBtn'),
+    newBtn: document.getElementById('newBtn'),
+    msg: document.getElementById('msg'),
+    count: document.getElementById('count'),
+    range: document.getElementById('range'),
+    best: document.getElementById('best'),
+    history: document.getElementById('history'),
+    bestLine: document.getElementById('bestLine'),
+    card: document.getElementById('card'),
+    confetti: document.getElementById('confetti')
+  };
+
+  var best = null;
+  try {
+    var saved = localStorage.getItem('guess_master_best');
+    if (saved !== null && saved !== '' && !isNaN(parseInt(saved, 10))) {
+      best = parseInt(saved, 10);
+    }
+  } catch (e) { best = null; }
+
+  function updateBest() {
+    el.best.textContent = best === null ? '-' : best + ' 次';
+    el.bestLine.textContent = best === null
+      ? '成为第一个打破纪录的人吧！'
+      : '历史最佳：' + best + ' 次，继续挑战！';
+  }
+
+  function newGame() {
+    target = Math.floor(Math.random() * 100) + 1;
+    count = 0;
+    min = 1;
+    max = 100;
+    over = false;
+    history = [];
+    el.count.textContent = '0';
+    el.range.textContent = '1-100';
+    el.input.value = '';
+    el.input.disabled = false;
+    el.guessBtn.disabled = false;
+    el.input.style.display = '';
+    setMsg('准备好了吗？输入你的第一个猜测吧！', 'idle');
+    renderHistory();
+    el.input.focus();
+  }
+
+  function setMsg(text, cls) {
+    el.msg.textContent = text;
+    el.msg.className = 'msg ' + cls;
+  }
+
+  function renderHistory() {
+    if (!history.length) {
+      el.history.innerHTML = '<span class="none">还没有任何记录。</span>';
+      return;
+    }
+    var html = '<ol>';
+    for (var i = 0; i < history.length; i++) {
+      var h = history[i];
+      var cls = h.result === '大了' ? 'up' : (h.result === '小了' ? 'down' : '');
+      var tag = h.result === '对了' ? '' : ' <span class="' + cls + '">→ ' + h.result + '</span>';
+      html += '<li>' + h.guess + tag + '</li>';
+    }
+    html += '</ol>';
+    el.history.innerHTML = html;
+    el.history.scrollTop = el.history.scrollHeight;
+  }
+
+  function updateRange() {
+    el.range.textContent = min + '-' + max;
+  }
+
+  function guess() {
+    if (over) return;
+    var raw = el.input.value.trim();
+    if (raw === '') {
+      setMsg('请先输入一个数字哦～', 'err');
+      el.input.focus();
+      return;
+    }
+    var n = parseInt(raw, 10);
+    if (isNaN(n)) {
+      setMsg('输入的数字无效，请输入 1~100 的整数。', 'err');
+      el.input.focus();
+      return;
+    }
+    if (n < 1 || n > 100) {
+      setMsg('请输入 1 到 100 之间的整数！', 'err');
+      el.input.focus();
+      return;
+    }
+
+    count++;
+    el.count.textContent = count;
+
+    if (n === target) {
+      over = true;
+      history.push({ guess: n, result: '对了' });
+      renderHistory();
+      setMsg('🎉 恭喜猜中！答案是 ' + target + '，你一共猜了 ' + count + ' 次！', 'hit');
+      el.input.disabled = true;
+      el.guessBtn.disabled = true;
+      el.card.classList.add('winner');
+      celebrate();
+      if (best === null || count < best) {
+        best = count;
+        try { localStorage.setItem('guess_master_best', String(best)); } catch (e) {}
+        updateBest();
+        el.bestLine.textContent = '🎊 新纪录！你用了 ' + best + ' 次就猜中了！';
+      }
+      el.newBtn.focus();
+    } else if (n > target) {
+      history.push({ guess: n, result: '大了' });
+      renderHistory();
+      if (n - 1 < max) max = n - 1;
+      updateRange();
+      setMsg('太大了！答案在 ' + min + ' ~ ' + max + ' 之间', 'hint');
+      el.input.value = '';
+      el.input.focus();
+    } else {
+      history.push({ guess: n, result: '小了' });
+      renderHistory();
+      if (n + 1 > min) min = n + 1;
+      updateRange();
+      setMsg('太小了！答案在 ' + min + ' ~ ' + max + ' 之间', 'hint');
+      el.input.value = '';
+      el.input.focus();
+    }
+  }
+
+  var colors = ['#ffd76e', '#ff8fb1', '#8fe3ff', '#a0f0a0', '#c9a3ff', '#ff9a3c'];
+  function celebrate() {
+    el.confetti.innerHTML = '';
+    for (var i = 0; i < 90; i++) {
+      var p = document.createElement('div');
+      p.className = 'conf';
+      p.style.left = Math.random() * 100 + 'vw';
+      p.style.background = colors[Math.floor(Math.random() * colors.length)];
+      p.style.width = (6 + Math.random() * 8) + 'px';
+      p.style.height = (10 + Math.random() * 10) + 'px';
+      p.style.animationDuration = (1.8 + Math.random() * 1.8) + 's';
+      p.style.animationDelay = (Math.random() * 0.7) + 's';
+      p.style.borderRadius = Math.random() < 0.5 ? '50%' : '2px';
+      el.confetti.appendChild(p);
+    }
+    setTimeout(function () { el.confetti.innerHTML = ''; }, 4200);
+  }
+
+  el.guessBtn.addEventListener('click', guess);
+  el.newBtn.addEventListener('click', function () {
+    el.card.classList.remove('winner');
+    newGame();
+  });
+  el.input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      guess();
+    }
+  });
+  el.input.addEventListener('focus', function () { el.input.select(); });
+
+  updateBest();
+  newGame();
+})();
+</script>
+</body>
+</html>

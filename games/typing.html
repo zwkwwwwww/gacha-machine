@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>打字小达人</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:linear-gradient(135deg,#1e3c72,#2a5298);color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:16px;user-select:none;-webkit-user-select:none;}
+h1{font-size:28px;margin:8px 0;}
+.desc{font-size:14px;opacity:.9;margin-bottom:12px;text-align:center;max-width:480px;line-height:1.5;}
+.card{background:rgba(255,255,255,.12);border-radius:16px;padding:16px;width:100%;max-width:520px;box-shadow:0 8px 24px rgba(0,0,0,.25);}
+.stats{display:flex;justify-content:space-around;margin-bottom:12px;font-size:16px;}
+.stats b{font-size:22px;color:#ffd369;}
+.wordbox{text-align:center;margin:12px 0;}
+.target{font-size:34px;letter-spacing:4px;font-weight:bold;min-height:44px;}
+.target span.correct{color:#7CFC98;}
+.target span.wrong{color:#ff6b6b;text-decoration:underline;}
+.target span.pending{color:rgba(255,255,255,.5);}
+.typedbox{min-height:36px;text-align:center;font-size:22px;letter-spacing:3px;margin:8px 0;padding:6px;border:2px dashed rgba(255,255,255,.3);border-radius:8px;}
+.typedbox.err{border-color:#ff6b6b;animation:shake .3s;}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.btn{background:#ffd369;color:#1e3c72;border:none;border-radius:10px;padding:10px 20px;font-size:16px;font-weight:bold;cursor:pointer;margin:6px;}
+.btn:active{transform:scale(.97);}
+.controls{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:8px 0;}
+.kb{display:grid;gap:6px;margin-top:12px;}
+.kb-row{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;}
+.key{min-width:34px;height:42px;border:none;border-radius:8px;background:rgba(255,255,255,.18);color:#fff;font-size:16px;font-weight:bold;cursor:pointer;flex:0 0 auto;padding:0 8px;}
+.key:active{background:rgba(255,255,255,.35);transform:scale(.95);}
+.key.wide{min-width:70px;}
+.result{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);align-items:center;justify-content:center;z-index:10;}
+.result.show{display:flex;}
+.resultbox{background:#fff;color:#1e3c72;border-radius:16px;padding:24px;text-align:center;max-width:320px;width:90%;}
+.resultbox h2{margin-bottom:12px;}
+.resultbox p{margin:6px 0;font-size:16px;}
+.resultbox .rating{font-size:24px;font-weight:bold;color:#2a5298;margin:8px 0;}
+.resultbox .btn{background:#2a5298;color:#fff;}
+@media(max-width:420px){.target{font-size:28px;}.key{min-width:30px;height:38px;font-size:14px;}}
+</style>
+</head>
+<body>
+<h1>打字小达人</h1>
+<p class="desc">屏幕给出随机英文单词，60 秒内照着打。点击字母按钮或使用键盘输入，Backspace 删除。答对一个单词计一分，游戏结束显示速度评级。</p>
+<div class="card">
+  <div class="stats">
+    <div>时间 <b id="time">60</b>s</div>
+    <div>正确 <b id="score">0</b></div>
+    <div>速度 <b id="wpm">0</b> WPM</div>
+  </div>
+  <div class="wordbox">
+    <div class="target" id="target"></div>
+    <div class="typedbox" id="typedbox"></div>
+  </div>
+  <div class="controls">
+    <button class="btn" id="startBtn">开始游戏</button>
+  </div>
+  <div class="kb" id="kb"></div>
+</div>
+
+<div class="result" id="result">
+  <div class="resultbox">
+    <h2>游戏结束</h2>
+    <p>正确单词：<b id="rScore">0</b></p>
+    <p>正确字符：<b id="rChars">0</b></p>
+    <p>速度：<b id="rWpm">0</b> WPM</p>
+    <div class="rating" id="rRating"></div>
+    <button class="btn" id="restartBtn">再玩一次</button>
+  </div>
+</div>
+
+<script>
+const words = ['apple','banana','orange','grape','melon','peach','cherry','lemon','mango','berry','happy','smile','laugh','music','dance','piano','guitar','violin','flute','drum','tiger','lion','zebra','horse','sheep','rabbit','monkey','panda','koala','eagle','river','ocean','mountain','forest','desert','island','planet','star','moon','cloud','rain','snow','wind','storm','thunder','light','shadow','dream','magic','wonder','bright','shine','glow','spark','flame','heart','brave','smart','quick','fast','slow','strong','gentle','kind','sweet','fresh','clean','clear','sharp','smooth','rough','soft','hard','warm','cool','cold','hot','fire','water','earth','stone','metal','wood','paper','glass','plastic','rubber','cotton','silk','wool','linen','nylon','denim','velvet','satin','lace','ribbon','button','zipper','pocket','collar','sleeve','button','needle','thread','fabric','pattern','design','color','shape','size','weight','length','width','height','depth','angle','circle','square','triangle','rectangle','diamond','hexagon','octagon','sphere','cube','pyramid','cone','cylinder','prism','oval','spiral','wave','curve','line','point','dot','dash','arrow','star','cross','plus','minus','equal','divide','multiply','percent','number','letter','word','sentence','paragraph','chapter','title','author','reader','writer','editor','publisher','library','school','teacher','student','class','lesson','homework','exam','grade','score','point','level','stage','round','match','game','play','fun','joy','smile','laugh','happy','cheer','cheerful','excited','calm','peace','quiet','silent','noise','sound','voice','music','song','dance','rhythm','beat','tempo','melody','harmony','chord','note','scale','tune','pitch','tone','volume','loud','soft','high','low','fast','slow','quick','steady','rapid','swift','agile','nimble','brisk','lively','energetic','active','passive','static','dynamic','motion','movement','action','reaction','force','power','energy','strength','weakness','speed','pace','rate','flow','current','stream','river','creek','brook','pond','lake','sea','ocean','bay','gulf','strait','channel','canal','harbor','port','dock','pier','bridge','tunnel','road','street','avenue','highway','path','trail','track','lane','alley','route','journey','trip','travel','voyage','tour','excursion','expedition','adventure','quest','mission','task','goal','aim','target','objective','purpose','reason','cause','effect','result','outcome','consequence','impact','influence','change','growth','progress','development','improvement','success','failure','victory','defeat','win','lose','draw','tie','score','point','goal','basket','touchdown','homerun','ace','serve','volley','kick','pass','shoot','score','win','champion','trophy','medal','award','prize','gift','present','surprise','party','celebration','festival','holiday','vacation','weekend','morning','afternoon','evening','night','dawn','dusk','noon','midnight','today','tomorrow','yesterday','soon','later','early','late','now','then','always','never','often','sometimes','rarely','seldom','frequently','usually','generally','normally','typically','mostly','mainly','primarily','chiefly','especially','particularly','specifically','exactly','precisely','approximately','roughly','about','around','nearly','almost','quite','rather','fairly','pretty','very','too','so','such','really','truly','indeed','certainly','surely','definitely','absolutely','positively','clearly','obviously','evidently','apparently','seemingly','probably','possibly','maybe','perhaps','likely','unlikely','sure','unsure','doubtful','uncertain','unknown','known','familiar','strange','weird','odd','unusual','normal','common','rare','unique','special','ordinary','regular','standard','typical','classic','traditional','modern','ancient','old','new','young','fresh','recent','current','present','past','future','next','last','first','second','third','final','last','previous','prior','following','subsequent','later','earlier','before','after','during','while','when','where','how','why','what','who','which','that','this','these','those','here','there','everywhere','somewhere','anywhere','nowhere','anyone','everyone','someone','no one','anything','everything','something','nothing','all','some','any','none','few','many','much','more','most','less','least','several','various','different','same','similar','alike','equal','unequal','greater','less','larger','smaller','bigger','tinier','huge','tiny','giant','mini','massive','enormous','immense','vast','great','large','big','small','little','tiny','miniature','micro','macro','mega','giga','tera','peta','exa','zetta','yotta','kilo','hecto','deca','deci','centi','milli','micro','nano','pico','femto','atto','zepto','yocto'];
+
+let running=false, timeLeft=60, score=0, correctChars=0, typed='', currentWord='';
+let timerId=null;
+
+const targetEl=document.getElementById('target');
+const typedbox=document.getElementById('typedbox');
+const timeEl=document.getElementById('time');
+const scoreEl=document.getElementById('score');
+const wpmEl=document.getElementById('wpm');
+const startBtn=document.getElementById('startBtn');
+const kbEl=document.getElementById('kb');
+const resultEl=document.getElementById('result');
+
+function pickWord(){
+  let w;
+  do { w = words[Math.floor(Math.random()*words.length)]; } while(w===currentWord && words.length>1);
+  currentWord=w; typed='';
+}
+
+function render(){
+  targetEl.innerHTML='';
+  for(let i=0;i<currentWord.length;i++){
+    const span=document.createElement('span');
+    span.textContent=currentWord[i];
+    if(i<typed.length){
+      span.className = typed[i]===currentWord[i]?'correct':'wrong';
+    } else {
+      span.className='pending';
+    }
+    targetEl.appendChild(span);
+  }
+  typedbox.textContent=typed;
+  // color typedbox
+  let ok=true;
+  for(let i=0;i<typed.length;i++){ if(typed[i]!==currentWord[i]){ ok=false;break;} }
+  typedbox.classList.toggle('err', typed.length>0 && !ok);
+  timeEl.textContent=timeLeft;
+  scoreEl.textContent=score;
+  const wpm = running||score? Math.round((correctChars/5)/( (60-timeLeft||1)/60 )) : 0;
+  // simpler: wpm based on correct words avg; use correctChars/5 per minute elapsed
+  let elapsed = 60 - timeLeft;
+  if(elapsed<1) elapsed=1;
+  const wpm2 = Math.round((correctChars/5)/(elapsed/60));
+  wpmEl.textContent = (running||timeLeft===0)? wpm2 : 0;
+}
+
+function flashError(){
+  typedbox.classList.add('err');
+  setTimeout(()=>typedbox.classList.remove('err'),300);
+}
+
+function onKey(ch){
+  if(!running) return;
+  if(ch==='Backspace'){
+    typed=typed.slice(0,-1);
+    render();
+    return;
+  }
+  if(!/^[a-zA-Z]$/.test(ch)) return;
+  ch=ch.toLowerCase();
+  typed += ch;
+  // check completion
+  if(typed.length >= currentWord.length){
+    if(typed === currentWord){
+      score++;
+      correctChars += currentWord.length;
+      pickWord();
+    } else {
+      // reset typed
+      typed='';
+      flashError();
+    }
+  }
+  render();
+}
+
+function startGame(){
+  score=0; correctChars=0; timeLeft=60; typed='';
+  pickWord();
+  running=true;
+  resultEl.classList.remove('show');
+  startBtn.textContent='重开';
+  if(timerId) clearInterval(timerId);
+  timerId=setInterval(tick,1000);
+  render();
+}
+
+function tick(){
+  timeLeft--;
+  if(timeLeft<=0){ timeLeft=0; endGame(); }
+  render();
+}
+
+function endGame(){
+  running=false;
+  if(timerId){ clearInterval(timerId); timerId=null; }
+  showResult();
+}
+
+function showResult(){
+  document.getElementById('rScore').textContent=score;
+  document.getElementById('rChars').textContent=correctChars;
+  const elapsed=60;
+  const wpm = Math.round((correctChars/5)/(elapsed/60));
+  document.getElementById('rWpm').textContent=wpm;
+  let rating;
+  if(score>=30) rating='优秀 🏆';
+  else if(score>=20) rating='良好 👍';
+  else if(score>=10) rating='及格 🙂';
+  else rating='需练习 💪';
+  document.getElementById('rRating').textContent=rating;
+  resultEl.classList.add('show');
+}
+
+// keyboard UI
+const rows = ['qwertyuiop','asdfghjkl','zxcvbnm'];
+const kbContainer=document.getElementById('kb');
+rows.forEach(r=>{
+  const row=document.createElement('div');
+  row.className='kb-row';
+  for(const c of r){
+    const btn=document.createElement('button');
+    btn.className='key';
+    btn.textContent=c;
+    btn.addEventListener('click',()=>onKey(c));
+    row.appendChild(btn);
+  }
+  kbContainer.appendChild(row);
+});
+const row=document.createElement('div');
+row.className='kb-row';
+const bs=document.createElement('button');
+bs.className='key wide';
+bs.textContent='退格';
+bs.addEventListener('click',()=>onKey('Backspace'));
+row.appendChild(bs);
+kbContainer.appendChild(row);
+
+// physical keyboard
+document.addEventListener('keydown',e=>{
+  if(e.key==='Backspace'){ e.preventDefault(); onKey('Backspace'); }
+  else if(/^[a-zA-Z]$/.test(e.key)){ onKey(e.key); }
+  else if(e.key==='Enter' && !running){ startGame(); }
+});
+
+startBtn.addEventListener('click',startGame);
+document.getElementById('restartBtn').addEventListener('click',()=>{ resultEl.classList.remove('show'); startGame(); });
+
+render();
+</script>
+</body>
+</html>

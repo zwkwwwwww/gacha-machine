@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>骰子大战</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;height:100%}
+  body{
+    font-family:"PingFang SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;
+    background:radial-gradient(circle at 50% 0%,#3a2b57 0%,#1d1430 55%,#120d20 100%);
+    color:#f4f0ff;
+    display:flex;align-items:center;justify-content:center;
+    min-height:100%;padding:12px;user-select:none;
+  }
+  .wrap{
+    width:100%;max-width:460px;background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.12);border-radius:20px;
+    box-shadow:0 12px 40px rgba(0,0,0,.45);
+    padding:16px 14px 18px;
+  }
+  h1{
+    margin:0 0 4px;text-align:center;font-size:26px;letter-spacing:4px;
+    background:linear-gradient(90deg,#ffd76e,#ff8a5b,#ff6ea9,#8ad7ff);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .sub{text-align:center;font-size:12px;color:#b9b0d6;margin-bottom:12px}
+  .scoreboard{
+    display:flex;align-items:center;justify-content:space-around;
+    background:rgba(0,0,0,.25);border-radius:14px;padding:10px 6px;margin-bottom:12px;
+  }
+  .side{flex:1;text-align:center;min-width:0}
+  .side .name{font-size:14px;color:#cfc7e8;margin-bottom:2px}
+  .side .val{font-size:32px;font-weight:700;line-height:1.1}
+  .side .tag{font-size:11px;color:#8f86ad}
+  .p-side .val{color:#ffd76e}
+  .c-side .val{color:#8ad7ff}
+  .mid{font-size:13px;color:#9c93bb;text-align:center;padding:0 4px}
+  .mid b{display:block;font-size:20px;color:#ff8a5b}
+  .arena{
+    position:relative;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));
+    border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:14px 10px;margin-bottom:12px;
+  }
+  .row{display:flex;justify-content:space-around;align-items:center;gap:6px}
+  .row+.row{margin-top:14px;padding-top:14px;border-top:1px dashed rgba(255,255,255,.12)}
+  .plabel{font-size:12px;color:#b0a7cf;text-align:center;margin-bottom:6px}
+  .dice{display:flex;gap:10px}
+  .die{
+    width:54px;height:54px;border-radius:12px;
+    background:#fff6e0;box-shadow:inset 0 -5px 0 rgba(0,0,0,.12),0 5px 10px rgba(0,0,0,.35);
+    display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:6px;
+    transition:transform .18s ease;
+  }
+  .die .pip{width:100%;height:100%;border-radius:50%;background:#2a1f3d;align-self:center;justify-self:center}
+  .die.rolling{animation:shake .35s infinite}
+  @keyframes shake{
+    0%{transform:rotate(0) scale(1)}
+    25%{transform:rotate(-12deg) scale(1.06)}
+    50%{transform:rotate(12deg) scale(1.06)}
+    75%{transform:rotate(-7deg) scale(1.03)}
+    100%{transform:rotate(0) scale(1)}
+  }
+  .die.win{box-shadow:inset 0 -5px 0 rgba(0,0,0,.12),0 0 0 3px #ffd76e,0 6px 16px rgba(255,215,110,.5)}
+  .die.lose{opacity:.55}
+  .sum{
+    text-align:center;font-size:13px;color:#e7e1ff;margin-top:6px
+  }
+  .sum b{font-size:20px;color:#ff8a5b;margin-left:4px}
+  .vs{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    font-size:20px;font-weight:800;color:#ff8a5b;text-shadow:0 2px 8px rgba(0,0,0,.6)
+  }
+  .msg{
+    text-align:center;min-height:44px;font-size:15px;color:#ffe9b0;
+    padding:8px 10px;margin-bottom:12px;line-height:1.5;
+    background:rgba(0,0,0,.2);border-radius:12px;border:1px solid rgba(255,255,255,.08)
+  }
+  .msg .hl{color:#ffd76e;font-weight:700}
+  .btn{
+    width:100%;padding:14px 10px;border:none;border-radius:14px;cursor:pointer;
+    font-size:19px;font-weight:700;letter-spacing:2px;color:#3a1e00;
+    background:linear-gradient(180deg,#ffd76e,#ff9d3f);
+    box-shadow:0 5px 0 #c96b16,0 8px 18px rgba(255,157,63,.35);
+    transition:transform .08s ease,box-shadow .08s ease;
+  }
+  .btn:active{transform:translateY(4px);box-shadow:0 1px 0 #c96b16}
+  .btn.ghost{
+    background:linear-gradient(180deg,#6b5aa8,#4a3c7d);color:#efeaff;
+    box-shadow:0 5px 0 #2f2550;font-size:16px;
+  }
+  .btn.ghost:active{box-shadow:0 1px 0 #2f2550}
+  .btns{display:flex;gap:10px}
+  .btns .btn{flex:1}
+  .help{
+    margin-top:14px;font-size:12.5px;color:#a79ec6;line-height:1.8;
+    background:rgba(0,0,0,.2);border-radius:12px;padding:10px 12px;
+  }
+  .help h3{margin:0 0 4px;font-size:13px;color:#ffd76e}
+  .help kbd{
+    background:rgba(255,255,255,.12);border-radius:5px;padding:1px 6px;
+    border:1px solid rgba(255,255,255,.2);font-size:11px;color:#fff
+  }
+  .overlay{
+    position:fixed;inset:0;background:rgba(10,7,20,.85);backdrop-filter:blur(4px);
+    display:none;align-items:center;justify-content:center;padding:20px;z-index:50;
+  }
+  .overlay.show{display:flex}
+  .modal{
+    background:linear-gradient(180deg,#3a2b57,#241a3d);border:1px solid rgba(255,255,255,.15);
+    border-radius:20px;padding:24px 20px;text-align:center;max-width:340px;width:100%;
+    box-shadow:0 16px 50px rgba(0,0,0,.6)
+  }
+  .modal h2{margin:0 0 6px;font-size:30px;letter-spacing:3px}
+  .modal p{color:#c6bedf;font-size:14px;margin:6px 0 16px}
+  .modal .btn{width:100%}
+  .log{
+    margin-top:10px;font-size:11.5px;color:#8f86ad;text-align:center;line-height:1.7;
+    max-height:78px;overflow:auto
+  }
+  @media(max-width:380px){
+    .die{width:46px;height:46px}
+    .btn{font-size:17px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎲 骰子大战</h1>
+  <div class="sub">你 vs 电脑 · 各掷两颗骰子 · 先得 10 分获胜</div>
+
+  <div class="scoreboard">
+    <div class="side p-side">
+      <div class="name">👤 玩家</div>
+      <div class="val" id="pScore">0</div>
+      <div class="tag">目标 10 分</div>
+    </div>
+    <div class="mid">VS<b id="round">第 1 回合</b></div>
+    <div class="side c-side">
+      <div class="name">🤖 电脑</div>
+      <div class="val" id="cScore">0</div>
+      <div class="tag">目标 10 分</div>
+    </div>
+  </div>
+
+  <div class="arena">
+    <div class="row">
+      <div class="plabel">玩家</div>
+      <div class="dice" id="pDice">
+        <div class="die" id="pd0"></div>
+        <div class="die" id="pd1"></div>
+      </div>
+    </div>
+    <div class="vs">VS</div>
+    <div class="row">
+      <div class="plabel">电脑</div>
+      <div class="dice" id="cDice">
+        <div class="die" id="cd0"></div>
+        <div class="die" id="cd1"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="msg" id="msg">点击下方「掷骰子」开始！</div>
+
+  <div class="btns">
+    <button class="btn" id="rollBtn">🎲 掷骰子</button>
+    <button class="btn ghost" id="resetBtn">↻ 重开</button>
+  </div>
+
+  <div class="log" id="log"></div>
+
+  <div class="help">
+    <h3>📖 操作说明</h3>
+    · 点击 <kbd>掷骰子</kbd> 或按键盘 <kbd>空格</kbd> / <kbd>回车</kbd> 掷骰。<br>
+    · 每回合你与电脑各掷两颗骰子，<b>两颗点数之和</b>大者得分（相等则双方不得分）。<br>
+    · 先到 <b>10 分</b>者获胜。手机触屏直接点按钮即可。<br>
+    · 点击 <kbd>重开</kbd> 随时清零重新开始。
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h2 id="ovTitle">🎉 你赢了！</h2>
+    <p id="ovText"></p>
+    <button class="btn" id="againBtn">再来一局</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var PIPS = {
+    1:[[1,1]],
+    2:[[0,0],[2,2]],
+    3:[[0,0],[1,1],[2,2]],
+    4:[[0,0],[0,2],[2,0],[2,2]],
+    5:[[0,0],[0,2],[1,1],[2,0],[2,2]],
+    6:[[0,0],[0,2],[1,0],[1,2],[2,0],[2,2]]
+  };
+
+  var pScore=0, cScore=0, round=1, busy=false, finished=false;
+  var elMsg=document.getElementById('msg');
+  var elLog=document.getElementById('log');
+  var elOv=document.getElementById('overlay');
+  var logs=[];
+
+  function el(id){return document.getElementById(id);}
+
+  function renderDie(dieEl, val){
+    var html='';
+    for(var r=0;r<3;r++)for(var c=0;c<3;c++)html+='<span class="pip" style="visibility:hidden"></span>';
+    var map={};
+    for(var i=0;i<PIPS[val].length;i++){
+      var p=PIPS[val][i];
+      map[p[0]*3+p[1]]=1;
+    }
+    var idx=0;
+    var out='';
+    for(var r2=0;r2<3;r2++)for(var c2=0;c2<3;c2++){
+      out+='<span class="pip" style="visibility:'+(map[r2*3+c2]?'visible':'hidden')+'"></span>';
+      idx++;
+    }
+    dieEl.innerHTML=out;
+  }
+
+  function setDie(elId,val){
+    renderDie(el(elId), val);
+  }
+
+  function randomDie(){return 1+Math.floor(Math.random()*6);}
+
+  function addLog(txt){
+    logs.unshift(txt);
+    if(logs.length>12)logs.pop();
+    elLog.innerHTML = logs.map(function(l){return '· '+l;}).join('<br>');
+  }
+
+  function updateScores(){
+    el('pScore').textContent=pScore;
+    el('cScore').textContent=cScore;
+    el('round').textContent='第 '+round+' 回合';
+  }
+
+  function markResult(pv,cv){
+    var pds=[el('pd0'),el('pd1')], cds=[el('cd0'),el('cd1')];
+    pds.forEach(function(d){d.classList.remove('win','lose');});
+    cds.forEach(function(d){d.classList.remove('win','lose');});
+    if(pv>cv){pds.forEach(function(d){d.classList.add('win');});cds.forEach(function(d){d.classList.add('lose');});}
+    else if(cv>pv){cds.forEach(function(d){d.classList.add('win');});pds.forEach(function(d){d.classList.add('lose');});}
+  }
+
+  function rollAnimation(){
+    var dice=[el('pd0'),el('pd1'),el('cd0'),el('cd1')];
+    dice.forEach(function(d){d.classList.add('rolling');});
+    var t=setInterval(function(){
+      dice.forEach(function(d){renderDie(d, randomDie());});
+    },70);
+    setTimeout(function(){
+      clearInterval(t);
+      dice.forEach(function(d){d.classList.remove('rolling');});
+    },620);
+  }
+
+  function showOverlay(win,title,text){
+    el('ovTitle').textContent=title;
+    el('ovText').textContent=text;
+    elOv.classList.add('show');
+  }
+
+  function doRoll(){
+    if(busy||finished)return;
+    busy=true;
+    el('rollBtn').textContent='掷骰中…';
+    elMsg.innerHTML='🎲 骰子滚动中…';
+    el('pd0').classList.remove('win','lose');
+    el('pd1').classList.remove('win','lose');
+    el('cd0').classList.remove('win','lose');
+    el('cd1').classList.remove('win','lose');
+    rollAnimation();
+
+    setTimeout(function(){
+      var p1=randomDie(), p2=randomDie();
+      var c1=randomDie(), c2=randomDie();
+      setDie('pd0',p1); setDie('pd1',p2);
+      setDie('cd0',c1); setDie('cd1',c2);
+      var pv=p1+p2, cv=c1+c2;
+      markResult(pv,cv);
+
+      var txt='';
+      if(pv>cv){
+        pScore++;
+        txt='🎉 <span class="hl">你赢了这一回合！</span> 你的点数 <span class="hl">'+pv+'</span> ，电脑 '+cv+' ，得分 +1';
+        addLog('第'+round+'回合：你 '+p1+'+'+p2+'='+pv+' vs 电脑 '+c1+'+'+c2+'='+cv+' → 你得分');
+      }else if(cv>pv){
+        cScore++;
+        txt='😢 <span class="hl">电脑赢了这一回合！</span> 你的点数 '+pv+' ，电脑 <span class="hl">'+cv+'</span> ，电脑得分 +1';
+        addLog('第'+round+'回合：你 '+p1+'+'+p2+'='+pv+' vs 电脑 '+c1+'+'+c2+'='+cv+' → 电脑得分');
+      }else{
+        txt='🤝 <span class="hl">平局！</span> 两边都是 '+pv+' 点，本回合双方均不得分';
+        addLog('第'+round+'回合：你 '+p1+'+'+p2+'='+pv+' vs 电脑 '+c1+'+'+c2+'='+cv+' → 平局');
+      }
+      elMsg.innerHTML=txt;
+      updateScores();
+
+      if(pScore>=10||cScore>=10){
+        finished=true;
+        busy=false;
+        el('rollBtn').textContent='🎲 掷骰子';
+        if(pScore>=10&&cScore>=10){
+          elMsg.innerHTML='🏆 <span class="hl">双方同时到达 10 分，平局！</span>';
+          showOverlay('🤝 平局！','双方同时到达 10 分，来一场真正的对决吧！');
+        }else if(pScore>=10){
+          elMsg.innerHTML='🏆 <span class="hl">恭喜！你先到达 10 分，胜利！</span>';
+          showOverlay('🎉 你赢了！','你以 '+pScore+' : '+cScore+' 击败了电脑！');
+        }else{
+          elMsg.innerHTML='💀 <span class="hl">电脑先到达 10 分，你输了！</span>';
+          showOverlay('😢 电脑获胜','电脑以 '+cScore+' : '+pScore+' 击败了你，再来一次吧！');
+        }
+        return;
+      }
+
+      round++;
+      updateScores();
+      busy=false;
+      el('rollBtn').textContent='🎲 掷骰子';
+      setTimeout(function(){
+        if(!finished) elMsg.innerHTML=txt+'<br><span style="font-size:13px;color:#a79ec6">再点一次继续第 '+round+' 回合</span>';
+      },1400);
+    },640);
+  }
+
+  function resetGame(){
+    pScore=0;cScore=0;round=1;busy=false;finished=false;logs=[];
+    elLog.innerHTML='';
+    elOv.classList.remove('show');
+    el('rollBtn').textContent='🎲 掷骰子';
+    setDie('pd0',1);setDie('pd1',1);setDie('cd0',1);setDie('cd1',1);
+    var d=[el('pd0'),el('pd1'),el('cd0'),el('cd1')];
+    d.forEach(function(x){x.classList.remove('win','lose','rolling');});
+    updateScores();
+    elMsg.innerHTML='🎲 新的一局开始！点击「掷骰子」出手，先到 <span class="hl">10 分</span> 者获胜。';
+    addLog('新游戏开始：目标 10 分');
+  }
+
+  el('rollBtn').addEventListener('click',doRoll);
+  el('resetBtn').addEventListener('click',resetGame);
+  el('againBtn').addEventListener('click',resetGame);
+
+  document.addEventListener('keydown',function(e){
+    if(e.code==='Space'||e.code==='Enter'||e.key===' '){
+      if(elOv.classList.contains('show')){ resetGame(); }
+      else { e.preventDefault(); doRoll(); }
+    }
+    if(e.key==='r'||e.key==='R'){ resetGame(); }
+  });
+
+  // 防止双击缩放
+  var lastTouch=0;
+  document.addEventListener('touchend',function(e){
+    var now=Date.now();
+    if(now-lastTouch<300) e.preventDefault();
+    lastTouch=now;
+  },{passive:false});
+
+  resetGame();
+})();
+</script>
+</body>
+</html>

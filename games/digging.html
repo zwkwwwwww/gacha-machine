@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>挖宝小队</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    font-family: "PingFang SC","Microsoft YaHei",sans-serif;
+    background: linear-gradient(160deg,#3a2b1a 0%,#5b4326 60%,#2b1d10 100%);
+    min-height:100vh; display:flex; flex-direction:column; align-items:center;
+    padding:14px; color:#f4e3c1; user-select:none;
+  }
+  h1 { font-size:26px; margin:6px 0 4px; text-shadow:0 2px 0 #1a1208; letter-spacing:2px; }
+  .subtitle { font-size:12px; opacity:.75; margin-bottom:10px; }
+  .panel {
+    width:100%; max-width:420px; background:rgba(0,0,0,.28);
+    border:2px solid #8a6a3a; border-radius:12px; padding:10px 14px; margin-bottom:10px;
+  }
+  .stats { display:flex; justify-content:space-between; font-size:14px; margin-bottom:8px; }
+  .stats b { color:#ffd75e; }
+  .bar-wrap { background:#241a0d; border-radius:8px; height:16px; overflow:hidden; border:1px solid #8a6a3a; }
+  .bar { height:100%; background:linear-gradient(90deg,#e2543a,#f0a13a,#ffd75e); width:100%; transition:width .3s; }
+  .bar-label { font-size:11px; opacity:.8; margin-top:3px; }
+  #grid {
+    display:grid; grid-template-columns:repeat(5,1fr); gap:8px;
+    width:100%; max-width:420px;
+  }
+  .cell {
+    aspect-ratio:1; border-radius:10px; cursor:pointer; position:relative;
+    background:linear-gradient(180deg,#a5794a 0%,#7d5533 60%,#5e3f24 100%);
+    border:2px solid #4a3118; box-shadow:inset 0 3px 0 rgba(255,255,255,.25), inset 0 -4px 0 rgba(0,0,0,.3);
+    display:flex; align-items:center; justify-content:center;
+    font-size:clamp(24px,8vw,36px); transition:transform .08s;
+  }
+  .cell:active { transform:scale(.94); }
+  .cell.dug {
+    background:linear-gradient(180deg,#3a2a18,#241a0d);
+    box-shadow:inset 0 4px 8px rgba(0,0,0,.6); cursor:default;
+    animation:pop .25s;
+  }
+  @keyframes pop { 0%{transform:scale(.7)} 60%{transform:scale(1.12)} 100%{transform:scale(1)} }
+  .cell.shake { animation:shake .35s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+  .hint { font-size:12px; opacity:.75; text-align:center; margin-top:10px; line-height:1.7; }
+  button {
+    font-family:inherit; font-size:18px; padding:12px 46px; margin:12px 0 6px;
+    background:linear-gradient(180deg,#f2b53a,#c9821e); color:#3a2408;
+    border:none; border-radius:10px; font-weight:bold; cursor:pointer;
+    box-shadow:0 4px 0 #8a5a12; letter-spacing:2px;
+  }
+  button:active { transform:translateY(3px); box-shadow:0 1px 0 #8a5a12; }
+  #log {
+    width:100%; max-width:420px; font-size:13px; height:52px; overflow-y:auto;
+    background:rgba(0,0,0,.25); border-radius:8px; padding:6px 10px; margin-top:10px;
+    border:1px solid #6b512c;
+  }
+  #overlay {
+    position:fixed; inset:0; background:rgba(0,0,0,.75); display:none;
+    align-items:center; justify-content:center; z-index:10; padding:20px;
+  }
+  #overlay .box {
+    background:linear-gradient(160deg,#5b4326,#2b1d10); border:2px solid #ffd75e;
+    border-radius:16px; padding:28px 32px; text-align:center; max-width:340px; width:100%;
+    animation:pop .35s;
+  }
+  #overlay h2 { font-size:24px; color:#ffd75e; margin-bottom:12px; }
+  #overlay p { font-size:15px; line-height:1.8; margin-bottom:16px; }
+  .emoji-btn { font-size:30px; margin-top:14px; padding:0; background:none; border:none; box-shadow:none; }
+  .emoji-btn:active { transform:none; }
+</style>
+</head>
+<body>
+  <h1>⛏️ 挖宝小队</h1>
+  <div class="subtitle">点击土块挖掘 · 体力有限 · 小心地洞！</div>
+
+  <div class="panel">
+    <div class="stats">
+      <span>体力：<b id="staminaTxt">15</b>/15</span>
+      <span>金币：<b id="scoreTxt">0</b></span>
+      <span>已挖：<b id="dugTxt">0</b>/25</span>
+    </div>
+    <div class="bar-wrap"><div class="bar" id="bar"></div></div>
+    <div class="bar-label" id="tip">挖到宝藏得金币，掉进地洞会额外消耗 3 点体力！</div>
+  </div>
+
+  <div id="grid"></div>
+  <div id="log"></div>
+  <div class="hint">
+    💰 金币 +10　💎 宝石 +30　🎁 宝箱 +50　🕳️ 地洞 -3 体力　⬜ 空<br>
+    每挖一格消耗 1 点体力，体力用完即结算，尽量多挖宝少踩坑！
+  </div>
+  <button id="restartBtn">重新开始</button>
+
+  <div id="overlay">
+    <div class="box">
+      <h2 id="ovTitle"></h2>
+      <p id="ovText"></p>
+      <button id="ovBtn">再来一局</button>
+      <button class="emoji-btn" id="closeBtn">🔍 继续查看场地</button>
+    </div>
+  </div>
+
+<script>
+(function(){
+  var SIZE = 5, MAX_STAM = 15;
+  var grid, stamina, score, dugCount, playing;
+  var el = function(id){ return document.getElementById(id); };
+  var gridEl = el('grid'), logEl = el('log');
+
+  function log(msg, color){
+    var d = document.createElement('div');
+    d.textContent = '· ' + msg;
+    if(color) d.style.color = color;
+    logEl.appendChild(d);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  function shuffle(a){
+    for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; }
+    return a;
+  }
+
+  function buildBoard(){
+    // 内容分配：6金币 4宝石 1宝箱 5地洞 9空
+    var types = ['coin','coin','coin','coin','coin','coin',
+                 'gem','gem','gem','gem','chest',
+                 'pit','pit','pit','pit','pit'];
+    while(types.length < SIZE*SIZE) types.push('empty');
+    return shuffle(types);
+  }
+
+  var ICON = { coin:'💰', gem:'💎', chest:'🎁', pit:'🕳️', empty:'⬜' };
+
+  function updateUI(){
+    el('staminaTxt').textContent = Math.max(0, stamina);
+    el('scoreTxt').textContent = score;
+    el('dugTxt').textContent = dugCount;
+    el('bar').style.width = Math.max(0, stamina / MAX_STAM * 100) + '%';
+  }
+
+  function endGame(){
+    playing = false;
+    var title, text;
+    if(score >= 150){ title = '🏆 传奇挖宝王！'; }
+    else if(score >= 80){ title = '🥇 挖宝小队队长！'; }
+    else if(score >= 40){ title = '🥉 还不错的收成'; }
+    else { title = '🌱 空手而归……'; }
+    text = '最终收获：' + score + ' 金币\n挖了 ' + dugCount + ' 格，剩余体力 ' + Math.max(0,stamina) + ' 点\n\n再挖一局试试手气？';
+    el('ovTitle').textContent = title;
+    el('ovText').textContent = text;
+    el('overlay').style.display = 'flex';
+  }
+
+  function dig(idx, cell){
+    if(!playing || cell.classList.contains('dug')) return;
+    var type = grid[idx];
+    cell.classList.add('dug');
+    cell.textContent = ICON[type];
+    stamina--;
+    dugCount++;
+
+    if(type === 'pit'){
+      stamina -= 3;
+      cell.classList.add('shake');
+      log('哎哟！掉进了地洞，额外损失 3 点体力！', '#ff8a6a');
+    } else if(type === 'coin'){
+      score += 10; log('挖到一袋金币！+10', '#ffd75e');
+    } else if(type === 'gem'){
+      score += 30; log('闪闪发光的宝石！+30', '#8ad4ff');
+    } else if(type === 'chest'){
+      score += 50; log('🎉 神秘宝箱！+50 金币！', '#a4ff8a');
+    } else {
+      log('只有普通的泥土……');
+    }
+
+    updateUI();
+    if(stamina <= 0) endGame();
+  }
+
+  function start(){
+    grid = buildBoard();
+    stamina = MAX_STAM; score = 0; dugCount = 0; playing = true;
+    logEl.innerHTML = '';
+    log('探险开始！祝你好运～', '#f4e3c1');
+    el('overlay').style.display = 'none';
+
+    gridEl.innerHTML = '';
+    for(var i=0;i<SIZE*SIZE;i++){
+      (function(i){
+        var c = document.createElement('div');
+        c.className = 'cell';
+        c.addEventListener('click', function(){ dig(i, c); });
+        gridEl.appendChild(c);
+      })(i);
+    }
+    updateUI();
+  }
+
+  el('restartBtn').addEventListener('click', start);
+  el('ovBtn').addEventListener('click', start);
+  el('closeBtn').addEventListener('click', function(){ el('overlay').style.display='none'; });
+
+  start();
+})();
+</script>
+</body>
+</html>

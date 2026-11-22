@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>地牢勇者</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { background:#1a1420; color:#e8dfc8; font-family:"Microsoft YaHei","PingFang SC",sans-serif;
+         display:flex; flex-direction:column; align-items:center; min-height:100vh; padding:10px; user-select:none; }
+  h1 { font-size:20px; color:#ffd257; margin-bottom:6px; text-shadow:0 2px 4px #000; letter-spacing:2px; }
+  #hud { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-bottom:8px; font-size:14px; }
+  .chip { background:#2b2136; border:1px solid #4d3f63; border-radius:6px; padding:4px 10px; white-space:nowrap; }
+  #hpbar { width:100px; height:12px; background:#3a1520; border-radius:6px; overflow:hidden; vertical-align:middle; display:inline-block; margin-left:4px; }
+  #hpfill { height:100%; background:linear-gradient(90deg,#e74c3c,#ff7b5c); width:100%; }
+  #board { display:grid; gap:2px; background:#0d0a12; padding:6px; border-radius:8px; border:2px solid #4d3f63; }
+  .cell { width:34px; height:34px; display:flex; align-items:center; justify-content:center;
+          font-size:20px; border-radius:4px; background:#241b2f; }
+  .wall { background:#4d3f63; }
+  .fog { background:#0d0a12; }
+  .btn { background:#3d2f52; color:#ffd257; border:1px solid #6b5a8a; border-radius:8px;
+         padding:8px 18px; font-size:15px; cursor:pointer; margin-top:10px; }
+  .btn:active { background:#5a4a7a; }
+  #msg { margin-top:8px; font-size:13px; color:#b9a8d4; text-align:center; min-height:18px; max-width:360px; }
+  #pad { display:grid; grid-template-columns:repeat(3,56px); grid-template-rows:repeat(2,50px); gap:6px; margin-top:12px; }
+  #pad button { font-size:20px; background:#3d2f52; border:1px solid #6b5a8a; border-radius:10px; color:#fff; cursor:pointer; }
+  #pad button:active { background:#6b5a8a; }
+  #help { margin-top:10px; font-size:12px; color:#8f7fae; text-align:center; line-height:1.7; }
+  #overlay { position:fixed; inset:0; background:rgba(10,6,16,.85); display:none;
+             flex-direction:column; align-items:center; justify-content:center; z-index:9; }
+  #overlay h2 { font-size:26px; color:#ff6b5c; margin-bottom:14px; }
+  #overlay p { font-size:15px; margin-bottom:6px; color:#e8dfc8; }
+</style>
+</head>
+<body>
+<h1>⚔ 地牢勇者 ⚔</h1>
+<div id="hud">
+  <span class="chip">❤️ <span id="hp">20/20</span><span id="hpbar"><span id="hpfill"></span></span></span>
+  <span class="chip">🪙 金币 <b id="gold">0</b></span>
+  <span class="chip">🕳️ 第 <b id="floor">1</b> 层</span>
+  <span class="chip">🏅 得分 <b id="score">0</b></span>
+</div>
+<div id="board"></div>
+<div id="msg"></div>
+<button class="btn" id="restart">🔄 重新开始</button>
+<div id="pad">
+  <span></span><button data-d="up">▲</button><span></span>
+  <button data-d="left">◀</button><button data-d="down">▼</button><button data-d="right">▶</button>
+</div>
+<div id="help">
+  操作：方向键 / WASD 移动（或点击上方按钮）<br>
+  走到怪物位置 = 攻击它；怪物靠近会反击<br>
+  🪙 金币加分 · 🧪 药水回血 8 点 · 🕳️ 楼梯通往更深层<br>
+  怪物随层数变强，坚持得越久得分越高！
+</div>
+<div id="overlay"><h2 id="otitle"></h2><p id="oinfo"></p><button class="btn" onclick="newGame()">再来一局</button></div>
+
+<script>
+const W=10,H=10;
+const board=document.getElementById('board'),msgEl=document.getElementById('msg');
+const overlay=document.getElementById('overlay');
+let G; // 游戏状态
+
+function newGame(){
+  G={hp:20,maxhp:20,atk:3,gold:0,floor:1,over:false,
+     map:[],monsters:[],items:{},px:0,py:0,sx:0,sy:0,seen:{}};
+  overlay.style.display='none';
+  genLevel();
+  say('你踏入了地牢第一层……小心怪物！');
+  draw();
+}
+
+function genLevel(){
+  // 生成墙壁
+  const m=[];
+  for(let y=0;y<H;y++){m.push([]);for(let x=0;x<W;x++){
+    m[y][x]=(x===0||y===0||x===W-1||y===H-1||Math.random()<0.16)?1:0;}}
+  // 玩家位置
+  do{G.px=Math.floor(Math.random()*W);G.py=Math.floor(Math.random()*H);}while(m[G.py][G.px]);
+  m[G.py][G.px]=0;
+  // 连通性：从玩家洪泛
+  const seen=new Set([G.py*W+G.px]),q=[[G.px,G.py]];
+  while(q.length){const [x,y]=q.pop();
+    [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{
+      const nx=x+dx,ny=y+dy;
+      if(nx>=0&&ny>=0&&nx<W&&ny<H&&!m[ny][nx]&&!seen.has(ny*W+nx)){seen.add(ny*W+nx);q.push([nx,ny]);}});}
+  const free=[...seen].filter(k=>k!==G.py*W+G.px).map(k=>({x:k%W,y:Math.floor(k/W)}));
+  free.sort(()=>Math.random()-0.5);
+  // 楼梯
+  const s=free.pop(); G.sx=s.x; G.sy=s.y;
+  G.monsters=[]; G.items={};
+  const nMon=1+Math.floor(Math.random()*2)+Math.floor(G.floor*0.8);
+  const nGold=3, nPot=1+(Math.random()<0.5?1:0);
+  for(let i=0;i<nMon&&free.length;i++){
+    const c=free.pop();
+    const strong=G.floor>=3&&Math.random()<0.4;
+    G.monsters.push({x:c.x,y:c.y,hp:3+G.floor+(strong?2:0),maxhp:3+G.floor+(strong?2:0),
+      atk:1+Math.floor(G.floor/2)+(strong?1:0),strong});
+  }
+  for(let i=0;i<nGold+nPot&&free.length;i++){
+    const c=free.pop(); G.items[c.y*W+c.x]=(i<nGold)?'gold':'potion';
+  }
+  G.map=m; G.seen=new Set([G.py*W+G.px]);
+}
+
+function reveal(){
+  const {px,py}=G;
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+    const x=px+dx,y=py+dy;
+    if(x>=0&&y>=0&&x<W&&y<H)G.seen.add(y*W+x);
+  }
+}
+
+function draw(){
+  board.style.gridTemplateColumns=`repeat(${W},34px)`;
+  let html='';
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    let cls='cell',txt='';
+    if(!G.seen.has(y*W+x)){cls+=' fog';}
+    else if(G.map[y][x]){cls+=' wall';}
+    else{
+      if(G.px===x&&G.py===y)txt='🧙';
+      else{
+        const mon=G.monsters.find(m=>m.x===x&&m.y===y);
+        if(mon)txt=mon.strong?'💀':'👹';
+        else if(G.sx===x&&G.sy===y)txt='🕳️';
+        else if(G.items[y*W+x]==='gold')txt='🪙';
+        else if(G.items[y*W+x]==='potion')txt='🧪';
+      }
+    }
+    html+=`<div class="${cls}">${txt}</div>`;
+  }
+  board.innerHTML=html;
+  document.getElementById('hp').textContent=G.hp+'/'+G.maxhp;
+  document.getElementById('hpfill').style.width=Math.max(0,G.hp/G.maxhp*100)+'%';
+  document.getElementById('gold').textContent=G.gold;
+  document.getElementById('floor').textContent=G.floor;
+  document.getElementById('score').textContent=score();
+  updateHud();
+}
+function score(){return G.gold*10+(G.floor-1)*50;}
+function updateHud(){}
+function say(t){msgEl.textContent=t;}
+
+const DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+function act(dir){
+  if(G.over)return;
+  const [dx,dy]=DIRS[dir],nx=G.px+dx,ny=G.py+dy;
+  const mon=G.monsters.find(m=>m.x===nx&&m.y===ny);
+  if(mon){ // 攻击
+    const dmg=G.atk+Math.floor(Math.random()*3);
+    mon.hp-=dmg;
+    if(mon.hp<=0){
+      G.monsters=G.monsters.filter(m=>m!==mon);
+      G.gold+=2; say(`你击败了怪物！(+2🪙) 造成 ${dmg} 点伤害`);
+    }else say(`你攻击怪物，造成 ${dmg} 点伤害（剩 ${mon.hp} 血）`);
+  }else if(G.map[ny]&&G.map[ny][nx]===0){
+    G.px=nx;G.py=ny;reveal();
+    const key=ny*W+nx;
+    if(G.items[key]==='gold'){G.gold+=1;delete G.items[key];say('捡到一枚金币 🪙 +1');}
+    else if(G.items[key]==='potion'){delete G.items[key];
+      G.hp=Math.min(G.maxhp,G.hp+8);say('喝下药水 🧪 回复 8 点生命！');}
+    else if(nx===G.sx&&ny===G.sy){
+      G.floor++;genLevel();reveal();
+      say(`你走下楼梯，来到第 ${G.floor} 层……怪物更强了！`);
+      draw();return;
+    }
+  }else{ say('前方是墙壁，走不通。'); draw(); return; }
+  monsterTurn();
+  if(G.hp<=0){G.hp=0;gameOver();return;}
+  draw();
+}
+
+function monsterTurn(){
+  for(const m of G.monsters){
+    if(Math.abs(m.x-G.px)+Math.abs(m.y-G.py)===1){
+      const dmg=m.atk+Math.floor(Math.random()*2);
+      G.hp-=dmg; say(`${m.strong?'💀骷髅':'👹怪物'}攻击了你，受到 ${dmg} 点伤害！`);
+      if(G.hp<=0)return;
+    }else{
+      // 追踪：优先较大距离的轴
+      const dx=Math.sign(G.px-m.x),dy=Math.sign(G.py-m.y);
+      const tryMoves=Math.abs(G.px-m.x)>=Math.abs(G.py-m.y)?[[dx,0],[0,dy]]:[[0,dy],[dx,0]];
+      for(const [mx,my] of tryMoves){
+        const nx=m.x+mx,ny=m.y+my;
+        if((mx||my)&&G.map[ny]&&!G.map[ny][nx]&&!G.monsters.some(o=>o!==m&&o.x===nx&&o.y===ny)&&!(nx===G.px&&ny===G.py)){
+          m.x=nx;m.y=ny;break;
+        }
+      }
+    }
+  }
+}
+
+function gameOver(){
+  G.over=true;
+  document.getElementById('otitle').textContent='☠️ 你被击败了';
+  document.getElementById('oinfo').innerHTML=`到达第 ${G.floor} 层 · 金币 ${G.gold} · 最终得分 <b style="color:#ffd257">${score()}</b>`;
+  overlay.style.display='flex';
+  draw();
+}
+
+document.getElementById('pad').addEventListener('click',e=>{
+  const d=e.target.dataset.d; if(d)act(d);
+});
+document.getElementById('restart').onclick=newGame;
+document.addEventListener('keydown',e=>{
+  const map={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',
+             w:'up',s:'down',a:'left',d:'right',W:'up',S:'down',A:'left',D:'right'};
+  const dir=map[e.key];
+  if(dir){e.preventDefault();act(dir);}
+});
+newGame();
+</script>
+</body>
+</html>

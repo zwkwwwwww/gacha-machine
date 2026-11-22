@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>暗夜幸存者</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#0a0a14;font-family:"Microsoft YaHei",sans-serif;color:#ddd;touch-action:none}
+#ui{position:fixed;inset:0;pointer-events:none;z-index:5}
+#topbar{position:absolute;top:8px;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:5px}
+#time{font-size:26px;font-weight:bold;color:#ffd76a;text-shadow:0 0 8px #ff9c2a}
+#stat{font-size:13px;color:#9ab}
+#hpbar{width:60%;max-width:340px;height:12px;background:#301015;border:1px solid #602;border-radius:6px;overflow:hidden}
+#hpfill{height:100%;width:100%;background:linear-gradient(90deg,#e33,#f66);transition:width .15s}
+#xpbar{width:60%;max-width:340px;height:6px;background:#102030;border:1px solid #235;border-radius:4px;overflow:hidden}
+#xpfill{height:100%;width:0%;background:linear-gradient(90deg,#2af,#8ef);transition:width .1s}
+#overlay{position:fixed;inset:0;background:rgba(5,5,15,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:20;text-align:center;padding:16px}
+#overlay h1{font-size:34px;color:#ffd76a;text-shadow:0 0 14px #ff8c2a;margin-bottom:8px}
+#overlay p{font-size:14px;color:#aab;line-height:1.7;max-width:420px}
+#overlay .btn{pointer-events:auto;margin-top:16px;padding:12px 40px;font-size:20px;background:linear-gradient(180deg,#ff9c2a,#e05a00);border:none;border-radius:8px;color:#fff;cursor:pointer;font-weight:bold}
+#overlay .btn:active{transform:scale(.95)}
+#lvup{position:fixed;inset:0;background:rgba(5,5,15,.75);display:none;flex-direction:column;align-items:center;justify-content:center;z-index:15;gap:10px}
+#lvup h2{color:#8ef;font-size:24px;margin-bottom:6px;text-shadow:0 0 10px #2af}
+.choice{pointer-events:auto;width:260px;padding:12px;background:#141a2c;border:1px solid #3a5;border-radius:8px;cursor:pointer;text-align:left}
+.choice b{color:#7f7;font-size:16px;display:block}
+.choice span{font-size:12px;color:#99a}
+.choice:active{background:#1e2a44}
+#touch{position:fixed;left:0;right:0;bottom:0;height:150px;z-index:8;display:none}
+#joy{position:absolute;left:22px;bottom:34px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.18)}
+#knob{position:absolute;left:33px;top:33px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.3)}
+#hint{position:fixed;bottom:10px;right:12px;font-size:11px;color:#667;z-index:6}
+canvas{display:block}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="ui">
+  <div id="topbar">
+    <div id="time">00:00</div>
+    <div id="stat">等级 1 ｜ 击杀 0</div>
+    <div id="xpbar"><div id="xpfill"></div></div>
+    <div id="hpbar"><div id="hpfill"></div></div>
+  </div>
+</div>
+<div id="touch">
+  <div id="joy"><div id="knob"></div></div>
+</div>
+<div id="hint">WASD/方向键移动</div>
+<div id="lvup"><h2>✦ 升级！选择强化 ✦</h2><div id="choices"></div></div>
+<div id="overlay">
+  <h1>暗夜幸存者</h1>
+  <p>暗夜降临，怪物源源不断。<br>
+  你的武器会<b style="color:#7f7">自动攻击</b>，你只需<b style="color:#f66">灵活走位</b>躲避怪群。<br>
+  拾取<b style="color:#2af">经验宝石</b>升级武器，看你能存活多久！<br>
+  电脑：WASD / 方向键移动　　手机：拖动左下摇杆</p>
+  <button class="btn" id="startBtn">开始游戏</button>
+</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let W,H;function resize(){W=cv.width=innerWidth;H=cv.height=innerHeight;}resize();addEventListener('resize',resize);
+const rand=(a,b)=>a+Math.random()*(b-a);
+let G,keys={},joyV={x:0,y:0},running=false;
+
+const UPGRADES=[
+ {n:'刀刃伤害',d:'攻击伤害 +3',f:s=>s.atk+=3},
+ {n:'迅捷身法',d:'移动速度 +12%',f:s=>s.spd*=1.12},
+ {n:'多重飞刀',d:'同时飞出的刀 +1',f:s=>s.nKnives++},
+ {n:'快速投掷',d:'攻击间隔 -15%',f:s=>s.cd*=0.85},
+ {n:'穿甲利刃',d:'飞刀可穿透 +1 个敌人',f:s=>s.pierce++},
+ {n:'强健体魄',d:'最大生命 +20 并回满',f:s=>{s.maxHp+=20;s.hp=s.maxHp;}},
+ {n:'拾取磁石',d:'拾取范围 +40%',f:s=>s.mag*=1.4},
+];
+
+function newGame(){
+ const cx=W/2,cy=H/2;
+ return{
+  t:0,over:false,spawnT:0,kills:0,
+  p:{x:cx,y:cy,r:14,hp:100,maxHp:100,spd:2.2,lv:1,xp:0,need:5,atk:8,nKnives:1,cd:500,pierce:0,mag:80,cdT:0},
+  en:[],kn:[],gems:[],parts:[]
+ };
+}
+
+function spawnEnemy(){
+ const p=G.p,side=Math.floor(rand(0,4));let x,y;
+ if(side===0){x=rand(0,W);y=-30}else if(side===1){x=W+30;y=rand(0,H)}
+ else if(side===2){x=rand(0,W);y=H+30}else{x=-30;y=rand(0,H)}
+ const t=G.t;
+ let hp=10+t/25,sp=1.0+t/240,pts=1;
+ if(t>40&&Math.random()<0.18){hp*=3;sp*=0.75;pts=5;} // 精英怪
+ G.en.push({x,y,r:hp>40?18:11,hp,maxHp:hp,sp,pts,ang:0});
+}
+
+function fire(){
+ const p=G.p;
+ for(let i=0;i<p.nKnives;i++){
+  const near=G.en.reduce((b,e)=>{const d=(e.x-p.x)**2+(e.y-p.y)**2;return d<b.d?{d,e}:b;},{d:1e18,e:null}).e;
+  let a=near?Math.atan2(near.y-p.y,near.x-p.x):rand(0,6.28);
+  a+=(i-(p.nKnives-1)/2)*0.18;
+  G.kn.push({x:p.x,y:p.y,vx:Math.cos(a)*7,vy:Math.sin(a)*7,life:70,left:p.pierce});
+ }
+}
+
+function addXP(v){const p=G.p;p.xp+=v;
+ while(p.xp>=p.need){p.xp-=p.need;p.lv++;p.need=Math.ceil(p.need*1.5+3);levelUp();}}
+
+function levelUp(){
+ running=false;const box=document.getElementById('lvup'),ch=document.getElementById('choices');
+ ch.innerHTML='';
+ const pool=[...UPGRADES].sort(()=>Math.random()-.5).slice(0,3);
+ pool.forEach(u=>{const b=document.createElement('div');b.className='choice';
+  b.innerHTML=`<b>${u.n}</b><span>${u.d}</span>`;
+  b.onclick=()=>{u.f(G.p);box.style.display='none';running=true;};ch.appendChild(b);});
+ box.style.display='flex';
+}
+
+function boom(x,y,c,n=8){for(let i=0;i<n;i++)G.parts.push({x,y,vx:rand(-3,3),vy:rand(-3,3),life:20,c});}
+
+function loop(){
+ requestAnimationFrame(loop);
+ if(!running||!G)return;
+ G.t+=1/60;G.spawnT-=1;
+ const p=G.p;
+ // 生成怪
+ const rate=Math.max(8,40-G.t/4);
+ if(G.spawnT<=0){spawnEnemy();G.spawnT=rate;}
+ if(G.t>90&&Math.random()<0.004)spawnEnemy();
+ // 输入
+ let ix=0,iy=0;
+ if(keys.w||keys.ArrowUp)iy--;if(keys.s||keys.ArrowDown)iy++;
+ if(keys.a||keys.ArrowLeft)ix--;if(keys.d||keys.ArrowRight)ix++;
+ ix+=joyV.x;iy+=joyV.y;
+ const L=Math.hypot(ix,iy)||1;if(L>1){ix/=L;iy/=L;}
+ p.x+=ix*p.spd;p.y+=iy*p.spd;
+ p.x=Math.max(16,Math.min(W-16,p.x));p.y=Math.max(16,Math.min(H-16,p.y));
+ // 攻击
+ p.cdT--;if(p.cdT<=0){fire();p.cdT=p.cd/60*60;}
+ // 飞刀
+ for(let i=G.kn.length-1;i>=0;i--){const k=G.kn[i];k.x+=k.vx;k.y+=k.vy;k.life--;
+  if(k.life<=0||k.x<-50||k.x>W+50||k.y<-50||k.y>H+50){G.kn.splice(i,1);continue;}
+  for(let j=G.en.length-1;j>=0;j--){const e=G.en[j];
+   if((k.x-e.x)**2+(k.y-e.y)**2<(e.r+6)**2){
+    e.hp-=p.atk;boom(k.x,k.y,'#cfa',3);
+    if(e.hp<=0){G.kills++;boom(e.x,e.y,'#f55',10);
+     const n=e.pts;for(let g=0;g<n;g++)G.gems.push({x:e.x+rand(-8,8),y:e.y+rand(-8,8)});
+     G.en.splice(j,1);}
+    if(k.left>0){k.left--;break;}else{G.kn.splice(i,1);break;}
+   }}}
+ // 怪物
+ for(const e of G.en){const a=Math.atan2(p.y-e.y,p.x-e.x);
+  e.x+=Math.cos(a)*e.sp;e.y+=Math.sin(a)*e.sp;e.ang=a;
+  const d2=(e.x-p.x)**2+(e.y-p.y)**2;
+  if(d2<(e.r+p.r)**2){p.hp-=0.4+G.t/300;if(p.hp<=0){gameOver();return;}}}
+ // 宝石
+ for(let i=G.gems.length-1;i>=0;i--){const g=G.gems[i];
+  const d=Math.hypot(p.x-g.x,p.y-g.y);
+  if(d<p.mag){const a=Math.atan2(p.y-g.y,p.x-g.x);const s=Math.min(6,(p.mag-d)/10);
+   g.x+=Math.cos(a)*s;g.y+=Math.sin(a)*s;}
+  if(d<14){addXP(1);boom(g.x,g.y,'#2af',4);G.gems.splice(i,1);}}
+ // 粒子
+ for(let i=G.parts.length-1;i>=0;i--){const q=G.parts[i];q.x+=q.vx;q.y+=q.vy;q.life--;if(q.life<=0)G.parts.splice(i,1);}
+ draw();updateUI();
+}
+
+function draw(){
+ ctx.fillStyle='#0a0a14';ctx.fillRect(0,0,W,H);
+ // 网格
+ ctx.strokeStyle='rgba(60,70,110,.15)';ctx.lineWidth=1;
+ const gs=60,ox=(G.p.x)%gs,oy=(G.p.y)%gs;
+ ctx.beginPath();
+ for(let x=-ox;x<W;x+=gs){ctx.moveTo(x,0);ctx.lineTo(x,H);}
+ for(let y=-oy;y<H;y+=gs){ctx.moveTo(0,y);ctx.lineTo(W,y);}
+ ctx.stroke();
+ // 宝石
+ for(const g of G.gems){ctx.fillStyle='#2af';ctx.save();ctx.translate(g.x,g.y);ctx.rotate(Math.PI/4);
+  ctx.shadowColor='#2af';ctx.shadowBlur=6;ctx.fillRect(-4,-4,8,8);ctx.restore();}
+ // 怪
+ for(const e of G.en){ctx.fillStyle=e.pts>1?'#b0f':'#e44';ctx.save();ctx.shadowColor=e.pts>1?'#a0f':'#e00';ctx.shadowBlur=8;
+  ctx.beginPath();ctx.arc(e.x,e.y,e.r,0,6.28);ctx.fill();ctx.restore();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(e.x+Math.cos(e.ang)*e.r*.4,e.y+Math.sin(e.ang)*e.r*.4,2,0,6.28);ctx.fill();}
+ // 飞刀
+ for(const k of G.kn){ctx.strokeStyle='#eec';ctx.lineWidth=3;ctx.beginPath();
+  ctx.moveTo(k.x-k.vx*2,k.y-k.vy*2);ctx.lineTo(k.x+k.vx*1.5,k.y+k.vy*1.5);ctx.stroke();}
+ // 玩家
+ const p=G.p;ctx.save();ctx.translate(p.x,p.y);
+ ctx.fillStyle='#6cf';ctx.shadowColor='#2af';ctx.shadowBlur=14;
+ ctx.beginPath();ctx.arc(0,0,p.r,0,6.28);ctx.fill();
+ ctx.shadowBlur=0;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,0,5,0,6.28);ctx.fill();
+ ctx.restore();
+ // 粒子
+ for(const q of G.parts){ctx.globalAlpha=q.life/20;ctx.fillStyle=q.c;ctx.fillRect(q.x-2,q.y-2,4,4);}
+ ctx.globalAlpha=1;
+}
+
+function updateUI(){
+ const m=Math.floor(G.t/60),s=Math.floor(G.t%60);
+ document.getElementById('time').textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+ document.getElementById('stat').textContent=`等级 ${G.p.lv} ｜ 击杀 ${G.kills}`;
+ document.getElementById('hpfill').style.width=(G.p.hp/G.p.maxHp*100)+'%';
+ document.getElementById('xpfill').style.width=(G.p.xp/G.p.need*100)+'%';
+}
+
+function gameOver(){
+ running=false;boom(G.p.x,G.p.y,'#fff',24);
+ const ov=document.getElementById('overlay');
+ const m=Math.floor(G.t/60),s=Math.floor(G.t%60);
+ ov.innerHTML=`<h1>你被黑夜吞没了…</h1>
+ <p>存活时间 <b style="color:#ffd76a;font-size:22px">${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}</b><br>
+ 等级 ${G.p.lv} ｜ 击杀 ${G.kills}</p>
+ <button class="btn" id="againBtn">重新开始</button>`;
+ ov.style.display='flex';
+ document.getElementById('againBtn').onclick=start;
+}
+
+function start(){
+ document.getElementById('overlay').style.display='none';
+ document.getElementById('lvup').style.display='none';
+ G=newGame();running=true;
+ if('ontouchstart' in window){document.getElementById('touch').style.display='block';}
+}
+
+document.getElementById('startBtn').onclick=start;
+
+// 键盘
+addEventListener('keydown',e=>{keys[e.key]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();});
+addEventListener('keyup',e=>{keys[e.key]=false;});
+
+// 摇杆
+const joy=document.getElementById('joy'),knob=document.getElementById('knob');
+let joyId=null;
+function setKnob(dx,dy){knob.style.left=(33+dx)+'px';knob.style.top=(33+dy)+'px';}
+joy.addEventListener('touchstart',e=>{e.preventDefault();joyId=e.changedTouches[0].identifier;},{passive:false});
+addEventListener('touchmove',e=>{
+ if(joyId===null)return;
+ for(const t of e.changedTouches){if(t.identifier===joyId){
+  const r=joy.getBoundingClientRect();let dx=t.clientX-(r.left+55),dy=t.clientY-(r.top+55);
+  const L=Math.hypot(dx,dy);if(L>40){dx=dx/L*40;dy=dy/L*40;}
+  setKnob(dx,dy);joyV={x:dx/40,y:dy/40};
+ }}},{passive:true});
+addEventListener('touchend',e=>{
+ for(const t of e.changedTouches){if(t.identifier===joyId){joyId=null;joyV={x:0,y:0};setKnob(0,0);}}
+});
+// 防滚动
+document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+
+loop();
+</script>
+</body>
+</html>

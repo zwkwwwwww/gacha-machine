@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>饼干帝国</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:linear-gradient(135deg,#ff9a3c,#ff6b35);color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:12px;}
+h1{margin:8px 0;font-size:26px;text-shadow:0 2px 0 rgba(0,0,0,.2);}
+.desc{font-size:14px;opacity:.95;text-align:center;max-width:560px;margin-bottom:10px;line-height:1.5;}
+.panel{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:10px;}
+button{padding:10px 16px;font-size:15px;border:none;border-radius:8px;background:#fff;color:#d35400;font-weight:bold;cursor:pointer;touch-action:manipulation;}
+button:active{transform:scale(.97);}
+button.secondary{background:#7e5109;color:#fff;}
+button:disabled{opacity:.5;pointer-events:none;}
+.hud{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:560px;margin-bottom:8px;}
+.hud span{background:rgba(0,0,0,.25);border-radius:6px;padding:5px 10px;font-size:14px;font-weight:bold;}
+.status{min-height:22px;font-size:15px;color:#ffe082;margin:4px 0;text-align:center;max-width:560px;}
+.bigcookie{font-size:96px;background:none;border:none;line-height:1;padding:6px;cursor:pointer;filter:drop-shadow(0 4px 0 rgba(0,0,0,.25));}
+.bigcookie:active{transform:scale(.92);}
+.box{background:rgba(0,0,0,.3);border-radius:10px;padding:12px;max-width:560px;width:100%;margin-bottom:10px;}
+.box h2{font-size:18px;margin-bottom:8px;}
+.box p{font-size:14px;line-height:1.6;margin-bottom:8px;}
+.shopitem{display:flex;justify-content:space-between;align-items:center;gap:8px;background:rgba(255,255,255,.12);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:14px;}
+.shopitem b{font-size:14px;}
+.shopitem .meta{flex:1;}
+.ach{font-size:14px;line-height:1.8;}
+.ach .got{color:#ffe082;}
+.ach .miss{opacity:.55;}
+#winBox{display:none;}
+#winBox.show{display:block;}
+</style>
+</head>
+<body>
+<h1>饼干帝国 🏭</h1>
+<div class="desc">从一块饼干起家：点饼干攒钱，买烤箱、店铺、工厂，让饼干自己生饼干！累计赚到 100 万块饼干，帝国就建成了。离开后工厂还会继续生产（最多结算 8 小时）。</div>
+<div class="hud" id="hud"></div>
+<div class="status" id="status">点一点大饼干，开始你的帝国！</div>
+<button class="bigcookie" id="cookieBtn" aria-label="点饼干">🍪</button>
+<div class="status" id="clickTip">每次点击 +1 🍪</div>
+<div class="box"><h2>🏭 生产线</h2><div id="shopList"></div></div>
+<div class="box"><h2>✨ 升级</h2><div id="upgList"></div></div>
+<div class="box"><h2>🏆 成就 <span id="achCount"></span></h2><div class="ach" id="achList"></div></div>
+<div class="box" id="winBox"><h2>🎉 饼干帝国建成！</h2><p id="winText"></p><div class="panel"><button id="againBtn">继续经营</button></div></div>
+<div class="panel"><button id="saveBtn" class="secondary">💾 存档</button><button id="resetBtn" class="secondary">🔄 重新开始</button></div>
+<div class="status" id="best">累计赚取 —</div>
+<script>
+var BUILDINGS=[
+ {id:"hand",name:"饼干小手",emoji:"🤏",desc:"每秒 +0.1",cps:0.1,base:15},
+ {id:"oven",name:"家庭烤箱",emoji:"🏠",desc:"每秒 +1",cps:1,base:100},
+ {id:"shop",name:"饼干店铺",emoji:"🏪",desc:"每秒 +8",cps:8,base:1100},
+ {id:"factory",name:"饼干工厂",emoji:"🏭",desc:"每秒 +47",cps:47,base:12000},
+ {id:"bank",name:"饼干银行",emoji:"🏦",desc:"每秒 +260",cps:260,base:130000},
+ {id:"ship",name:"饼干星舰",emoji:"🚀",desc:"每秒 +1400",cps:1400,base:1400000}
+];
+var UPGRADES=[
+ {id:"finger",name:"金手指",emoji:"👆",desc:"每次点击 ×2",price:100},
+ {id:"glove",name:"糖霜手套",emoji:"🧤",desc:"每次点击 ×2",price:5000},
+ {id:"tray",name:"黄金烤盘",emoji:"🥇",desc:"每次点击 ×2",price:100000}
+];
+var ACHS=[
+ {id:"first",name:"第一块饼干",desc:"点一下大饼干",check:function(){return S.totalClicks>=1;}},
+ {id:"c100",name:"百饼干富翁",desc:"累计赚取 100 块饼干",check:function(){return S.totalEarned>=100;}},
+ {id:"c10k",name:"万饼干大亨",desc:"累计赚取 10,000 块饼干",check:function(){return S.totalEarned>=10000;}},
+ {id:"b10",name:"小作坊",desc:"拥有 10 座建筑",check:function(){return totalBuildings()>=10;}},
+ {id:"b50",name:"工业巨头",desc:"拥有 50 座建筑",check:function(){return totalBuildings()>=50;}},
+ {id:"cps100",name:"全自动",desc:"每秒产量达到 100",check:function(){return cps()>=100;}},
+ {id:"empire",name:"饼干帝国",desc:"累计赚取 1,000,000 块饼干",check:function(){return S.totalEarned>=1000000;}}
+];
+var SAVE_KEY="cookieempire_save_v1";
+var WIN_TARGET=1000000;
+var OFFLINE_CAP=8*3600;
+function freshState(){return {cookies:0,totalEarned:0,totalClicks:0,buildings:{},upgrades:[],achs:[],won:false,savedAt:Date.now()}; }
+var S=freshState();
+function el(id){return document.getElementById(id);}
+function setStatus(t){var e=el("status");if(e)e.textContent=t;}
+function fmt(n){
+ if(n>=1000000)return (n/1000000).toFixed(2)+"M";
+ if(n>=10000)return (n/1000).toFixed(1)+"K";
+ if(n>=1000)return Math.floor(n).toLocaleString("en-US");
+ if(n>=100)return Math.floor(n).toString();
+ return (Math.floor(n*10)/10).toString();
+}
+function owned(id){return S.buildings[id]||0;}
+function totalBuildings(){var t=0;for(var k in S.buildings)t+=S.buildings[k];return t;}
+function costOf(b){return Math.floor(b.base*Math.pow(1.15,owned(b.id)));}
+function cps(){var t=0;for(var i=0;i<BUILDINGS.length;i++)t+=BUILDINGS[i].cps*owned(BUILDINGS[i].id);return t;}
+function clickVal(){var v=1;for(var i=0;i<S.upgrades.length;i++)v*=2;return v;}
+function earn(n){S.cookies+=n;S.totalEarned+=n;}
+function clickCookie(){S.totalClicks++;earn(clickVal());checkAch();render();}
+function buyBuilding(id){
+ var b=null;for(var i=0;i<BUILDINGS.length;i++)if(BUILDINGS[i].id===id)b=BUILDINGS[i];
+ if(!b)return false;
+ var c=costOf(b);
+ if(S.cookies<c)return false;
+ S.cookies-=c;S.buildings[id]=owned(id)+1;
+ setStatus("买下"+b.emoji+b.name+"！现在每秒 +"+fmt(cps())+" 🍪");
+ checkAch();save();render();return true;
+}
+function buyUpgrade(id){
+ var u=null;for(var i=0;i<UPGRADES.length;i++)if(UPGRADES[i].id===id)u=UPGRADES[i];
+ if(!u||S.upgrades.indexOf(id)>=0)return false;
+ if(S.cookies<u.price)return false;
+ S.cookies-=u.price;S.upgrades.push(id);
+ setStatus("升级"+u.emoji+u.name+"！每次点击 +"+fmt(clickVal())+" 🍪");
+ checkAch();save();render();return true;
+}
+function checkAch(){
+ for(var i=0;i<ACHS.length;i++){
+  var a=ACHS[i];
+  if(S.achs.indexOf(a.id)<0&&a.check()){S.achs.push(a.id);setStatus("🏆 成就解锁："+a.name+"！");}
+ }
+ if(!S.won&&S.totalEarned>=WIN_TARGET){
+  S.won=true;
+  var w=el("winBox");if(w)w.classList.add("show");
+  var wt=el("winText");if(wt)wt.textContent="累计赚取 "+fmt(S.totalEarned)+" 块饼干，用了 "+S.totalClicks+" 次点击、"+totalBuildings()+" 座建筑。帝国属于你，继续经营还能冲更高！";
+ }
+}
+function offlineGain(seconds){return cps()*Math.min(Math.max(seconds,0),OFFLINE_CAP);}
+function save(){S.savedAt=Date.now();try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){}}
+function load(){
+ try{
+  var raw=localStorage.getItem(SAVE_KEY);
+  if(!raw)return false;
+  var d=JSON.parse(raw);
+  if(!d||typeof d.cookies!=="number"||typeof d.totalEarned!=="number")return false;
+  var away=Math.floor((Date.now()-(d.savedAt||Date.now()))/1000);
+  S=d;if(!S.buildings)S.buildings={};if(!S.upgrades)S.upgrades=[];if(!S.achs)S.achs=[];
+  if(away>60){
+   var gain=offlineGain(away);
+   if(gain>=1){earn(gain);setStatus("离线 "+Math.floor(away/60)+" 分钟，工厂为你生产了 "+fmt(gain)+" 🍪！");}
+  }
+  checkAch();return true;
+ }catch(e){return false;}
+}
+function render(){
+ var hud=el("hud");
+ if(hud)hud.innerHTML="<span>🍪 "+fmt(S.cookies)+"</span><span>👆 点击 +"+fmt(clickVal())+"</span><span>⚙️ 每秒 +"+fmt(cps())+"</span><span>🏆 "+S.achs.length+"/"+ACHS.length+"</span>";
+ var tip=el("clickTip");if(tip)tip.textContent="每次点击 +"+fmt(clickVal())+" 🍪";
+ var sl=el("shopList");
+ if(sl){
+  var html="";
+  for(var i=0;i<BUILDINGS.length;i++){
+   var b=BUILDINGS[i],c=costOf(b);
+   html+="<div class=\"shopitem\"><div class=\"meta\"><b>"+b.emoji+" "+b.name+" ×"+owned(b.id)+"</b><br>"+b.desc+" · 下一个 "+fmt(c)+" 🍪</div><button data-buy=\""+b.id+"\""+(S.cookies<c?" disabled":"")+">购买</button></div>";
+  }
+  sl.innerHTML=html;
+  var btns=sl.querySelectorAll("[data-buy]");
+  for(var j=0;j<btns.length;j++)btns[j].addEventListener("click",function(){buyBuilding(this.getAttribute("data-buy"));});
+ }
+ var ul=el("upgList");
+ if(ul){
+  var uh="";
+  for(var k=0;k<UPGRADES.length;k++){
+   var u=UPGRADES[k],has=S.upgrades.indexOf(u.id)>=0;
+   uh+="<div class=\"shopitem\"><div class=\"meta\"><b>"+u.emoji+" "+u.name+"</b><br>"+u.desc+" · "+fmt(u.price)+" 🍪</div><button data-upg=\""+u.id+"\""+(has||S.cookies<u.price?" disabled":"")+">"+(has?"已拥有":"购买")+"</button></div>";
+  }
+  ul.innerHTML=uh;
+  var ub=ul.querySelectorAll("[data-upg]");
+  for(var m=0;m<ub.length;m++)ub[m].addEventListener("click",function(){buyUpgrade(this.getAttribute("data-upg"));});
+ }
+ var al=el("achList");
+ if(al){
+  var ah="";
+  for(var n=0;n<ACHS.length;n++){
+   var a=ACHS[n],got=S.achs.indexOf(a.id)>=0;
+   ah+="<div class=\""+(got?"got":"miss")+"\">"+(got?"🏆 ":"🔒 ")+a.name+" — "+a.desc+"</div>";
+  }
+  al.innerHTML=ah;
+ }
+ var ac=el("achCount");if(ac)ac.textContent="（"+S.achs.length+"/"+ACHS.length+"）";
+ var best=el("best");if(best)best.textContent="累计赚取 "+fmt(S.totalEarned)+" 🍪 · 点击 "+S.totalClicks+" 次 · 建筑 "+totalBuildings()+" 座";
+ if(S.won){var w=el("winBox");if(w)w.classList.add("show");}
+}
+function tick(){var g=cps()/10;if(g>0){earn(g);checkAch();render();}}
+function resetGame(){S=freshState();try{localStorage.removeItem(SAVE_KEY);}catch(e){}var w=el("winBox");if(w)w.classList.remove("show");setStatus("新帝国开张！点一点大饼干，开始你的帝国！");render();}
+function init(){
+ load();render();
+ var cb=el("cookieBtn");if(cb)cb.addEventListener("click",clickCookie);
+ var sb=el("saveBtn");if(sb)sb.addEventListener("click",function(){save();setStatus("已存档 💾");});
+ var rb=el("resetBtn");if(rb)rb.addEventListener("click",resetGame);
+ var ab=el("againBtn");if(ab)ab.addEventListener("click",function(){var w=el("winBox");if(w)w.classList.remove("show");});
+ setInterval(tick,100);
+ setInterval(save,5000);
+}
+if(typeof document!=="undefined"&&document.getElementById("cookieBtn"))init();
+window.__test={state:function(){return S;},clickCookie:clickCookie,buyBuilding:buyBuilding,buyUpgrade:buyUpgrade,cps:cps,clickVal:clickVal,totalBuildings:totalBuildings,earn:earn,checkAch:checkAch,offlineGain:offlineGain,save:save,load:load,resetGame:resetGame,fmt:fmt,WIN_TARGET:WIN_TARGET};
+</script>
+</body>
+</html>

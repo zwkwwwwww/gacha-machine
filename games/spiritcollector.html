@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>精灵收集师</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:linear-gradient(135deg,#0f5132,#123a6b);color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:12px;}
+h1{margin:8px 0;font-size:26px;text-shadow:0 2px 0 rgba(0,0,0,.3);}
+.desc{font-size:14px;opacity:.95;text-align:center;max-width:560px;margin-bottom:10px;line-height:1.5;}
+.panel{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:10px;}
+button{padding:10px 16px;font-size:15px;border:none;border-radius:8px;background:#ffd166;color:#123a6b;font-weight:bold;cursor:pointer;touch-action:manipulation;}
+button:active{transform:scale(.97);}
+button.secondary{background:#5b6abf;color:#fff;}
+button:disabled{opacity:.5;pointer-events:none;}
+.hud{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:560px;margin-bottom:8px;}
+.hud span{background:rgba(0,0,0,.3);border-radius:6px;padding:5px 10px;font-size:14px;font-weight:bold;}
+.status{min-height:22px;font-size:15px;color:#ffe082;margin:4px 0;text-align:center;max-width:560px;}
+.box{background:rgba(0,0,0,.3);border-radius:10px;padding:12px;max-width:560px;width:100%;margin-bottom:10px;}
+.box h2{font-size:18px;margin-bottom:8px;}
+.box p{font-size:14px;line-height:1.6;margin-bottom:8px;}
+.mon{display:flex;justify-content:space-between;align-items:center;gap:8px;background:rgba(255,255,255,.1);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:14px;}
+.mon .meta{flex:1;}
+.bar{height:8px;background:rgba(0,0,0,.4);border-radius:4px;margin-top:4px;overflow:hidden;}
+.bar i{display:block;height:100%;background:#7ee081;border-radius:4px;}
+.dex{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}
+.dex div{background:rgba(255,255,255,.08);border-radius:8px;padding:8px 4px;text-align:center;font-size:22px;}
+.dex div small{display:block;font-size:11px;color:#ffe082;margin-top:2px;}
+.dex div.locked{opacity:.35;filter:grayscale(1);}
+.dex div.active{outline:2px solid #ffd166;}
+.log{font-size:13px;line-height:1.7;opacity:.9;}
+.log div{margin-bottom:2px;}
+#battleBox{display:none;}
+#battleBox.show{display:block;}
+#endBox{display:none;}
+#endBox.show{display:block;}
+#chooseBox{display:none;}
+#chooseBox.show{display:block;}
+.pick{display:block;width:100%;margin-top:6px;text-align:left;background:#fff;color:#123a6b;}
+</style>
+</head>
+<body>
+<h1>精灵收集师 🐣</h1>
+<div class="desc">在草丛里遇见野生精灵，回合制对战把它打到残血，再扔出精灵球捕捉！集齐全部 8 只精灵图鉴即可通关。属性相克：火克草、水克火、草克水、电克水/飞行、岩克火/飞行。</div>
+<div class="hud" id="hud"></div>
+<div class="status" id="status">选一只初始精灵，开始你的收集之旅！</div>
+<div class="box" id="chooseBox"><h2>🌟 选择初始精灵</h2><div id="chooseList"></div></div>
+<div class="box" id="battleBox"><h2 id="wildTitle">🌿 野生精灵出现了！</h2><p id="wildInfo"></p><div class="bar"><i id="wildBar" style="width:100%"></i></div><p id="myInfo" style="margin-top:8px"></p><div class="bar"><i id="myBar" style="width:100%"></i></div><div class="panel" style="margin-top:10px"><button id="atkBtn">⚔️ 攻击</button><button id="capBtn">🔴 扔精灵球</button><button id="potBtn">🧪 用药水</button><button id="runBtn" class="secondary">🏃 逃跑</button></div></div>
+<div class="box"><h2>🎒 我的精灵小队</h2><div id="teamList"></div></div>
+<div class="box"><h2>📖 精灵图鉴 <span id="dexCount"></span></h2><div class="dex" id="dexGrid"></div></div>
+<div class="box"><h2>📜 冒险日志</h2><div class="log" id="logList"></div></div>
+<div class="box" id="endBox"><h2 id="endTitle">🎉 图鉴完成！</h2><p id="endText"></p><div class="panel"><button id="againBtn">再玩一次</button></div></div>
+<div class="panel"><button id="exploreBtn">🌿 去草丛探索</button><button id="healBtn" class="secondary">💚 回小镇恢复</button><button id="saveBtn" class="secondary">💾 存档</button><button id="resetBtn" class="secondary">🔄 重新开始</button></div>
+<div class="status" id="best"></div>
+<script>
+var SPIRITS=[
+ {id:"fox",name:"火苗狐",emoji:"🦊",type:"fire",hp:40,atk:12,tier:"common"},
+ {id:"turtle",name:"水滴龟",emoji:"🐢",type:"water",hp:48,atk:10,tier:"common"},
+ {id:"rabbit",name:"草叶兔",emoji:"🐰",type:"grass",hp:36,atk:11,tier:"common"},
+ {id:"mouse",name:"电光鼠",emoji:"🐭",type:"electric",hp:34,atk:14,tier:"uncommon"},
+ {id:"bear",name:"岩石熊",emoji:"🐻",type:"rock",hp:60,atk:9,tier:"uncommon"},
+ {id:"bird",name:"风羽鸟",emoji:"🕊️",type:"flying",hp:38,atk:13,tier:"uncommon"},
+ {id:"cat",name:"月光猫",emoji:"🐱",type:"dark",hp:44,atk:15,tier:"rare"},
+ {id:"dragon",name:"彩虹龙",emoji:"🐉",type:"dragon",hp:70,atk:18,tier:"legendary"}
+];
+var TYPE_NAMES={fire:"火",water:"水",grass:"草",electric:"电",rock:"岩",flying:"飞行",dark:"暗",dragon:"龙"};
+var ADVANTAGE={fire:["grass"],water:["fire"],grass:["water"],electric:["water","flying"],rock:["fire","flying"],flying:["grass"],dark:["dark"],dragon:["dragon"]};
+var WEIGHT={common:30,uncommon:16,rare:7,legendary:3};
+var SAVE_KEY="spiritcollector_save_v1";
+function spiritById(id){for(var i=0;i<SPIRITS.length;i++)if(SPIRITS[i].id===id)return SPIRITS[i];return null;}
+function freshState(){return {phase:"choose",active:null,team:[],caught:[],seen:[],balls:10,potions:3,wins:0,wild:null,over:false,score:0,log:[]}; }
+var S=freshState();
+function el(id){return document.getElementById(id);}
+function setStatus(t){var e=el("status");if(e)e.textContent=t;}
+function clamp(v,lo,hi){return Math.max(lo,Math.min(hi,v));}
+function typeMult(atkType,defType){var adv=ADVANTAGE[atkType]||[];for(var i=0;i<adv.length;i++)if(adv[i]===defType)return 1.5;var defAdv=ADVANTAGE[defType]||[];for(var j=0;j<defAdv.length;j++)if(defAdv[j]===atkType)return 0.75;return 1;}
+function monStats(base,level){return {maxHp:base.hp+level*6,atk:base.atk+level*2};}
+function makeMon(id,level){var b=spiritById(id);var st=monStats(b,level||1);return {id:id,level:level||1,xp:0,hp:st.maxHp,maxHp:st.maxHp,atk:st.atk};}
+function log(t){S.log.unshift(t);if(S.log.length>6)S.log.length=6;}
+function chooseStarter(id){
+ if(S.phase!=="choose")return false;
+ var b=spiritById(id);if(!b||b.tier!=="common")return false;
+ S.team=[makeMon(id,1)];S.active=id;
+ if(S.caught.indexOf(id)<0)S.caught.push(id);
+ if(S.seen.indexOf(id)<0)S.seen.push(id);
+ S.phase="explore";
+ setStatus("你选择了"+b.emoji+b.name+"！去草丛探索，遇见野生精灵吧。");
+ log("领到了初始精灵"+b.name);save();render();return true;
+}
+function pickWildId(){
+ var total=0;for(var i=0;i<SPIRITS.length;i++)total+=WEIGHT[SPIRITS[i].tier];
+ var r=Math.random()*total;
+ for(var j=0;j<SPIRITS.length;j++){r-=WEIGHT[SPIRITS[j].tier];if(r<=0)return SPIRITS[j].id;}
+ return SPIRITS[0].id;
+}
+function encounter(forcedId){
+ if(S.phase!=="explore"||S.over)return false;
+ var id=forcedId||pickWildId();
+ var b=spiritById(id);
+ var level=1+Math.floor(Math.random()*3);
+ var st=monStats(b,level);
+ S.wild={id:id,level:level,hp:st.maxHp,maxHp:st.maxHp,atk:st.atk};
+ if(S.seen.indexOf(id)<0)S.seen.push(id);
+ S.phase="battle";
+ setStatus("野生的"+b.emoji+b.name+"（Lv."+level+"）出现了！");
+ log("遇见野生"+b.name+" Lv."+level);save();render();return true;
+}
+function activeMon(){if(!S.active)return null;for(var i=0;i<S.team.length;i++)if(S.team[i].id===S.active)return S.team[i];return null;}
+function calcChance(){
+ if(!S.wild)return 0;
+ var b=spiritById(S.wild.id);
+ var ch=0.25+(1-S.wild.hp/S.wild.maxHp)*0.6;
+ if(b.tier==="legendary")ch-=0.15;
+ if(b.tier==="rare")ch-=0.05;
+ return clamp(ch,0.05,0.95);
+}
+function gainXp(mon,amount){
+ mon.xp+=amount;
+ var need=mon.level*30;
+ if(mon.xp>=need){mon.xp-=need;mon.level++;var st=monStats(spiritById(mon.id),mon.level);mon.maxHp=st.maxHp;mon.atk=st.atk;mon.hp=mon.maxHp;S.potions++;log(mon.id+"升级到 Lv."+mon.level+"！体力回满，获得 1 瓶药水");return true;}
+ return false;
+}
+function endBattleWin(){
+ var me=activeMon();
+ var w=spiritById(S.wild.id);
+ S.wins++;S.balls++;
+ if(me)gainXp(me,20);
+ log("打败了野生"+w.name+"！获得 1 颗精灵球");
+ setStatus("打败了野生"+w.name+"！+1 精灵球"+(me?"，"+me.id+" 获得 20 经验":""));
+ S.wild=null;S.phase="explore";checkWin();save();render();return true;
+}
+function teamFaint(){
+ for(var i=0;i<S.team.length;i++){S.team[i].hp=S.team[i].maxHp;}
+ S.wild=null;S.phase="explore";
+ setStatus("小队全员倒下了……回到小镇，精灵们已经恢复了体力。");
+ log("小队全员倒下，回小镇恢复了");save();render();return true;
+}
+function wildCounter(){
+ var me=activeMon();if(!me||!S.wild)return;
+ var w=spiritById(S.wild.id);
+ var mult=typeMult(w.type,spiritById(me.id).type);
+ var dmg=Math.max(1,Math.round(S.wild.atk*mult*(0.9+Math.random()*0.2)));
+ me.hp=Math.max(0,me.hp-dmg);
+ log("野生"+w.name+"反击，造成 "+dmg+" 点伤害"+(mult>1?"（效果拔群！）":mult<1?"（效果一般）":""));
+ if(me.hp<=0){
+  var next=null;
+  for(var i=0;i<S.team.length;i++)if(S.team[i].hp>0){next=S.team[i];break;}
+  if(next){S.active=next.id;setStatus(me.id+"倒下了！换上"+next.id+"继续战斗！");log(me.id+"倒下，换上"+next.id);}
+  else{teamFaint();return;}
+ }
+}
+function playerAttack(){
+ if(S.phase!=="battle"||!S.wild)return false;
+ var me=activeMon();if(!me)return false;
+ var w=spiritById(S.wild.id);
+ var mult=typeMult(spiritById(me.id).type,w.type);
+ var dmg=Math.max(1,Math.round(me.atk*mult*(0.9+Math.random()*0.2)));
+ S.wild.hp=Math.max(0,S.wild.hp-dmg);
+ log(me.id+"攻击，造成 "+dmg+" 点伤害"+(mult>1?"（效果拔群！）":mult<1?"（效果一般）":""));
+ if(S.wild.hp<=0){endBattleWin();return true;}
+ wildCounter();
+ if(!S.wild||S.phase!=="battle")return true;
+ setStatus("野生"+w.name+"还剩 "+S.wild.hp+"/"+S.wild.maxHp+" 体力。");
+ save();render();return true;
+}
+function tryCapture(){
+ if(S.phase!=="battle"||!S.wild)return false;
+ if(S.balls<=0){setStatus("没有精灵球了！打败野生精灵可以获得 1 颗。");return false;}
+ S.balls--;
+ var ch=calcChance();
+ var w=spiritById(S.wild.id);
+ if(Math.random()<ch){
+  var isNew=S.caught.indexOf(S.wild.id)<0;
+  if(isNew)S.caught.push(S.wild.id);
+  var lv=S.wild.level;
+  if(!activeMon()||true){
+   var exists=false;
+   for(var i=0;i<S.team.length;i++)if(S.team[i].id===S.wild.id)exists=true;
+   if(!exists)S.team.push(makeMon(S.wild.id,lv));
+  }
+  log("抓住了野生"+w.name+"！"+(isNew?"图鉴 +1":"（已拥有，加入小队）"));
+  setStatus("抓住了"+w.emoji+w.name+"！图鉴 "+S.caught.length+"/8");
+  S.wild=null;S.phase="explore";checkWin();save();render();return true;
+ }
+ log("精灵球被"+w.name+"挣脱了！（成功率 "+Math.round(ch*100)+"%）");
+ setStatus("哎呀，"+w.name+"从精灵球里逃出来了！");
+ wildCounter();save();render();return false;
+}
+function usePotion(){
+ if(S.phase!=="battle")return false;
+ var me=activeMon();if(!me)return false;
+ if(S.potions<=0){setStatus("没有药水了！精灵升级可以获得药水。");return false;}
+ if(me.hp>=me.maxHp){setStatus(me.id+"体力已满，不需要药水。");return false;}
+ S.potions--;me.hp=Math.min(me.maxHp,me.hp+20);
+ log(me.id+"喝了药水，恢复 20 体力");
+ setStatus(me.id+"恢复了 20 体力（"+me.hp+"/"+me.maxHp+"）");
+ wildCounter();save();render();return true;
+}
+function runAway(){
+ if(S.phase!=="battle")return false;
+ var w=spiritById(S.wild.id);
+ S.wild=null;S.phase="explore";
+ setStatus("逃离了野生"+w.name+"。");
+ log("逃离了野生"+w.name);save();render();return true;
+}
+function switchActive(id){
+ if(S.phase!=="battle"&&S.phase!=="explore")return false;
+ var m=null;for(var i=0;i<S.team.length;i++)if(S.team[i].id===id)m=S.team[i];
+ if(!m||m.hp<=0||S.active===id)return false;
+ S.active=id;setStatus("换上"+id+"！");save();render();return true;
+}
+function healTown(){
+ if(S.phase==="battle")return false;
+ for(var i=0;i<S.team.length;i++)S.team[i].hp=S.team[i].maxHp;
+ setStatus("小镇的精灵中心让大家恢复了体力 💚");
+ log("回小镇恢复了体力");save();render();return true;
+}
+function checkWin(){
+ if(S.over)return true;
+ if(S.caught.length>=8){S.over=true;S.phase="win";S.score=S.balls*10+S.potions*5+S.wins*20;setStatus("图鉴完成！你集齐了全部 8 只精灵！");log("图鉴完成！");return true;}
+ return false;
+}
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){}}
+function load(){
+ try{
+  var raw=localStorage.getItem(SAVE_KEY);
+  if(!raw)return false;
+  var d=JSON.parse(raw);
+  if(!d||typeof d.balls!=="number"||!d.team)return false;
+  S=d;if(!S.log)S.log=[];if(!S.caught)S.caught=[];if(!S.seen)S.seen=[];
+  return true;
+ }catch(e){return false;}
+}
+function render(){
+ var hud=el("hud");
+ if(hud)hud.innerHTML="<span>📖 图鉴 "+S.caught.length+" / 8</span><span>🔴 精灵球 "+S.balls+"</span><span>🧪 药水 "+S.potions+"</span><span>🏆 胜场 "+S.wins+"</span>";
+ var cb=el("chooseBox");
+ if(cb){
+  if(S.phase==="choose"){
+   cb.classList.add("show");
+   var cl=el("chooseList");
+   if(cl){var h="";for(var i=0;i<3;i++){var b=SPIRITS[i];h+="<button class=\"pick\" data-pick=\""+b.id+"\">"+b.emoji+" "+b.name+"（"+TYPE_NAMES[b.type]+" · 体力 "+b.hp+" · 攻击 "+b.atk+"）</button>";}cl.innerHTML=h;
+    var ps=cl.querySelectorAll("[data-pick]");
+    for(var j=0;j<ps.length;j++)ps[j].addEventListener("click",function(){chooseStarter(this.getAttribute("data-pick"));});}
+  }else cb.classList.remove("show");
+ }
+ var bb=el("battleBox");
+ if(S.phase==="battle"&&S.wild&&bb){
+  bb.classList.add("show");
+  var w=spiritById(S.wild.id);var me=activeMon();
+  var wt=el("wildTitle");if(wt)wt.textContent="🌿 野生"+w.emoji+w.name+" Lv."+S.wild.level+"（"+TYPE_NAMES[w.type]+"）";
+  var wi=el("wildInfo");if(wi)wi.textContent="体力 "+S.wild.hp+" / "+S.wild.maxHp+" · 攻击 "+S.wild.atk+" · 捕捉成功率约 "+Math.round(calcChance()*100)+"%";
+  var wb=el("wildBar");if(wb)wb.style.width=Math.round(S.wild.hp/S.wild.maxHp*100)+"%";
+  if(me){
+   var mi=el("myInfo");if(mi)mi.textContent="我的"+spiritById(me.id).emoji+me.id+" Lv."+me.level+"：体力 "+me.hp+" / "+me.maxHp+" · 攻击 "+me.atk;
+   var mb=el("myBar");if(mb)mb.style.width=Math.round(me.hp/me.maxHp*100)+"%";
+  }
+  var cb2=el("capBtn");if(cb2)cb2.disabled=S.balls<=0;
+  var pb=el("potBtn");if(pb)pb.disabled=S.potions<=0;
+ }else if(bb){bb.classList.remove("show");}
+ var tl=el("teamList");
+ if(tl){
+  var th="";
+  for(var k=0;k<S.team.length;k++){var m=S.team[k];var mb2=spiritById(m.id);th+="<div class=\"mon\"><div class=\"meta\"><b>"+mb2.emoji+" "+m.id+" Lv."+m.level+"</b> · "+TYPE_NAMES[mb2.type]+" · 攻击 "+m.atk+" · 体力 "+m.hp+"/"+m.maxHp+(S.active===m.id?" · ⭐ 出战中":"")+"<div class=\"bar\"><i style=\"width:"+Math.round(m.hp/m.maxHp*100)+"%\""+(m.hp<=0?"":"")+"></i></div></div>"+(S.active!==m.id&&m.hp>0?"<button data-sw=\""+m.id+"\">换上</button>":"")+"</div>";}
+  tl.innerHTML=th||"<p>还没有精灵。</p>";
+  var sw=tl.querySelectorAll("[data-sw]");
+  for(var n=0;n<sw.length;n++)sw[n].addEventListener("click",function(){switchActive(this.getAttribute("data-sw"));});
+ }
+ var dg=el("dexGrid");
+ if(dg){
+  var dh="";
+  for(var q=0;q<SPIRITS.length;q++){var sp=SPIRITS[q];var got=S.caught.indexOf(sp.id)>=0;dh+="<div class=\""+(got?"":"locked ")+(S.active===sp.id?"active":"")+"\">"+(got?sp.emoji:"❓")+"<small>"+(got?sp.name:sp.tier==="legendary"?"传说":"???")+"</small></div>";}
+  dg.innerHTML=dh;
+  var dc=el("dexCount");if(dc)dc.textContent="("+S.caught.length+"/8)";
+ }
+ var ll=el("logList");
+ if(ll){var lh="";for(var r=0;r<S.log.length;r++)lh+="<div>· "+S.log[r]+"</div>";ll.innerHTML=lh||"<div>暂无记录。</div>";}
+ var endB=el("endBox");
+ if(S.over&&endB){
+  endB.classList.add("show");
+  var tx=el("endText");
+  if(tx)tx.textContent="最终得分 "+S.score+" 分（胜场 "+S.wins+"，剩余精灵球 "+S.balls+"，药水 "+S.potions+"）。图鉴里的 8 只精灵都在等你继续冒险！";
+ }
+ var eb=el("exploreBtn");if(eb)eb.disabled=S.phase!=="explore"||S.over;
+ var hb=el("healBtn");if(hb)hb.disabled=S.phase==="battle"||S.over;
+ var best=el("best");if(best)best.textContent=S.over?("图鉴完成 · 得分 "+S.score):("图鉴 "+S.caught.length+"/8 · 已见过 "+S.seen.length+" 种精灵 · 胜场 "+S.wins);
+}
+function resetGame(){S=freshState();try{localStorage.removeItem(SAVE_KEY);}catch(e){}setStatus("选一只初始精灵，开始你的收集之旅！");render();}
+function init(){
+ load();render();
+ var ab=el("atkBtn");if(ab)ab.addEventListener("click",playerAttack);
+ var cb3=el("capBtn");if(cb3)cb3.addEventListener("click",tryCapture);
+ var pb2=el("potBtn");if(pb2)pb2.addEventListener("click",usePotion);
+ var rb=el("runBtn");if(rb)rb.addEventListener("click",runAway);
+ var eb2=el("exploreBtn");if(eb2)eb2.addEventListener("click",function(){encounter();});
+ var hb2=el("healBtn");if(hb2)hb2.addEventListener("click",healTown);
+ var sb=el("saveBtn");if(sb)sb.addEventListener("click",function(){save();setStatus("已存档 💾");});
+ var rs=el("resetBtn");if(rs)rs.addEventListener("click",resetGame);
+ var ag=el("againBtn");if(ag)ag.addEventListener("click",resetGame);
+}
+if(typeof document!=="undefined"&&document.getElementById("exploreBtn"))init();
+window.__test={state:function(){return S;},freshState:freshState,SPIRITS:SPIRITS,chooseStarter:chooseStarter,encounter:encounter,playerAttack:playerAttack,tryCapture:tryCapture,usePotion:usePotion,runAway:runAway,switchActive:switchActive,healTown:healTown,typeMult:typeMult,calcChance:calcChance,gainXp:gainXp,checkWin:checkWin,activeMon:activeMon,makeMon:makeMon,save:save,load:load,resetGame:resetGame,setState:function(ns){S=ns;},setWild:function(w){S.wild=w;S.phase="battle";}};
+</script>
+</body>
+</html>

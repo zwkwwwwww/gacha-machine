@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>炸弹超人</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:linear-gradient(135deg,#1a1a2e,#16213e);color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:12px;}
+h1{margin:8px 0;font-size:26px;}
+.desc{font-size:14px;opacity:.9;text-align:center;max-width:520px;margin-bottom:10px;line-height:1.5;}
+.panel{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:10px;}
+button{padding:10px 16px;font-size:15px;border:none;border-radius:8px;background:#e94560;color:#fff;cursor:pointer;touch-action:manipulation;}
+button:active{transform:scale(.97);}
+button.secondary{background:#0f3460;}
+button:disabled{opacity:.5;pointer-events:none;}
+.info{font-size:16px;margin:6px 0;font-weight:bold;}
+.status{min-height:22px;font-size:15px;color:#ffeb3b;margin:4px 0;text-align:center;}
+canvas{background:#0f0f1a;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.4);max-width:100%;height:auto;touch-action:none;}
+.controls{display:flex;gap:14px;align-items:center;margin-top:10px;}
+.dpad{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,48px);gap:6px;justify-content:center;}
+.dpad button{padding:0;font-size:20px;background:#37474f;}
+.dpad .up{grid-column:2;grid-row:1;}
+.dpad .left{grid-column:1;grid-row:2;}
+.dpad .down{grid-column:2;grid-row:2;}
+.dpad .right{grid-column:3;grid-row:2;}
+.bombBtn{width:76px;height:76px;border-radius:50%;font-size:30px;background:#e94560;}
+</style>
+</head>
+<body>
+<h1>炸弹超人 💣</h1>
+<div class="desc">操作说明：方向键 / WASD 移动，空格或点 💣 放炸弹。炸开砖墙找钥匙 🗝️，消灭所有敌人 👾，再踩进大门 🚪 过关。别被自己的爆炸炸到，也别撞上敌人！</div>
+<div class="panel">
+  <button id="startBtn">开始游戏</button>
+  <button id="restartBtn" class="secondary">重开本关</button>
+  <button id="nextBtn" class="secondary" disabled>下一关</button>
+</div>
+<div class="info" id="info">第 1/3 关 · ❤️ 3 · 分数 0</div>
+<div class="status" id="status">点“开始游戏”，炸开砖墙找钥匙</div>
+<canvas id="game" width="396" height="324"></canvas>
+<div class="controls">
+  <div class="dpad">
+    <button class="up" data-dir="up">▲</button>
+    <button class="left" data-dir="left">◀</button>
+    <button class="down" data-dir="down">▼</button>
+    <button class="right" data-dir="right">▶</button>
+  </div>
+  <button class="bombBtn" id="bombBtn">💣</button>
+</div>
+<script>
+var LEVELS=[
+ {name:'第 1 关',key:{x:8,y:3},door:{x:2,y:5},enemies:2,map:[
+  '###########',
+  '#S..B...BE#',
+  '#.#B#.#B#.#',
+  '#.B...B...#',
+  '#.#.#B#.#.#',
+  '#.B...B.B.#',
+  '#.#B#.#B#.#',
+  '#.B...B..E#',
+  '###########']},
+ {name:'第 2 关',key:{x:3,y:6},door:{x:8,y:1},enemies:3,map:[
+  '###########',
+  '#S.B...B.E#',
+  '#.#B#.#B#.#',
+  '#..B.B..EB#',
+  '#.#.#B#.#.#',
+  '#.B...B.B.#',
+  '#.#B#.#B#.#',
+  '#.B.E.B..B#',
+  '###########']},
+ {name:'第 3 关',key:{x:9,y:6},door:{x:1,y:1},enemies:4,map:[
+  '###########',
+  '#S.B.B.B.E#',
+  '#.#B#.#B#.#',
+  '#.B...B.BE#',
+  '#.#B#.#B#.#',
+  '#.B.B...B.#',
+  '#.#B#.#B#.#',
+  '#.E.B.B.E.#',
+  '###########']}
+];
+var CS=36, FUSE=20, RANGE=2, ETICK=6;
+var canvas=document.getElementById('game');
+var ctx=canvas.getContext('2d');
+var infoEl=document.getElementById('info');
+var statusEl=document.getElementById('status');
+var startBtn=document.getElementById('startBtn');
+var restartBtn=document.getElementById('restartBtn');
+var nextBtn=document.getElementById('nextBtn');
+var bombBtn=document.getElementById('bombBtn');
+var levelIdx=0,rows=0,cols=0,grid=[],player={x:1,y:1},startPos={x:1,y:1};
+var enemies=[],bombs=[],blasts=[],keyPos=null,doorPos=null,hasKey=false,doorOpen=false;
+var lives=3,score=0,gameState='idle',tickCount=0,timer=null;
+
+function parseLevel(i){
+  var m=LEVELS[i].map;rows=m.length;cols=m[0].length;grid=[];enemies=[];
+  for(var y=0;y<rows;y++){grid.push(m[y].split(''));
+    for(var x=0;x<cols;x++){
+      if(grid[y][x]==='S'){player={x:x,y:y};startPos={x:x,y:y};grid[y][x]='.';}
+      if(grid[y][x]==='E'){enemies.push({x:x,y:y,dir:'up'});grid[y][x]='.';}
+    }
+  }
+  keyPos={x:LEVELS[i].key.x,y:LEVELS[i].key.y};
+  doorPos={x:LEVELS[i].door.x,y:LEVELS[i].door.y};
+  if(grid[keyPos.y][keyPos.x]!== 'B') grid[keyPos.y][keyPos.x]='B';
+  if(grid[doorPos.y][doorPos.x]!== 'B') grid[doorPos.y][doorPos.x]='B';
+}
+function isSolid(x,y){
+  if(x<0||y<0||x>=cols||y>=rows)return true;
+  var c=grid[y][x];
+  if(c==='#'||c==='B')return true;
+  for(var i=0;i<bombs.length;i++)if(bombs[i].x===x&&bombs[i].y===y)return true;
+  return false;
+}
+function loadLevel(i){
+  levelIdx=i;parseLevel(i);
+  bombs=[];blasts=[];hasKey=false;doorOpen=false;tickCount=0;
+  canvas.width=cols*CS;canvas.height=rows*CS;
+  gameState='playing';nextBtn.disabled=true;
+  statusEl.textContent='炸开砖墙找钥匙 🗝️，消灭 '+enemies.length+' 只敌人，再进大门 🚪';
+  updateInfo();draw();
+}
+function updateInfo(){
+  infoEl.textContent='第 '+(levelIdx+1)+'/'+LEVELS.length+' 关 · ❤️ '+lives+' · 分数 '+score+
+    ' · 钥匙 '+(hasKey?'🗝️已拿到':'未找到')+' · 敌人 '+enemies.length+' 只';
+}
+function startLoop(){
+  stopLoop();
+  timer=setInterval(function(){tick();},100);
+}
+function stopLoop(){if(timer){clearInterval(timer);timer=null;}}
+function tick(){
+  if(gameState!=='playing')return;
+  tickCount++;
+  for(var i=bombs.length-1;i>=0;i--){
+    bombs[i].t--;
+    if(bombs[i].t<=0){explode(bombs[i]);bombs.splice(i,1);}
+  }
+  if(blasts.length){for(var j=blasts.length-1;j>=0;j--){blasts[j].t--;if(blasts[j].t<=0)blasts.splice(j,1);}}
+  if(tickCount%ETICK===0)moveEnemies();
+  draw();
+}
+function moveEnemies(){
+  var dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+  for(var i=0;i<enemies.length;i++){
+    var e=enemies[i],opts=[];
+    for(var d=0;d<4;d++){
+      var nx=e.x+dirs[d][0],ny=e.y+dirs[d][1];
+      if(!isSolid(nx,ny)&&!(nx===player.x&&ny===player.y))opts.push(dirs[d]);
+    }
+    if(!opts.length)continue;
+    var pick=opts[Math.floor(Math.random()*opts.length)];
+    e.x+=pick[0];e.y+=pick[1];
+    if(e.x===player.x&&e.y===player.y){hitPlayer('撞上敌人 👾！');return;}
+  }
+}
+function move(dir){
+  if(gameState!=='playing')return 'idle';
+  var dx=0,dy=0;
+  if(dir==='up'){dy=-1;}else if(dir==='down'){dy=1;}
+  else if(dir==='left'){dx=-1;}else if(dir==='right'){dx=1;}
+  else return 'bad-dir';
+  var nx=player.x+dx,ny=player.y+dy;
+  if(isSolid(nx,ny)){draw();return 'blocked';}
+  player.x=nx;player.y=ny;
+  for(var i=0;i<enemies.length;i++){
+    if(enemies[i].x===nx&&enemies[i].y===ny){hitPlayer('撞上敌人 👾！');return 'hit';}
+  }
+  if(!hasKey&&nx===keyPos.x&&ny===keyPos.y&&grid[ny][nx]==='K'){
+    hasKey=true;grid[ny][nx]='.';score+=50;
+    statusEl.textContent='🗝️ 拿到钥匙！去大门 🚪（敌人清完才能进）';
+    updateInfo();draw();return 'key';
+  }
+  if(nx===doorPos.x&&ny===doorPos.y&&grid[ny][nx]==='D'){
+    if(hasKey&&enemies.length===0){levelClear();return 'win';}
+    statusEl.textContent=enemies.length>0?'🚪 大门还锁着：先消灭剩下的 '+enemies.length+' 只敌人！':'🚪 需要先找到钥匙 🗝️！';
+    updateInfo();draw();return 'door-locked';
+  }
+  updateInfo();draw();return 'ok';
+}
+function placeBomb(){
+  if(gameState!=='playing')return 'idle';
+  for(var i=0;i<bombs.length;i++)if(bombs[i].x===player.x&&bombs[i].y===player.y)return 'exists';
+  if(bombs.length>=2)return 'max';
+  bombs.push({x:player.x,y:player.y,t:FUSE});
+  draw();return 'placed';
+}
+function explode(b){
+  var cells=[{x:b.x,y:b.y}];
+  var dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+  for(var d=0;d<4;d++){
+    for(var s=1;s<=RANGE;s++){
+      var nx=b.x+dirs[d][0]*s,ny=b.y+dirs[d][1]*s;
+      if(nx<0||ny<0||nx>=cols||ny>=rows)break;
+      var c=grid[ny][nx];
+      if(c==='#')break;
+      cells.push({x:nx,y:ny});
+      if(c==='B')break;
+    }
+  }
+  for(var i=0;i<cells.length;i++){
+    var cx=cells[i].x,cy=cells[i].y;
+    blasts.push({x:cx,y:cy,t:3});
+    if(grid[cy][cx]==='B'){
+      score+=10;
+      if(cx===keyPos.x&&cy===keyPos.y){grid[cy][cx]='K';statusEl.textContent='✨ 砖墙后露出钥匙 🗝️！';}
+      else if(cx===doorPos.x&&cy===doorPos.y){grid[cy][cx]='D';statusEl.textContent='✨ 砖墙后露出大门 🚪！';}
+      else grid[cy][cx]='.';
+    }
+  }
+  for(var j=enemies.length-1;j>=0;j--){
+    for(var k=0;k<cells.length;k++){
+      if(enemies[j].x===cells[k].x&&enemies[j].y===cells[k].y){
+        enemies.splice(j,1);score+=100;
+        statusEl.textContent='💥 炸掉一只敌人！还剩 '+enemies.length+' 只';
+        break;
+      }
+    }
+  }
+  for(var m=0;m<cells.length;m++){
+    if(player.x===cells[m].x&&player.y===cells[m].y){hitPlayer('💥 被自己的炸弹炸到了！');return;}
+  }
+  updateInfo();
+}
+function hitPlayer(msg){
+  lives--;
+  if(lives<=0){
+    gameState='over';stopLoop();
+    statusEl.textContent='💀 '+msg+' 游戏结束！总分 '+score;
+    try{var b=+(localStorage.getItem('bomber_best')||0);if(score>b)localStorage.setItem('bomber_best',score);}catch(e){}
+    updateInfo();draw();return;
+  }
+  statusEl.textContent=msg+' 还剩 '+lives+' 条命，已回到起点';
+  player={x:startPos.x,y:startPos.y};
+  updateInfo();draw();
+}
+function levelClear(){
+  score+=500;
+  if(levelIdx===LEVELS.length-1){
+    gameState='done';stopLoop();
+    statusEl.textContent='🎉 全部通关！总分 '+score+'，还剩 '+lives+' 条命';
+    try{var b=+(localStorage.getItem('bomber_best')||0);if(score>b)localStorage.setItem('bomber_best',score);}catch(e){}
+  }else{
+    gameState='clear';stopLoop();nextBtn.disabled=false;
+    statusEl.textContent='✅ 过关！+500 分，总分 '+score;
+  }
+  updateInfo();draw();
+}
+function draw(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  for(var y=0;y<rows;y++)for(var x=0;x<cols;x++){
+    var px=x*CS,py=y*CS,c=grid[y][x];
+    ctx.fillStyle=c==='#'?'#3f3f56':(c==='B'?'#8d5a2b':'#23233a');
+    ctx.fillRect(px,py,CS,CS);
+    ctx.strokeStyle='rgba(255,255,255,.07)';ctx.strokeRect(px+.5,py+.5,CS-1,CS-1);
+    ctx.font='22px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    if(c==='B'){ctx.fillText('🧱',px+CS/2,py+CS/2+1);}
+    if(c==='K'){ctx.fillText('🗝️',px+CS/2,py+CS/2+1);}
+    if(c==='D'){ctx.fillText('🚪',px+CS/2,py+CS/2+1);}
+  }
+  for(var i=0;i<blasts.length;i++){
+    ctx.fillStyle='rgba(255,170,0,.75)';
+    ctx.fillRect(blasts[i].x*CS+2,blasts[i].y*CS+2,CS-4,CS-4);
+    ctx.font='22px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('💥',blasts[i].x*CS+CS/2,blasts[i].y*CS+CS/2+1);
+  }
+  for(var j=0;j<bombs.length;j++){
+    ctx.font='22px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(bombs[j].t>5?'💣':'💣',bombs[j].x*CS+CS/2,bombs[j].y*CS+CS/2+1);
+  }
+  for(var k=0;k<enemies.length;k++){
+    ctx.font='22px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('👾',enemies[k].x*CS+CS/2,enemies[k].y*CS+CS/2+1);
+  }
+  ctx.font='22px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText('🧑‍🚀',player.x*CS+CS/2,player.y*CS+CS/2+1);
+}
+function startGame(){score=0;lives=3;loadLevel(0);startLoop();statusEl.textContent='炸开砖墙找钥匙 🗝️，消灭 '+enemies.length+' 只敌人，再进大门 🚪';}
+startBtn.addEventListener('click',startGame);
+restartBtn.addEventListener('click',function(){if(gameState==='idle')return;if(gameState==='over'||gameState==='done'){startGame();}else{loadLevel(levelIdx);startLoop();}});
+nextBtn.addEventListener('click',function(){if(gameState==='clear'){loadLevel(levelIdx+1);startLoop();}});
+bombBtn.addEventListener('click',placeBomb);
+document.querySelectorAll('.dpad button').forEach(function(b){
+  b.addEventListener('click',function(){move(b.getAttribute('data-dir'));});
+});
+window.addEventListener('keydown',function(e){
+  var d={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'}[e.key];
+  if(d){e.preventDefault();move(d);}
+  if(e.key===' '){e.preventDefault();placeBomb();}
+});
+loadLevel(0);gameState='idle';
+window.__bombTest={levels:LEVELS,loadLevel:function(i){loadLevel(i);gameState='playing';},move:move,
+  placeBomb:placeBomb,tick:tick,explode:explode,
+  setPlayer:function(x,y){player={x:x,y:y};},
+  get state(){return {levelIdx:levelIdx,rows:rows,cols:cols,player:{x:player.x,y:player.y},
+    enemies:enemies.map(function(e){return {x:e.x,y:e.y};}),bombs:bombs.map(function(b){return {x:b.x,y:b.y,t:b.t};}),
+    blasts:blasts.length,hasKey:hasKey,lives:lives,score:score,gameState:gameState,
+    keyPos:{x:keyPos.x,y:keyPos.y},doorPos:{x:doorPos.x,y:doorPos.y},
+    grid:grid.map(function(r){return r.join('');})};}};
+</script>
+</body>
+</html>

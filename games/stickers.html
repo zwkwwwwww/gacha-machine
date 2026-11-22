@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-sscalable=no">
+<title>贴纸小天地</title>
+<style>
+  :root{
+    --bg1:#ffeef4;
+    --bg2:#e3f4ff;
+    --card:#ffffff;
+    --ink:#3d3a45;
+    --pink:#ff7ba9;
+    --pink-d:#e8558c;
+    --blue:#5ec8f0;
+    --purple:#a58bff;
+    --green:#6fd08c;
+    --shadow:0 6px 18px rgba(120,90,140,.18);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+    color:var(--ink);
+    background:linear-gradient(160deg,var(--bg1),var(--bg2) 60%, #f0e9ff);
+    min-height:100%;
+    display:flex;align-items:center;justify-content:center;
+    padding:10px;
+    user-select:none;
+  }
+  .app{
+    width:min(960px,100%);
+    background:rgba(255,255,255,.72);
+    backdrop-filter:blur(6px);
+    border:3px solid #fff;
+    border-radius:22px;
+    box-shadow:var(--shadow);
+    overflow:hidden;
+  }
+  header{
+    background:linear-gradient(90deg,#ff9ec4,#ffd08a,#8fd8ff);
+    padding:10px 14px;
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  }
+  h1{
+    font-size:20px;margin:0;letter-spacing:2px;
+    text-shadow:0 1px 0 rgba(255,255,255,.7);
+  }
+  .spacer{flex:1;}
+  .chip{
+    background:rgba(255,255,255,.85);
+    border-radius:999px;
+    padding:5px 12px;font-size:13px;font-weight:700;
+    box-shadow:0 2px 6px rgba(0,0,0,.08);white-space:nowrap;
+  }
+  button.btn{
+    font-family:inherit;font-size:14px;font-weight:700;color:#fff;
+    border:none;border-radius:999px;padding:9px 16px;cursor:pointer;
+    box-shadow:0 3px 0 rgba(0,0,0,.15);
+    transition:transform .08s, box-shadow .08s;
+  }
+  button.btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.15);}
+  #startBtn{background:linear-gradient(180deg,#ff8fb6,#ef5c96);}
+  #resetBtn{background:linear-gradient(180deg,#8fd8ff,#38a9dd);}
+  #undoBtn{background:linear-gradient(180deg,#b8a4ff,#8467e8);}
+  #clearBtn{background:linear-gradient(180deg,#ffb36b,#f0842f);}
+
+  .stage{position:relative;padding:12px 12px 0;}
+  #canvasWrap{
+    position:relative;
+    width:100%;
+    aspect-ratio:4/3;
+    min-height:260px;
+    border-radius:18px;
+    overflow:hidden;
+    background:
+      linear-gradient(#fffdf8,#f6f3ff),
+      radial-gradient(circle at 20% 30%, #ffe3ef 0 60px, transparent 61px);
+    border:3px dashed #ffc9dd;
+    touch-action:none;
+  }
+  #canvasWrap.playing{border-style:solid;border-color:#ffd7e6;}
+  .sticker{
+    position:absolute;
+    font-size:44px;
+    line-height:1;
+    cursor:grab;
+    transform:translate(-50%,-50%) scale(1);
+    transition:transform .12s ease;
+    filter:drop-shadow(0 3px 3px rgba(0,0,0,.18));
+    will-change:left,top;
+  }
+  .sticker.sel{filter:drop-shadow(0 0 6px #ff5fa2) drop-shadow(0 3px 3px rgba(0,0,0,.18));}
+  .sticker:active{cursor:grabbing;}
+  .pop{animation:pop .28s ease;}
+  @keyframes pop{0%{transform:translate(-50%,-50%) scale(.2);opacity:0;}60%{transform:translate(-50%,-50%) scale(1.25);opacity:1;}100%{transform:translate(-50%,-50%) scale(1);}}
+  .hint{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    font-size:16px;color:#a497b5;text-align:center;line-height:1.7;pointer-events:none;
+  }
+  .hint.hide{display:none;}
+
+  .tray{
+    padding:10px 12px 12px;
+    background:rgba(255,255,255,.6);
+    border-top:3px solid #fff;
+  }
+  .trayHead{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;}
+  .trayHead h2{font-size:15px;margin:0;}
+  .sizeCtl{display:flex;align-items:center;gap:6px;font-size:13px;color:#6b6577;}
+  .sizeCtl button{
+    width:30px;height:30px;border-radius:9px;border:none;background:#fff;color:var(--pink-d);
+    font-size:18px;font-weight:700;cursor:pointer;box-shadow:0 2px 0 rgba(0,0,0,.08);
+  }
+  .sizeCtl button:active{transform:translateY(2px);}
+  #stickerGrid{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));
+    gap:8px;
+  }
+  .sbtn{
+    aspect-ratio:1;display:flex;align-items:center;justify-content:center;
+    font-size:27px;border-radius:14px;border:2px solid #fff;cursor:pointer;
+    background:#fdfbff;box-shadow:0 2px 5px rgba(120,90,140,.15);
+    transition:transform .1s;
+  }
+  .sbtn:active{transform:scale(.88);}
+  .sbtn.active{background:linear-gradient(180deg,#fff,#ffe3ef);border-color:var(--pink);box-shadow:0 0 0 3px rgba(255,123,169,.25);}
+
+  .panel{
+    padding:0 12px 12px;
+    background:rgba(255,255,255,.6);
+    border-top:3px solid #fff;
+  }
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+  .row .btn{flex:1 1 auto;min-width:92px;}
+  .msg{
+    margin-top:8px;font-size:13px;color:#6b6577;line-height:1.7;
+    background:#fff9;border-radius:12px;padding:8px 10px;border:1px dashed #ffd0e0;
+  }
+  .msg b{color:var(--pink-d);}
+  .kbd{
+    display:inline-block;background:#fff;border:1px solid #e6d7ee;border-bottom-width:2px;
+    border-radius:6px;padding:0 6px;font-size:12px;font-family:inherit;
+  }
+  .toast{
+    position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);
+    background:rgba(61,58,69,.94);color:#fff;padding:10px 18px;border-radius:999px;
+    font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:88vw;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  @media (max-width:520px){
+    h1{font-size:17px;}
+    .chip{font-size:12px;padding:4px 10px;}
+    button.btn{padding:8px 12px;font-size:13px;}
+    .sticker{font-size:38px;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>🎨 贴纸小天地</h1>
+    <div class="spacer"></div>
+    <span class="chip" id="scoreChip">⭐ 得分 0</span>
+    <span class="chip" id="countChip">🧩 贴纸 0</span>
+  </header>
+
+  <div class="stage">
+    <div id="canvasWrap">
+      <div class="hint" id="hint">点击「开始创作」<br>然后从下方选贴纸放进画布</div>
+    </div>
+  </div>
+
+  <div class="tray">
+    <div class="trayHead">
+      <h2>🧰 贴纸栏</h2>
+      <span style="font-size:12px;color:#8b8397">点选后再点画布即可放置</span>
+      <div class="spacer"></div>
+      <div class="sizeCtl">
+        <span>大小</span>
+        <button id="sizeDown" title="缩小贴纸">－</button>
+        <span id="sizeVal">44</span>
+        <button id="sizeUp" title="放大贴纸">＋</button>
+      </div>
+    </div>
+    <div id="stickerGrid"></div>
+  </div>
+
+  <div class="panel">
+    <div class="row">
+      <button class="btn" id="startBtn">▶ 开始创作</button>
+      <button class="btn" id="undoBtn">↩ 撤销</button>
+      <button class="btn" id="clearBtn">🧹 清空重来</button>
+      <button class="btn" id="resetBtn">🔄 重新开始</button>
+    </div>
+    <div class="msg">
+      <b>操作说明：</b>
+      ① 点「开始创作」进入游戏；② 在<b>贴纸栏</b>点一个 emoji 选中它（会高亮），③ 在<b>画布</b>任意位置点一下就贴上一张；
+      ④ 贴纸可以<b>直接用手指拖动</b>摆放，也可以选中后拖动；⑤ 用<b>「－」「＋」</b>调贴纸大小，再用
+      <span class="kbd">大</span><span class="kbd">小</span><span class="kbd">旋</span> 按钮旋转（触屏友好，无需键盘）；
+      ⑥ <span class="kbd">Del</span> 删除选中贴纸，<span class="kbd">Ctrl+Z</span> 撤销。
+      <br>连续贴纸会<b>加分</b>，贴纸越多分越高；<b>清空重来</b>会把画布恢复成一张白纸并重新计分。
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- 贴纸库 ----------
+  const STICKERS = [
+    "🌟","🌈","🍎","🍓","🍦","🍩","🐻","🐱","🐶","🦊",
+    "🐰","🐼","🐸","🦄","🐧","🐢","🦋","🌻","🌸","🍀",
+    "🚀","🎈","🎁","🎵","⚽","🏀","🎨","🧸","💖","👑",
+    "🌙","☀️","☁️","🔥","💧","🍕","🍔","🍰","🧁","🥨"
+  ];
+
+  const wrap   = document.getElementById('canvasWrap');
+  const grid   = document.getElementById('stickerGrid');
+  const hint   = document.getElementById('hint');
+  const toast  = document.getElementById('toast');
+  const scoreEl= document.getElementById('scoreChip');
+  const countEl= document.getElementById('countChip');
+  const sizeVal= document.getElementById('sizeVal');
+
+  let playing   = false;
+  let selected  = null;      // 当前选中的贴纸栏按钮
+  let currentEmoji = STICKERS[0];
+  let fontSize  = 44;
+  let score     = 0;
+  let stickers  = [];        // {el, emoji, size, rot, x, y}
+  let selEl     = null;      // 画布上被选中的贴纸元素
+  let undoStack = [];
+
+  // ---------- 工具 ----------
+  function showToast(msg){
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(()=>toast.classList.remove('show'), 1600);
+  }
+
+  function makeBtn(text){ return document.createElement('button'); }
+
+  // ---------- 贴纸栏 ----------
+  function buildTray(){
+    grid.innerHTML = '';
+    STICKERS.forEach((em, i)=>{
+      const b = document.createElement('button');
+      b.className = 'sbtn' + (i===0 ? ' active':'');
+      b.textContent = em;
+      b.dataset.emoji = em;
+      b.setAttribute('aria-label','贴纸 '+em);
+      b.addEventListener('click', ()=>{
+        if(!playing){ showToast('请先点击「开始创作」'); return; }
+        selectTray(b);
+      });
+      grid.appendChild(b);
+    });
+  }
+
+  function selectTray(btn){
+    grid.querySelectorAll('.sbtn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    selected = btn;
+    currentEmoji = btn.dataset.emoji;
+    clearSelection();
+  }
+
+  function clearSelection(){
+    if(selEl){ selEl.classList.remove('sel'); selEl = null; }
+  }
+
+  // ---------- 画布坐标 ----------
+  function pos(e){
+    const r = wrap.getBoundingClientRect();
+    const cx = (e.touches && e.touches[0] ? e.touches[0].clientX : e.clientX);
+    const cy = (e.touches && e.touches[0] ? e.touches[0].clientY : e.clientY);
+    return { x: cx - r.left, y: cy - r.top };
+  }
+  function clamp(v,min,max){ return Math.max(min, Math.min(max,v)); }
+
+  // ---------- 贴纸创建 ----------
+  function addSticker(emoji, x, y, size, rot){
+    const el = document.createElement('div');
+    el.className = 'sticker';
+    el.textContent = emoji;
+    el.style.fontSize = size + 'px';
+    el.style.left = x + 'px';
+    el.style.top  = y + 'px';
+    el.style.transform = `translate(-50%,-50%) rotate(${rot||0}deg)`;
+    el.dataset.rot = rot || 0;
+    el.dataset.size = size;
+
+    wrap.appendChild(el);
+    stickers.push({el, emoji, size, rot: rot||0, x, y});
+    el.classList.add('pop');
+    setTimeout(()=>el.classList.remove('pop'), 300);
+
+    el.addEventListener('pointerdown', onStickerDown);
+    return el;
+  }
+
+  function pushUndo(entry){ undoStack.push(entry); }
+
+  function removeSticker(st){
+    const idx = stickers.indexOf(st);
+    if(idx>=0) stickers.splice(idx,1);
+    st.el.remove();
+    if(selEl === st.el) selEl = null;
+    updateHUD();
+  }
+
+  // ---------- 分数 ----------
+  function updateHUD(){
+    countEl.textContent = '🧩 贴纸 ' + stickers.length;
+    scoreEl.textContent = '⭐ 得分 ' + score;
+  }
+
+  function addScore(n){ score += n; updateHUD(); }
+
+  // ---------- 拖拽 ----------
+  let drag = null;
+
+  function onStickerDown(e){
+    if(!playing) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const st = stickers.find(s=>s.el === e.currentTarget);
+    if(!st) return;
+    clearSelection();
+    selEl = st.el; selEl.classList.add('sel');
+    const p = pos(e);
+    drag = { st, dx: p.x - st.x, dy: p.y - st.y, moved:false };
+    try{ e.currentTarget.setPointerCapture(e.pointerId); }catch(_){}
+  }
+
+  window.addEventListener('pointermove', function(e){
+    if(!drag) return;
+    e.preventDefault();
+    const p = pos(e);
+    const st = drag.st;
+    const halfW = st.size*0.6, halfH = st.size*0.6;
+    const nx = clamp(p.x - drag.dx, 6, wrap.clientWidth - 6);
+    const ny = clamp(p.y - drag.dy, 6, wrap.clientHeight - 6);
+    if(Math.abs(nx-st.x)>0.5 || Math.abs(ny-st.y)>0.5) drag.moved = true;
+    st.x = nx; st.y = ny;
+    st.el.style.left = nx+'px';
+    st.el.style.top  = ny+'px';
+  });
+
+  window.addEventListener('pointerup', function(e){
+    if(!drag) return;
+    const st = drag.st;
+    if(drag.moved){
+      pushUndo({type:'move', st, x:st.x, y:st.y});
+    }
+    drag = null;
+  });
+
+  // ---------- 画布点击放置 ----------
+  wrap.addEventListener('click', function(e){
+    if(!playing){ showToast('先点「开始创作」开始游戏吧'); return; }
+    // 若点在已有贴纸上，则不重复放置
+    if(e.target.classList && e.target.classList.contains('sticker')) return;
+    const p = pos(e);
+    const x = clamp(p.x, 10, wrap.clientWidth-10);
+    const y = clamp(p.y, 10, wrap.clientHeight-10);
+    const st = addSticker(currentEmoji, x, y, fontSize, 0);
+    pushUndo({type:'add', st});
+    addScore(10);
+    showToast('贴上 ' + currentEmoji + '  +10 分');
+    // 连续放置不同贴纸的连击奖励
+    comboCount++;
+    if(comboCount % 5 === 0){
+      addScore(5);
+      showToast('连击 x' + comboCount + '！额外 +5 分 🎉');
+    }
+  });
+
+  let comboCount = 0;
+
+  // ---------- 控制按钮 ----------
+  document.getElementById('startBtn').addEventListener('click', function(){
+    if(playing){ showToast('已经在创作中啦～'); return; }
+    playing = true;
+    wrap.classList.add('playing');
+    hint.classList.add('hide');
+    this.textContent = '▶ 创作中';
+    this.style.background = 'linear-gradient(180deg,#9ee3b4,#43b06a)';
+    showToast('开始创作！先点一个贴纸再点画布');
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', function(){
+    // 重新开始：清空并回到待开始状态
+    clearAll(false);
+    playing = false;
+    wrap.classList.remove('playing');
+    hint.classList.remove('hide');
+    document.getElementById('startBtn').textContent = '▶ 开始创作';
+    document.getElementById('startBtn').style.background = 'linear-gradient(180deg,#ff8fb6,#ef5c96)';
+    comboCount = 0;
+    updateHUD();
+    showToast('已重置，点「开始创作」再来一次');
+  });
+
+  document.getElementById('clearBtn').addEventListener('click', function(){
+    if(!playing){ showToast('请先点击「开始创作」'); return; }
+    if(stickers.length === 0){ showToast('画布已经是空白的啦'); return; }
+    clearAll(true);
+    showToast('画布已清空，可以重新贴啦！');
+  });
+
+  function clearAll(keepPlaying){
+    stickers.slice().forEach(s=>s.el.remove());
+    stickers = [];
+    selEl = null;
+    undoStack = [];
+    comboCount = 0;
+    if(!keepPlaying) score = 0; else score = 0;
+    updateHUD();
+  }
+
+  document.getElementById('undoBtn').addEventListener('click', function(){
+    if(!playing){ showToast('请先点击「开始创作」'); return; }
+    const u = undoStack.pop();
+    if(!u){ showToast('没有可撤销的操作'); return; }
+    if(u.type === 'add'){
+      removeSticker(u.st);
+      score = Math.max(0, score - 10);
+      updateHUD();
+      showToast('已撤销上一步');
+    }else if(u.type === 'move'){
+      u.st.x = u.x; u.st.y = u.y;
+      u.st.el.style.left = u.x+'px';
+      u.st.el.style.top = u.y+'px';
+      showToast('已撤销移动');
+    }else if(u.type === 'del'){
+      const st = addSticker(u.emoji, u.x, u.y, u.size, u.rot);
+      pushUndo({type:'add', st});
+      showToast('已恢复贴纸');
+    }
+  });
+
+  // 大小
+  document.getElementById('sizeUp').addEventListener('click', ()=>{
+    fontSize = clamp(fontSize + 6, 22, 90);
+    sizeVal.textContent = fontSize;
+    if(selEl){ applySizeToSel(fontSize); }
+  });
+  document.getElementById('sizeDown').addEventListener('click', ()=>{
+    fontSize = clamp(fontSize - 6, 22, 90);
+    sizeVal.textContent = fontSize;
+    if(selEl){ applySizeToSel(fontSize); }
+  });
+
+  function applySizeToSel(size){
+    const st = stickers.find(s=>s.el===selEl);
+    if(!st) return;
+    const old = st.size;
+    st.size = size;
+    st.el.style.fontSize = size+'px';
+    pushUndo({type:'size', st, size:old});
+  }
+
+  // 触屏按钮：旋转 / 放大 / 缩小 / 删除 / 上移层
+  const tools = document.getElementById('toolRow');
+  function addTool(label, fn){
+    const b = makeBtn(label);
+    b.className = 'btn';
+    b.style.background = 'linear-gradient(180deg,#ffd98a,#f0a93c)';
+    b.style.flex = '1 1 auto';
+    b.style.minWidth = '70px';
+    b.addEventListener('click', fn);
+    tools.appendChild(b);
+    return b;
+  }
+  addTool('🔄 旋转', ()=>{
+    if(!playing){ showToast('请先点击「开始创作」'); return; }
+    const st = stickers.find(s=>s.el===selEl);
+    if(!st){ showToast('请先点一下画布上的贴纸选中它'); return; }
+    const old = st.rot;
+    st.rot = (st.rot + 15) % 360;
+    st.el.style.transform = `translate(-50%,-50%) rotate(${st.rot}deg)`;
+    pushUndo({type:'rot', st, rot:old});
+    showToast('旋转到 ' + st.rot + '°');
+  });
+  addTool('🔍 放大', ()=>{
+    if(!playing){ showToast('请先点击「开始创作」'); return; }
+    const st = stickers.find(s=>s.el===selEl);
+    if(!st){ showToast('请先点一下画布上的贴纸选中它'); return; }
+    const old = st.size;
+    st.size = clamp(st.size + 8, 22, 110);
+    st.el.style.fontSize = st.size + 'px';
+    pushUndo({type:'size', st, size:old});
+    sizeVal.textContent = st.size;
+  });
+  addTool('🔍 缩小', ()=>{
+    if(!playing){ showToast('请先点击「开始创作」'); return; }
+    const st = stickers.find(s=>s.el===selEl);
+    if(!st){ showToast('请先点一下画布上的贴纸选中它'); return; }
+    const old = st.size;
+    st.size = clamp(st.size - 8, 22, 110);
+    st.el.style.fontSize = st.size + 'px';
+    pushUndo({type:'size', st, size:old});
+    sizeVal.textContent = st.size;
+  });
+  addTool('🗑 删除', ()=>{
+    if(!playing){ showToast('请先点击「开始创作」'); return; }
+    const st = stickers.find(s=>s.el===selEl);
+    if(!st){ showToast('请先点一下画布上的贴纸选中它'); return; }
+    pushUndo({type:'del', st, emoji:st.emoji, x:st.x, y:st.y, size:st.size, rot:st.rot});
+    removeSticker(st);
+    score = Math.max(0, score - 10);
+    updateHUD();
+    showToast('已删除贴纸');
+  });
+  addTool('🔼 上移', ()=>{
+    const st = stickers.find(s=>s.el===selEl);
+    if(!st){ showToast('请先点一下画布上的贴纸选中它'); return; }
+    const idx = stickers.indexOf(st);
+    if(idx < stickers.length-1){
+      stickers.splice(idx,1);
+      stickers.splice(idx+1,0,st);
+      wrap.appendChild(st.el);
+      showToast('已移到最上层');
+    }
+  });
+
+  // ---------- 键盘支持（可选） ----------
+  window.addEventListener('keydown', function(e){
+    if(!playing) return;
+    if(e.key === 'Delete' || e.key === 'Backspace'){
+      const st = stickers.find(s=>s.el===selEl);
+      if(st){
+        pushUndo({type:'del', st, emoji:st.emoji, x:st.x, y:st.y, size:st.size, rot:st.rot});
+        removeSticker(st);
+        score = Math.max(0, score-10);
+        updateHUD();
+        showToast('已删除贴纸');
+        e.preventDefault();
+      }
+    }
+    if((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==='z'){
+      document.getElementById('undoBtn').click();
+      e.preventDefault();
+    }
+    if(e.key.toLowerCase()==='r' && selEl){
+      document.querySelectorAll('#toolRow .btn')[0].click();
+    }
+  });
+
+  // 触摸时避免页面滚动/双击缩放
+  wrap.addEventListener('touchstart', function(e){ e.preventDefault(); }, {passive:false});
+  wrap.addEventListener('touchmove', function(e){ e.preventDefault(); }, {passive:false});
+
+  buildTray();
+  updateHUD();
+})();
+</script>
+</body>
+</html>

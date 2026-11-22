@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>赛车锦标赛</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:linear-gradient(135deg,#141e30,#243b55);color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:12px;}
+h1{margin:8px 0;font-size:26px;text-shadow:0 2px 0 rgba(0,0,0,.3);}
+.desc{font-size:14px;opacity:.95;text-align:center;max-width:560px;margin-bottom:10px;line-height:1.5;}
+.hud{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:560px;margin-bottom:8px;}
+.hud span{background:rgba(0,0,0,.35);border-radius:6px;padding:5px 10px;font-size:14px;font-weight:bold;}
+.hud span.nitro{color:#7df9ff;}
+.status{min-height:22px;font-size:15px;color:#ffe082;margin:4px 0;text-align:center;max-width:560px;}
+#cv{background:#0b1020;border-radius:10px;max-width:100%;touch-action:none;}
+.panel{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0;}
+button{padding:10px 14px;font-size:15px;border:none;border-radius:8px;background:#ffd166;color:#1b262c;font-weight:bold;cursor:pointer;touch-action:manipulation;}
+button:active{transform:scale(.97);}
+button.secondary{background:#3282b8;color:#fff;}
+button:disabled{opacity:.5;pointer-events:none;}
+button.ctl{width:64px;height:52px;font-size:20px;background:#2b3a55;color:#fff;}
+button.ctl.nitro{background:#e63946;color:#fff;}
+.box{background:rgba(0,0,0,.3);border-radius:10px;padding:12px;max-width:560px;width:100%;margin-bottom:10px;}
+.box h2{font-size:18px;margin-bottom:8px;}
+.log{font-size:13px;line-height:1.7;opacity:.9;}
+.log div{margin-bottom:2px;}
+#endBox{display:none;}
+#endBox.show{display:block;}
+</style>
+</head>
+<body>
+<h1>赛车锦标赛 🏁</h1>
+<div class="desc">伪 3D 弯道赛车：三场比赛按总积分决出冠军。← → 转向，↑ 油门，↓ 刹车，空格氮气加速；超车 +10 分，撞车会大幅减速，冲出赛道也会变慢。氮气用完要等它慢慢回满。</div>
+<div class="hud" id="hud"></div>
+<div class="status" id="status">按开始，迎战第一场：阳光海岸。</div>
+<canvas id="cv" width="480" height="360"></canvas>
+<div class="panel">
+<button class="ctl" id="btnLeft">◀</button>
+<button class="ctl" id="btnRight">▶</button>
+<button class="ctl" id="btnGas">▲</button>
+<button class="ctl" id="btnBrake">▼</button>
+<button class="ctl nitro" id="btnNitro">⚡氮气</button>
+</div>
+<div class="panel">
+<button id="startBtn">🏁 开始比赛</button>
+<button id="nextBtn" class="secondary" disabled>下一场 ▶</button>
+<button id="resetBtn" class="secondary">🔄 重开锦标赛</button>
+</div>
+<div class="box"><h2>🏆 积分榜</h2><div class="log" id="standings"></div></div>
+<div class="box" id="endBox"><h2 id="endTitle">🎉 结算</h2><p id="endText"></p><div class="panel"><button id="againBtn">再比一次</button></div></div>
+<div class="status" id="best">目标：三场总积分第一，捧起冠军奖杯</div>
+<script>
+'use strict';
+var POINTS=[25,18,15,12,10,8,6,4];
+var TRACKS=[
+ {name:'阳光海岸',sky:'#7ec8e3',ground:'#3d8b40',len:9000,rivals:5,seed:1.7,maxKmh:205},
+ {name:'山间弯道',sky:'#a8c6a0',ground:'#2f6b33',len:10000,rivals:6,seed:4.2,maxKmh:215},
+ {name:'夜城霓虹',sky:'#1b1b3a',ground:'#232338',len:11000,rivals:7,seed:7.9,maxKmh:225}
+];
+var SAVE_KEY='racingpro_save_v1';
+var DUMMY={style:{},textContent:'',innerHTML:'',addEventListener:function(){},classList:{add:function(){},remove:function(){}},disabled:false,width:480,height:360,getContext:function(){return null;}};
+function el(id){var e=null; try{e=document.getElementById(id);}catch(err){e=null;} return e||DUMMY;}
+function freshState(){return {race:0,phase:'menu',speed:0,dist:0,x:0,nitro:100,usingNitro:false,
+ time:0,countdown:0,overtakes:0,score:0,crash:0,rivals:[],rivalTimes:[],results:[],total:0,over:false,champion:false,log:['🏁 锦标赛共 3 场：阳光海岸、山间弯道、夜城霓虹。']};}
+var S=freshState();
+function track(){return TRACKS[S.race];}
+function curveAt(d){var t=track(); return Math.sin(d*0.0011+t.seed)*0.9+Math.sin(d*0.00043+t.seed*2)*0.6;}
+function setStatus(t){el('status').textContent=t;}
+function addLog(t){S.log.unshift(t); if(S.log.length>20)S.log.length=20;}
+function spawnRivals(){
+ var t=track(); S.rivals=[]; S.rivalTimes=[];
+ for(var i=0;i<t.rivals;i++){
+  var kmh=150+Math.random()*42;
+  S.rivals.push({z:120+i*90+Math.random()*60,x:(Math.random()*1.6-0.8),kmh:kmh,passed:false});
+  S.rivalTimes.push(t.len/(kmh/3.6)*(0.97+Math.random()*0.08));}
+}
+function startRace(){
+ if(S.over)return;
+ var t=track(); S.phase='countdown'; S.countdown=3; S.speed=0; S.dist=0; S.x=0; S.nitro=100;
+ S.time=0; S.overtakes=0; S.score=0; S.crash=0;
+ spawnRivals();
+ setStatus('第 '+(S.race+1)+' 场：'+t.name+'，'+t.rivals+' 名对手，赛道 '+(t.len/1000)+' 公里。');
+ el('startBtn').disabled=true; el('nextBtn').disabled=true; render();}
+function finishRace(){
+ var t=track(); S.phase='finished';
+ var rank=1; for(var i=0;i<S.rivalTimes.length;i++){if(S.rivalTimes[i]<S.time)rank++;}
+ var pts=POINTS[rank-1]||4;
+ S.total+=pts;
+ S.results.push({track:t.name,rank:rank,pts:pts,time:S.time,overtakes:S.overtakes});
+ addLog('第 '+(S.race+1)+' 场 '+t.name+'：第 '+rank+' 名，+'+pts+' 分，超车 '+S.overtakes+' 次，用时 '+S.time.toFixed(1)+' 秒。');
+ var eb=el('endBox');
+ if(S.race>=TRACKS.length-1){
+  S.over=true;
+  var sorted=S.results.slice().sort(function(a,b){return a.pts-b.pts;});
+  var bestRank=S.total>=60?'冠军':(S.total>=50?'亚军':'季军');
+  S.champion=(S.total>=60);
+  setStatus('🏆 锦标赛结束！总积分 '+S.total+' 分，获得'+bestRank+'！');
+  eb.classList.add('show');
+  el('endTitle').textContent=S.champion?'🏆 总冠军！':'🏁 锦标赛结束';
+  el('endText').textContent='三场总积分 '+S.total+' 分（'+S.results.map(function(r){return r.track+'第'+r.rank+'名'+r.pts+'分';}).join('、')+'），获得'+bestRank+'！';
+ }else{
+  setStatus('第 '+(S.race+1)+' 场结束：第 '+rank+' 名，+'+pts+' 分，总积分 '+S.total+' 分。点“下一场”继续。');
+  el('nextBtn').disabled=false;
+ }
+ el('startBtn').disabled=true; save(); render();}
+function nextRace(){if(S.phase!=='finished'||S.over)return; S.race++; el('endBox').classList.remove('show'); startRace();}
+function resetChamp(){S=freshState(); try{localStorage.removeItem(SAVE_KEY);}catch(e){} el('endBox').classList.remove('show'); el('startBtn').disabled=false; el('nextBtn').disabled=true; setStatus('按开始，迎战第一场：阳光海岸。'); render();}
+function update(dt){
+ if(S.phase==='countdown'){S.countdown-=dt; if(S.countdown<=0){S.phase='racing'; setStatus('出发！');} render(); return;}
+ if(S.phase!=='racing')return;
+ var t=track(),k=S.keys||{};
+ var steer=0; if(k.left)steer-=1; if(k.right)steer+=1;
+ var accel=!!k.up, brake=!!k.down;
+ var wantNitro=!!k.nitro&&S.nitro>0;
+ S.usingNitro=wantNitro;
+ var maxKmh=t.maxKmh+(wantNitro?75:0);
+ if(wantNitro)S.nitro=Math.max(0,S.nitro-35*dt);
+ else S.nitro=Math.min(100,S.nitro+6*dt);
+ if(accel)S.speed=Math.min(maxKmh,S.speed+85*dt);
+ else if(brake)S.speed=Math.max(0,S.speed-170*dt);
+ else S.speed=Math.max(0,S.speed-28*dt);
+ var offroad=Math.abs(S.x)>1;
+ if(offroad)S.speed=Math.min(S.speed,80);
+ S.x+=steer*dt*(1.5+S.speed/220);
+ S.x-=curveAt(S.dist)*S.speed*dt*0.0011;
+ if(S.x>1.3)S.x=1.3; if(S.x<-1.3)S.x=-1.3;
+ if(S.crash>0)S.crash-=dt;
+ S.dist+=S.speed/3.6*dt; S.time+=dt;
+ for(var i=0;i<S.rivals.length;i++){
+  var r=S.rivals[i],prev=r.z;
+  r.z+=(r.kmh-S.speed)/3.6*dt;
+  if(prev>0&&r.z<=0&&S.crash<=0){S.overtakes++; S.score+=10;}
+  if(S.crash<=0&&r.z>-8&&r.z<8&&Math.abs(r.x-S.x)<0.14){
+   S.speed*=0.35; S.crash=1; r.x+=(r.x<S.x?-0.4:0.4);
+   setStatus('💥 撞车了！速度大减。');}
+  if(r.z<-40){r.z=700+Math.random()*300; r.x=Math.random()*1.6-0.8; r.passed=false;}
+ }
+ if(S.dist>=t.len){S.speed=0; finishRace(); return;}
+ render();}
+var cv=el('cv'),ctx=null;
+try{ctx=cv.getContext?cv.getContext('2d'):null;}catch(e){ctx=null;}
+function render(){
+ var hud=el('hud'),t=track();
+ var raceLabel=S.phase==='menu'?'待开始':('第 '+(S.race+1)+'/3 场 '+t.name);
+ hud.innerHTML='<span>🏁 '+raceLabel+'</span><span>💨 '+Math.round(S.speed)+' km/h</span><span>📏 '+(S.dist/1000).toFixed(2)+' / '+(t.len/1000).toFixed(1)+' km</span><span class="nitro">⚡ 氮气 '+Math.round(S.nitro)+'%</span><span>🏎️ 超车 '+S.overtakes+'</span><span>⭐ 总分 '+S.total+'</span>';
+ var st=el('standings');
+ if(st)st.innerHTML=S.results.map(function(r,i){return '<div>第 '+(i+1)+' 场 '+r.track+'：第 '+r.rank+' 名 +'+r.pts+' 分（超车 '+r.overtakes+' 次，'+r.time.toFixed(1)+'s）</div>';}).join('')+(S.results.length?'':'<div>还没有完赛记录，先跑完第一场吧。</div>');
+ if(!ctx)return;
+ var W=cv.width||480,H=cv.height||360,hor=120,view=420;
+ ctx.fillStyle=t.sky; ctx.fillRect(0,0,W,hor);
+ ctx.fillStyle=t.ground; ctx.fillRect(0,hor,W,H-hor);
+ for(var i=0;i<30;i++){
+  var p=i/29, y=hor+(H-hor)*Math.pow(p,1.6);
+  var y2=hor+(H-hor)*Math.pow(Math.min(1,(i+1)/29),1.6);
+  var ahead=(1-p)*view;
+  var off=curveAt(S.dist+ahead)*46*p;
+  var hw=10+p*150, cx=W/2+off;
+  ctx.fillStyle=(i%2===0)?'#3a3a3a':'#444';
+  ctx.fillRect(cx-hw,y,hw*2,Math.max(1,y2-y+1));
+  ctx.fillStyle=(i%2===0)?'#e8e8e8':'#c33';
+  ctx.fillRect(cx-hw-3,y,3,Math.max(1,y2-y+1));
+  ctx.fillRect(cx+hw,y,3,Math.max(1,y2-y+1));
+  if(i%2===0){ctx.fillStyle='#ffd166'; ctx.fillRect(cx-2,y,4,Math.max(1,y2-y+1));}
+ }
+ for(var j=0;j<S.rivals.length;j++){
+  var r=S.rivals[j]; if(r.z<0||r.z>view)continue;
+  var rp=1-r.z/view, ry=hor+(H-hor)*Math.pow(rp,1.6);
+  var rw=10+rp*150, rx=W/2+curveAt(S.dist+r.z)*46*rp+r.x*rw;
+  var sc=0.25+0.75*rp, cw=30*sc, ch=18*sc;
+  ctx.fillStyle='#e63946'; ctx.fillRect(rx-cw/2,ry-ch,cw,ch);
+  ctx.fillStyle='#222'; ctx.fillRect(rx-cw/2+2,ry-ch+2,cw-4,ch*0.4);
+  ctx.fillStyle='#ffd166'; ctx.fillRect(rx-cw/2,ry-3,cw,3);
+ }
+ var px=W/2+S.x*150, py=H-52;
+ ctx.fillStyle='#ffd166'; ctx.fillRect(px-36,py,72,34);
+ ctx.fillStyle='#1b262c'; ctx.fillRect(px-24,py+6,48,14);
+ ctx.fillStyle='#222'; ctx.fillRect(px-38,py+28,14,8); ctx.fillRect(px+24,py+28,14,8);
+ ctx.fillStyle='#fff'; ctx.fillRect(px-30,py+2,10,4); ctx.fillRect(px+20,py+2,10,4);
+ if(S.usingNitro){ctx.fillStyle='#7df9ff'; ctx.fillRect(px-30,py+34,16,10); ctx.fillRect(px+14,py+34,16,10);}
+ if(S.phase==='countdown'){ctx.fillStyle='#fff'; ctx.font='bold 64px sans-serif'; ctx.textAlign='center'; ctx.fillText(Math.ceil(Math.max(0,S.countdown)),W/2,200);}
+ if(S.phase==='menu'){ctx.fillStyle='#fff'; ctx.font='bold 22px sans-serif'; ctx.textAlign='center'; ctx.fillText('🏁 赛车锦标赛',W/2,90); ctx.font='16px sans-serif'; ctx.fillText('三场比赛，总积分定冠军',W/2,120);}}
+function save(){try{var c={total:S.total,results:S.results,race:S.race,over:S.over}; localStorage.setItem(SAVE_KEY,JSON.stringify(c));}catch(e){}}
+function load(){try{var raw=localStorage.getItem(SAVE_KEY); if(!raw)return; var d=JSON.parse(raw); if(!d)return; if(typeof d.total==='number')S.total=d.total; if(Array.isArray(d.results))S.results=d.results; if(typeof d.race==='number')S.race=Math.min(d.race,TRACKS.length-1); S.over=!!d.over; if(S.over)S.phase='finished';}catch(e){}}
+function bind(){
+ S.keys={left:false,right:false,up:false,down:false,nitro:false};
+ function key(code,down){
+  if(code==='ArrowLeft'||code==='KeyA')S.keys.left=down;
+  if(code==='ArrowRight'||code==='KeyD')S.keys.right=down;
+  if(code==='ArrowUp'||code==='KeyW')S.keys.up=down;
+  if(code==='ArrowDown'||code==='KeyS')S.keys.down=down;
+  if(code==='Space'){S.keys.nitro=down; if(down&&S.phase==='menu')startRace();}
+  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].indexOf(code)>=0&&window.event&&window.event.preventDefault)window.event.preventDefault();}
+ if(window.addEventListener){
+  window.addEventListener('keydown',function(e){key(e.code,true);});
+  window.addEventListener('keyup',function(e){key(e.code,false);});}
+ function hold(id,name){
+  var b=el(id);
+  function on(e){if(e&&e.preventDefault)e.preventDefault(); S.keys[name]=true;}
+  function off(e){if(e&&e.preventDefault)e.preventDefault(); S.keys[name]=false;}
+  b.addEventListener('mousedown',on); b.addEventListener('mouseup',off); b.addEventListener('mouseleave',off);
+  b.addEventListener('touchstart',on); b.addEventListener('touchend',off);}
+ hold('btnLeft','left'); hold('btnRight','right'); hold('btnGas','up'); hold('btnBrake','down'); hold('btnNitro','nitro');
+ el('startBtn').addEventListener('click',function(){if(S.phase==='menu'||S.phase==='finished')startRace();});
+ el('nextBtn').addEventListener('click',nextRace);
+ el('resetBtn').addEventListener('click',resetChamp);
+ el('againBtn').addEventListener('click',resetChamp);
+ var last=Date.now();
+ (function loop(){
+  if(S.phase==='racing'||S.phase==='countdown'){
+   var now=Date.now(),dt=Math.min(0.05,(now-last)/1000); last=now; update(dt);}
+  else last=Date.now();
+  if(typeof requestAnimationFrame==='function')requestAnimationFrame(loop);
+ })();}
+load(); bind(); render();
+if(typeof window!=='undefined'){window.RACINGPRO={getState:function(){return S;},TRACKS:TRACKS,POINTS:POINTS,startRace:startRace,update:update,finishRace:finishRace,nextRace:nextRace,resetChamp:resetChamp,curveAt:curveAt};}
+</script>
+</body>
+</html>

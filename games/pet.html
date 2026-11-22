@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>电子小宠物 🐱</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; }
+  body { font-family:"PingFang SC","Microsoft YaHei",sans-serif; background:linear-gradient(180deg,#ffe9f0,#e0f4ff); min-height:100vh; display:flex; justify-content:center; align-items:center; padding:12px; }
+  #game { width:100%; max-width:420px; background:#fff; border-radius:24px; box-shadow:0 12px 40px rgba(0,0,0,.15); padding:16px; position:relative; overflow:hidden; }
+  h1 { text-align:center; font-size:20px; color:#e91e63; letter-spacing:2px; }
+  #topbar { display:flex; justify-content:space-around; margin:8px 0; font-size:14px; color:#666; }
+  #topbar b { color:#e91e63; }
+  #stage { position:relative; height:190px; background:linear-gradient(180deg,#d4f1ff,#fff6d9); border-radius:18px; display:flex; justify-content:center; align-items:flex-end; overflow:hidden; }
+  #cat { font-size:92px; line-height:1; position:relative; z-index:2; bottom:8px; animation:bob 1.6s ease-in-out infinite; }
+  #cat.jump { animation:jump .5s ease; }
+  @keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+  @keyframes jump { 0%{transform:scale(1)} 40%{transform:scale(1.15) translateY(-18px)} 100%{transform:scale(1)} }
+  #bubble { position:absolute; top:10px; left:50%; transform:translateX(-50%); background:#fff; border:2px solid #ffb3c6; border-radius:14px; padding:5px 12px; font-size:14px; color:#c2185b; white-space:nowrap; z-index:3; }
+  .poop { position:absolute; font-size:26px; bottom:6px; animation:pop .3s ease; z-index:1; }
+  @keyframes pop { from{transform:scale(0)} to{transform:scale(1)} }
+  .fx { position:absolute; font-size:24px; animation:rise 1s ease forwards; pointer-events:none; z-index:4; }
+  @keyframes rise { to{transform:translateY(-70px); opacity:0;} }
+  .stats { margin:12px 0; display:flex; flex-direction:column; gap:8px; }
+  .stat { display:flex; align-items:center; gap:8px; font-size:14px; }
+  .stat .ico { width:24px; text-align:center; }
+  .stat .name { width:44px; color:#555; }
+  .bar { flex:1; height:16px; background:#eee; border-radius:8px; overflow:hidden; }
+  .fill { height:100%; border-radius:8px; transition:width .3s; }
+  .fill.ok { background:linear-gradient(90deg,#8bc34a,#4caf50); }
+  .fill.mid { background:linear-gradient(90deg,#ffd54f,#ffb300); }
+  .fill.low { background:linear-gradient(90deg,#ff8a80,#e53935); animation:blink .7s infinite; }
+  @keyframes blink { 50%{opacity:.45;} }
+  #btns { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-top:6px; }
+  button { border:none; border-radius:16px; padding:14px 6px; font-size:16px; font-weight:bold; color:#fff; cursor:pointer; box-shadow:0 4px 0 rgba(0,0,0,.15); transition:transform .1s, opacity .2s; }
+  button:active { transform:translateY(3px); box-shadow:none; }
+  #bFeed { background:linear-gradient(180deg,#ff8a65,#f4511e); }
+  #bWash { background:linear-gradient(180deg,#4fc3f7,#0288d1); }
+  #bPlay { background:linear-gradient(180deg,#ba68c8,#8e24aa); }
+  button:disabled { opacity:.4; }
+  #hint { margin-top:12px; font-size:12px; color:#999; text-align:center; line-height:1.7; }
+  #overlay { position:absolute; inset:0; background:rgba(255,255,255,.96); z-index:10; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; padding:24px; border-radius:24px; }
+  #overlay h2 { color:#e91e63; font-size:24px; margin-bottom:12px; }
+  #overlay .info { font-size:14px; color:#555; line-height:2; margin-bottom:18px; }
+  #overlay .big { font-size:60px; margin-bottom:8px; }
+  .btnMain { background:linear-gradient(180deg,#f06292,#e91e63); font-size:20px; padding:14px 46px; border-radius:24px; }
+  .hide { display:none !important; }
+</style>
+</head>
+<body>
+<div id="game">
+  <h1>🐱 电子小宠物</h1>
+  <div id="topbar">
+    <span>❤️ 爱心 <b id="score">0</b></span>
+    <span>⏱ 照顾 <b id="time">00:00</b></span>
+    <span>🏆 最高 <b id="best">0</b></span>
+  </div>
+
+  <div id="stage">
+    <div id="bubble">喵~</div>
+    <div id="cat">🐱</div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><span class="ico">🍖</span><span class="name">饱食</span><div class="bar"><div class="fill ok" id="fFood"></div></div></div>
+    <div class="stat"><span class="ico">🛁</span><span class="name">清洁</span><div class="bar"><div class="fill ok" id="fClean"></div></div></div>
+    <div class="stat"><span class="ico">😊</span><span class="name">心情</span><div class="bar"><div class="fill ok" id="fMood"></div></div></div>
+  </div>
+
+  <div id="btns">
+    <button id="bFeed">🍖 喂食</button>
+    <button id="bWash">🛁 洗澡</button>
+    <button id="bPlay">🎾 陪玩</button>
+  </div>
+  <div id="hint">喂食加饱食会弄脏 · 洗澡加清洁但猫不乐意<br>陪玩加心情但消耗体力 · 便便要及时清理！</div>
+
+  <div id="overlay">
+    <div class="big" id="ovIcon">🐱</div>
+    <h2 id="ovTitle">电子小宠物</h2>
+    <div class="info" id="ovInfo">
+      照顾好你的小猫，别让任何一项归零！<br>
+      🍖 饱食、🛁 清洁、😊 心情 会随时间下降<br>
+      放久了它会饿、会脏、会不开心，还会拉便便💩<br>
+      坚持得越久、照顾得越好，爱心分越高！
+    </div>
+    <button class="btnMain" id="ovBtn">开始游戏</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var stage=$("stage"), cat=$("cat"), bubble=$("bubble");
+  var best = +(localStorage.getItem("pet_best")||0);
+  $("best").textContent = best;
+  var st=null, lastT=0, timer=null;
+
+  function newGame(){
+    st = { food:80, clean:80, mood:80, score:0, time:0,
+           poops:0, nextPoop:12+Math.random()*10,
+           cd:{feed:0,wash:0,play:0}, over:false };
+  }
+
+  function fmt(t){ var m=Math.floor(t/60), s=Math.floor(t%60);
+    return (m<10?"0":"")+m+":"+(s<10?"0":"")+s; }
+
+  function fx(emoji, x){
+    var e=document.createElement("div");
+    e.className="fx"; e.textContent=emoji;
+    e.style.left=x+"px"; e.style.top="130px";
+    stage.appendChild(e);
+    setTimeout(function(){ e.remove(); },1000);
+  }
+
+  function setBar(el, v){
+    el.style.width = Math.max(0,Math.min(100,v))+"%";
+    el.className = "fill " + (v>50?"ok":(v>25?"mid":"low"));
+  }
+
+  function render(){
+    setBar($("fFood"), st.food);
+    setBar($("fClean"), st.clean);
+    setBar($("fMood"), st.mood);
+    $("score").textContent = Math.floor(st.score);
+    $("time").textContent = fmt(st.time);
+    // 表情与台词
+    var icon, msg;
+    if(st.food<25){ icon="🙀"; msg="肚子饿扁了…快喂我！"; }
+    else if(st.clean<25||st.poops>0){ icon="😷"; msg="好脏呀…想洗澡澡~"; }
+    else if(st.mood<25){ icon="😿"; msg="没人陪我玩，呜呜…"; }
+    else if(st.mood>65&&st.food>65){ icon="😺"; msg="好开心！喵~ ❤"; }
+    else { icon="🐱"; msg="喵？陪我待会儿嘛~"; }
+    cat.textContent = icon;
+    bubble.textContent = msg;
+    // 便便
+    var ps = stage.querySelectorAll(".poop");
+    for(var i=ps.length;i<st.poops;i++){
+      var p=document.createElement("div");
+      p.className="poop"; p.textContent="💩";
+      p.style.left=(20+Math.random()*300)+"px";
+      stage.appendChild(p);
+    }
+    for(var j=ps.length;j>st.poops;j--){ if(ps[j-1]) ps[j-1].remove(); }
+    // 按钮冷却
+    $("bFeed").disabled = st.cd.feed>0;
+    $("bWash").disabled = st.cd.wash>0;
+    $("bPlay").disabled = st.cd.play>0;
+  }
+
+  function gameOver(reason){
+    st.over = true; clearInterval(timer);
+    var s = Math.floor(st.score);
+    if(s>best){ best=s; localStorage.setItem("pet_best",best); $("best").textContent=best; }
+    $("ovIcon").textContent="😿";
+    $("ovTitle").textContent="小猫倒下了…";
+    $("ovInfo").innerHTML = reason+"<br>本次爱心分：<b style='color:#e91e63'>"+s+"</b> ｜ 照顾时长："+fmt(st.time)+"<br>最高纪录：🏆 "+best;
+    $("ovBtn").textContent="重新开始";
+    $("overlay").classList.remove("hide");
+  }
+
+  function tick(){
+    var now=Date.now();
+    var dt=Math.min((now-lastT)/1000, 1.2); lastT=now;
+    if(st.over) return;
+    st.time += dt;
+    st.score += dt*0.25;
+    // 衰减（放久了会饿！）
+    st.food  -= 0.75*dt;
+    st.clean -= 0.25*dt;
+    st.mood  -= 0.45*dt;
+    // 便便逻辑
+    st.nextPoop -= dt;
+    if(st.nextPoop<=0 && st.poops<3){
+      st.poops++; st.nextPoop=15+Math.random()*12;
+    }
+    st.clean -= 0.45*dt*st.poops;
+    st.mood  -= 0.35*dt*st.poops;
+    // 冷却
+    for(var k in st.cd){ if(st.cd[k]>0) st.cd[k]-=dt; }
+    // 判定失败
+    if(st.food<=0){ st.food=0; gameOver("小猫饿晕过去了！记得按时喂食 🍖"); return; }
+    if(st.clean<=0){ st.clean=0; gameOver("小猫脏得生病了！记得勤洗澡 🛁"); return; }
+    if(st.mood<=0){ st.mood=0; gameOver("小猫伤心地离家出走了！多陪它玩 🎾"); return; }
+    render();
+  }
+
+  function act(type){
+    if(!st||st.over||st.cd[type]>0) return;
+    var btn=$( type==="feed"?"bFeed":(type==="wash"?"bWash":"bPlay") );
+    var rect=btn.getBoundingClientRect(), srect=stage.getBoundingClientRect();
+    var x=rect.left-srect.left+rect.width/2-12;
+    cat.classList.remove("jump"); void cat.offsetWidth; cat.classList.add("jump");
+    if(type==="feed"){
+      st.food=Math.min(100,st.food+35); st.clean=Math.max(0,st.clean-4);
+      st.cd.feed=1.5; st.score+=2; fx("🍽",x);
+    } else if(type==="wash"){
+      st.clean=Math.min(100,st.clean+45); st.mood=Math.max(0,st.mood-5);
+      st.poops=0; st.cd.wash=2; st.score+=2; fx("🫧",x);
+    } else {
+      st.mood=Math.min(100,st.mood+35); st.food=Math.max(0,st.food-8);
+      st.clean=Math.max(0,st.clean-5); st.cd.play=1.5; st.score+=2; fx("❤",x);
+    }
+    render();
+  }
+
+  $("bFeed").addEventListener("click",function(){ act("feed"); });
+  $("bWash").addEventListener("click",function(){ act("wash"); });
+  $("bPlay").addEventListener("click",function(){ act("play"); });
+  $("ovBtn").addEventListener("click",function(){
+    $("overlay").classList.add("hide");
+    newGame(); render();
+    lastT=Date.now();
+    clearInterval(timer);
+    timer=setInterval(tick,200);
+  });
+})();
+</script>
+</body>
+</html>

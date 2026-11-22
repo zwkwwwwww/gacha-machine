@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>钓鱼达人</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#0b3d91;font-family:"Microsoft YaHei","PingFang SC",sans-serif;color:#fff}
+#wrap{position:fixed;inset:0;display:flex;flex-direction:column}
+#hud{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:rgba(0,0,0,.35);font-size:16px}
+#hud span{margin:0 6px}
+#canvas{flex:1;display:block;width:100%;height:100%;touch-action:none}
+#bar{display:flex;gap:8px;padding:10px;background:rgba(0,0,0,.35)}
+.btn{flex:1;padding:14px 0;font-size:18px;border:none;border-radius:12px;background:#f5a623;color:#fff;font-weight:bold;box-shadow:0 4px 0 #b87312}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #b87312}
+.btn.secondary{background:#2ecc71;box-shadow:0 4px 0 #1f9d55}
+.btn.danger{background:#e74c3c;box-shadow:0 4px 0 #a93226}
+#msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.7);padding:16px 24px;border-radius:12px;text-align:center;font-size:18px;display:none;z-index:5}
+#msg.show{display:block}
+#info{padding:6px 12px;font-size:13px;background:rgba(0,0,0,.25);line-height:1.5}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="hud">
+    <div>分数：<span id="score">0</span></div>
+    <div>时间：<span id="time">60</span>s</div>
+    <div>连击：<span id="combo">0</span></div>
+  </div>
+  <canvas id="canvas"></canvas>
+  <div id="info">操作：点「抛竿」把浮标抛入水中，鱼咬钩时浮标会抖动并下沉，立即点「拉杆」收鱼。手机可触屏操作。鱼分普通/稀有/史诗/传说，分值与稀有度不同。</div>
+  <div id="bar">
+    <button class="btn" id="actionBtn">开始游戏</button>
+    <button class="btn secondary" id="reelBtn" disabled>拉杆</button>
+  </div>
+</div>
+<div id="msg"></div>
+<script>
+const canvas=document.getElementById('canvas');
+const ctx=canvas.getContext('2d');
+const scoreEl=document.getElementById('score');
+const timeEl=document.getElementById('time');
+const comboEl=document.getElementById('combo');
+const actionBtn=document.getElementById('actionBtn');
+const reelBtn=document.getElementById('reelBtn');
+const msg=document.getElementById('msg');
+
+let W,H,dpr;
+function resize(){
+  dpr=window.devicePixelRatio||1;
+  W=canvas.clientWidth; H=canvas.clientHeight;
+  canvas.width=W*dpr; canvas.height=H*dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+window.addEventListener('resize',resize);
+resize();
+
+const FISH_TYPES=[
+  {name:'小鱼',color:'#7ec8e3',score:5,rarity:'普通',weight:50},
+  {name:'鲤鱼',color:'#f39c12',score:10,rarity:'普通',weight:25},
+  {name:'鳟鱼',color:'#27ae60',score:20,rarity:'稀有',weight:12},
+  {name:'金鱼',color:'#e67e22',score:35,rarity:'稀有',weight:6},
+  {name:'旗鱼',color:'#9b59b6',score:60,rarity:'史诗',weight:4},
+  {name:'龙鱼',color:'#e74c3c',score:100,rarity:'传说',weight:2},
+  {name:'鲸鱼',color:'#2c3e50',score:150,rarity:'传说',weight:1}
+];
+
+let state='idle'; // idle,playing,waiting,bite,caught,missed,over
+let score=0,combo=0,timeLeft=60,timer=null;
+let fishes=[],float=null,biteTimer=0,biteWindow=0;
+let particles=[];
+let rod={x:0,y:0};
+
+function rand(a,b){return a+Math.random()*(b-a)}
+function pickFish(){
+  const total=FISH_TYPES.reduce((s,t)=>s+t.weight,0);
+  let r=Math.random()*total;
+  for(const t of FISH_TYPES){ r-=t.weight; if(r<=0) return t; }
+  return FISH_TYPES[0];
+}
+
+function startGame(){
+  score=0;combo=0;timeLeft=60;
+  fishes=[];particles=[];float=null;
+  scoreEl.textContent=score;comboEl.textContent=combo;timeEl.textContent=timeLeft;
+  state='playing';
+  msg.classList.remove('show');
+  actionBtn.textContent='抛竿';
+  actionBtn.disabled=false;
+  reelBtn.disabled=true;
+  if(timer) clearInterval(timer);
+  timer=setInterval(()=>{ timeLeft--; timeEl.textContent=timeLeft; if(timeLeft<=0) endGame(); },1000);
+  spawnFishLoop();
+}
+
+function endGame(){
+  if(timer) clearInterval(timer);
+  state='over';
+  actionBtn.textContent='重新开始';
+  actionBtn.disabled=false;
+  reelBtn.disabled=true;
+  msg.innerHTML=`游戏结束<br>最终分数：${score}<br>最高连击：${combo}`;
+  msg.classList.add('show');
+}
+
+function spawnFishLoop(){
+  // spawn ambient fish
+  if(state!=='playing' && state!=='waiting' && state!=='bite') return;
+  if(Math.random()<0.02 && fishes.length<8){
+    const t=pickFish();
+    const fromLeft=Math.random()<0.5;
+    const y=rand(H*0.55,H*0.85);
+    fishes.push({type:t,x:fromLeft?-60:W+60,y:y,vx:fromLeft?rand(0.5,1.5):-rand(0.5,1.5),vy:rand(-0.2,0.2),w:rand(24,40),phase:Math.random()*Math.PI*2});
+  }
+  requestAnimationFrame(spawnFishLoop);
+}
+// keep loop running always for animation
+function animLoop(){ update(); draw(); requestAnimationFrame(animLoop); }
+requestAnimationFrame(animLoop);
+
+function castRod(){
+  if(state!=='playing') return;
+  state='waiting';
+  const x=rand(W*0.2,W*0.8);
+  float={x:x,y:H*0.35,vx:0,vy:6,landed:false,shake:0,bite:false};
+  actionBtn.disabled=true;
+  reelBtn.disabled=true;
+  // wait random 1-4s for bite
+  const wait=rand(1200,4000);
+  setTimeout(()=>{
+    if(state!=='waiting' || !float) return;
+    // pick a fish that is near? just bite
+    state='bite';
+    float.bite=true;
+    biteWindow=1600; // ms to reel
+    biteTimer=performance.now();
+    reelBtn.disabled=false;
+    // shake
+    float.shake=1;
+  },wait);
+}
+
+function reel(){
+  if(state==='bite'){
+    // success
+    const t=pickFish(); // caught fish type (could weight toward nearby)
+    // find nearest fish? simpler random by rarity weights
+    const gain=t.score*(1+Math.floor(combo/5)*0.5|0);
+    score+=Math.round(gain);
+    combo++;
+    scoreEl.textContent=score;comboEl.textContent=combo;
+    // particle
+    particles.push({x:float.x,y:float.y-20,t:t,vy:-3,life:60});
+    state='caught';
+    reelBtn.disabled=true;
+    float=null;
+    setTimeout(()=>{ if(state==='caught') state='playing'; actionBtn.disabled=false; },700);
+  } else if(state==='waiting'){
+    // too early
+    miss('太早了，鱼跑了');
+  }
+}
+function miss(reason){
+  combo=0; comboEl.textContent=combo;
+  state='missed';
+  reelBtn.disabled=true;
+  float=null;
+  msg.innerHTML=reason;
+  msg.classList.add('show');
+  setTimeout(()=>{ msg.classList.remove('show'); if(state==='missed') state='playing'; actionBtn.disabled=false; },900);
+}
+
+actionBtn.addEventListener('click',()=>{
+  if(state==='idle'){ startGame(); }
+  else if(state==='playing'){ castRod(); }
+  else if(state==='over'){ startGame(); }
+});
+reelBtn.addEventListener('click',reel);
+
+// touch on canvas also reel when bite
+canvas.addEventListener('touchstart',(e)=>{ if(state==='bite') reel(); },{passive:true});
+canvas.addEventListener('click',(e)=>{ if(state==='bite') reel(); });
+
+function update(){
+  // ambient fish
+  for(const f of fishes){
+    f.x+=f.vx; f.y+=Math.sin(f.phase)*0.3; f.phase+=0.05;
+    if(f.x<-80 || f.x>W+80){ f.x=f.x<-80?W+80:-80; }
+  }
+  // float
+  if(float){
+    if(!float.landed){
+      float.y+=float.vy; float.vy+=0.2;
+      if(float.y>=H*0.72){ float.y=H*0.72; float.landed=true; float.vy=0; }
+    } else {
+      if(float.bite){
+        float.shake=Math.max(0,float.shake-0.05);
+        // bite window countdown
+        if(performance.now()-biteTimer>biteWindow){
+          // missed
+          miss('咬钩了没拉，鱼跑了');
+        }
+      } else {
+        float.y+=Math.sin(performance.now()/300)*0.3;
+      }
+    }
+  }
+  // particles
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i]; p.y+=p.vy; p.vy+=0.1; p.life--;
+    if(p.life<=0) particles.splice(i,1);
+  }
+}
+
+function draw(){
+  // sky/water
+  const g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#87ceeb'); g.addColorStop(0.45,'#1e90ff'); g.addColorStop(1,'#0b3d91');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  // water line
+  ctx.fillStyle='rgba(255,255,255,0.15)';
+  ctx.fillRect(0,H*0.45,W,H*0.02);
+  // fish
+  for(const f of fishes){
+    ctx.save(); ctx.translate(f.x,f.y);
+    if(f.vx<0) ctx.scale(-1,1);
+    ctx.fillStyle=f.type.color;
+    ctx.beginPath();
+    ctx.ellipse(0,0,f.w, f.w*0.5,0,0,Math.PI*2);
+    ctx.fill();
+    // tail
+    ctx.beginPath();
+    ctx.moveTo(-f.w*0.9,0); ctx.lineTo(-f.w*1.5,-f.w*0.4); ctx.lineTo(-f.w*1.5,f.w*0.4); ctx.closePath(); ctx.fill();
+    // eye
+    ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(f.w*0.4,-f.w*0.1,3,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#000'; ctx.beginPath(); ctx.arc(f.w*0.45,-f.w*0.1,1.5,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+  // rod (top right)
+  rod.x=W-40; rod.y=40;
+  ctx.strokeStyle='#8b5a2b'; ctx.lineWidth=4;
+  ctx.beginPath(); ctx.moveTo(rod.x,rod.y); ctx.lineTo(rod.x-60,rod.y+20); ctx.stroke();
+  // line to float
+  if(float){
+    ctx.strokeStyle='rgba(255,255,255,0.8)'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(rod.x-60,rod.y+20); ctx.lineTo(float.x,float.y); ctx.stroke();
+    // float body
+    ctx.save();
+    if(float.bite && float.shake>0){
+      ctx.translate(float.x+Math.sin(performance.now()/50)*4*float.shake, float.y+Math.sin(performance.now()/80)*3*float.shake);
+    } else {
+      ctx.translate(float.x,float.y);
+    }
+    ctx.fillStyle='#e74c3c';
+    ctx.beginPath(); ctx.arc(0,0,8,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#fff';
+    ctx.beginPath(); ctx.arc(0,-2,3,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+  // particles caught
+  for(const p of particles){
+    ctx.globalAlpha=p.life/60;
+    ctx.fillStyle=p.t.color;
+    ctx.font='bold 16px sans-serif';
+    ctx.textAlign='center';
+    ctx.fillText('+'+p.t.score, p.x, p.y);
+    ctx.globalAlpha=1;
+  }
+  // state hints
+  if(state==='waiting'){
+    ctx.fillStyle='rgba(255,255,255,0.9)'; ctx.font='bold 18px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('等待鱼咬钩...', W/2, H*0.25);
+  } else if(state==='bite'){
+    ctx.fillStyle='#ffeb3b'; ctx.font='bold 22px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('鱼咬钩了！快点「拉杆」', W/2, H*0.25);
+  }
+}
+</script>
+</body>
+</html>

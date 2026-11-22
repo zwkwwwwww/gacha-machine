@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>幸运刮刮乐</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:linear-gradient(135deg,#1a0033,#330066,#000033);color:#fff;min-height:100vh;display:flex;justify-content:center;align-items:center;padding:12px}
+.app{width:100%;max-width:460px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,215,0,0.3);border-radius:20px;padding:16px;box-shadow:0 10px 40px rgba(0,0,0,0.5);text-align:center}
+h1{font-size:26px;color:#ffd700;text-shadow:0 0 12px rgba(255,215,0,0.6);margin-bottom:8px}
+.sub{font-size:13px;color:#ccc;margin-bottom:12px}
+.info{display:flex;justify-content:space-around;margin:12px 0;font-size:16px}
+.info span{color:#ffd700;font-weight:bold}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px auto;max-width:320px}
+.cell{position:relative;width:100%;aspect-ratio:1;border-radius:12px;overflow:hidden;background:linear-gradient(145deg,#2a2a4a,#1a1a3a);border:2px solid rgba(255,215,0,0.4);box-shadow:inset 0 0 10px rgba(0,0,0,0.5)}
+.prize{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:44px;background:radial-gradient(circle,#fffbe6,#ffe08a);color:#333}
+.scratch{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+button{padding:10px 16px;border:none;border-radius:10px;font-size:15px;font-weight:bold;cursor:pointer;color:#1a0033;background:linear-gradient(135deg,#ffd700,#ff9800);box-shadow:0 4px 12px rgba(255,152,0,0.4);transition:transform .1s}
+button:active{transform:scale(0.96)}
+button.secondary{background:linear-gradient(135deg,#66ccff,#3399ff);color:#fff}
+button.danger{background:linear-gradient(135deg,#ff6b6b,#cc3333);color:#fff}
+.result{min-height:28px;margin:10px 0;font-size:18px;font-weight:bold;color:#ffd700}
+.help{font-size:12px;color:#bbb;margin-top:10px;line-height:1.6;text-align:left;background:rgba(0,0,0,0.25);padding:10px;border-radius:8px}
+@media (max-width:400px){.prize{font-size:36px}.app{padding:10px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>🎫 幸运刮刮乐</h1>
+  <div class="sub">刮开涂层，揭示奖品，三个相同图得大奖！</div>
+  <div class="info">
+    <div>金币：<span id="coins">1000</span></div>
+    <div>票价：<span>100</span></div>
+    <div>已刮：<span id="scratched">0</span>/9</div>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="controls">
+    <button id="buyBtn">购买彩票</button>
+    <button id="revealBtn" class="secondary">全部刮开</button>
+    <button id="resetBtn" class="danger">重置游戏</button>
+  </div>
+  <div class="result" id="result"></div>
+  <div class="help">
+    操作说明：点击「购买彩票」花费100金币开始一局。用鼠标拖动或手指滑动在每个格子上刮开银色涂层， reveal 底下的奖品图。刮开全部格子或点击「全部刮开」后自动判定：任意图出现3次及以上即中奖，奖金按最高价值图计算。触屏可直接滑动刮开。金币不足时可点击「重置游戏」恢复初始金币。
+  </div>
+</div>
+<script>
+const SYMBOLS = [
+  {emoji:'🍒', prize:200, weight:30},
+  {emoji:'🍋', prize:300, weight:25},
+  {emoji:'🍇', prize:500, weight:20},
+  {emoji:'🍀', prize:1000, weight:12},
+  {emoji:'💎', prize:2000, weight:8},
+  {emoji:'7️⃣', prize:5000, weight:5},
+];
+const TICKET_PRICE = 100;
+let coins = 1000;
+let ticket = null;
+let cells = [];
+let gameActive = false;
+let evaluated = false;
+let revealedCount = 0;
+
+const coinsEl = document.getElementById('coins');
+const scratchedEl = document.getElementById('scratched');
+const gridEl = document.getElementById('grid');
+const resultEl = document.getElementById('result');
+
+function updateCoins(){ coinsEl.textContent = coins; }
+function updateScratched(){ scratchedEl.textContent = revealedCount; }
+
+function randomSymbol(){
+  const total = SYMBOLS.reduce((s,x)=>s+x.weight,0);
+  let r = Math.random()*total;
+  for(const s of SYMBOLS){ r -= s.weight; if(r<=0) return s; }
+  return SYMBOLS[0];
+}
+
+function buildGrid(){
+  gridEl.innerHTML = '';
+  cells = [];
+  revealedCount = 0;
+  evaluated = false;
+  updateScratched();
+  for(let i=0;i<9;i++){
+    const cell = document.createElement('div');
+    cell.className='cell';
+    const prizeDiv = document.createElement('div');
+    prizeDiv.className='prize';
+    prizeDiv.textContent = ticket[i].emoji;
+    cell.appendChild(prizeDiv);
+    const canvas = document.createElement('canvas');
+    canvas.className='scratch';
+    canvas.width = 176; canvas.height = 176;
+    cell.appendChild(canvas);
+    gridEl.appendChild(cell);
+    const ctx = canvas.getContext('2d');
+    drawCoating(ctx, canvas.width, canvas.height);
+    const cellObj = {canvas, ctx, revealed:false, percent:0};
+    cells.push(cellObj);
+    setupScratch(cellObj);
+  }
+}
+
+function drawCoating(ctx,w,h){
+  const g = ctx.createLinearGradient(0,0,w,h);
+  g.addColorStop(0,'#c0c0c0');
+  g.addColorStop(0.5,'#e8e8e8');
+  g.addColorStop(1,'#a0a0a0');
+  ctx.fillStyle = g;
+  ctx.fillRect(0,0,w,h);
+  // texture dots
+  for(let i=0;i<200;i++){
+    ctx.fillStyle = 'rgba(0,0,0,'+(Math.random()*0.15)+')';
+    ctx.beginPath();
+    ctx.arc(Math.random()*w, Math.random()*h, Math.random()*2+0.5,0,Math.PI*2);
+    ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(80,80,80,0.5)';
+  ctx.font = 'bold 40px sans-serif';
+  ctx.textAlign='center';
+  ctx.textBaseline='middle';
+  ctx.fillText('刮', w/2, h/2);
+}
+
+function getPos(e, canvas){
+  const rect = canvas.getBoundingClientRect();
+  const cx = e.touches ? e.touches[0].clientX : (e.clientX !== undefined ? e.clientX : e.pointerX);
+  const cy = e.touches ? e.touches[0].clientY : (e.clientY !== undefined ? e.clientY : e.pointerY);
+  return {x:(cx-rect.left)*(canvas.width/rect.width), y:(cy-rect.top)*(canvas.height/rect.height)};
+}
+
+function setupScratch(cellObj){
+  const canvas = cellObj.canvas;
+  const ctx = cellObj.ctx;
+  let drawing = false;
+  let last = null;
+  const scratchAt = (x,y) => {
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 40;
+    if(last){
+      ctx.beginPath();
+      ctx.moveTo(last.x, last.y);
+      ctx.lineTo(x,y);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(x,y,20,0,Math.PI*2);
+    ctx.fill();
+    last = {x,y};
+  };
+  const endStroke = () => {
+    drawing = false;
+    last = null;
+    // compute percent
+    if(!cellObj.revealed){
+      const data = ctx.getImageData(0,0,canvas.width,canvas.height).data;
+      let trans = 0; const total = data.length/4;
+      for(let i=3;i<data.length;i+=4) if(data[i]<128) trans++;
+      cellObj.percent = trans/total;
+      if(cellObj.percent > 0.5){
+        cellObj.revealed = true;
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        revealedCount++;
+        updateScratched();
+        if(revealedCount===9 && !evaluated){ setTimeout(evaluate, 200); }
+      }
+    }
+  };
+  const start = (e) => {
+    if(!gameActive || cellObj.revealed) return;
+    e.preventDefault();
+    drawing = true;
+    const p = getPos(e, canvas);
+    scratchAt(p.x,p.y);
+    last = p;
+  };
+  const move = (e) => {
+    if(!drawing || !gameActive || cellObj.revealed) return;
+    e.preventDefault();
+    const p = getPos(e, canvas);
+    scratchAt(p.x,p.y);
+  };
+  canvas.addEventListener('pointerdown', (e)=>{ canvas.setPointerCapture(e.pointerId); start(e); });
+  canvas.addEventListener('pointermove', move);
+  canvas.addEventListener('pointerup', endStroke);
+  canvas.addEventListener('pointercancel', endStroke);
+  canvas.addEventListener('touchstart', start, {passive:false});
+  canvas.addEventListener('touchmove', move, {passive:false});
+  canvas.addEventListener('touchend', endStroke);
+  canvas.addEventListener('mousedown', start);
+  canvas.addEventListener('mousemove', move);
+  canvas.addEventListener('mouseup', endStroke);
+  canvas.addEventListener('mouseleave', endStroke);
+}
+
+function revealAll(){
+  if(!gameActive || evaluated) return;
+  cells.forEach(c => {
+    if(!c.revealed){
+      c.revealed = true;
+      c.ctx.clearRect(0,0,c.canvas.width,c.canvas.height);
+    }
+  });
+  revealedCount = 9;
+  updateScratched();
+  setTimeout(evaluate, 200);
+}
+
+function evaluate(){
+  if(evaluated || !gameActive) return;
+  evaluated = true;
+  const counts = {};
+  for(const s of ticket){ counts[s.emoji] = (counts[s.emoji]||0)+1; }
+  let bestPrize = 0; let bestEmoji = null;
+  for(const [emoji,c] of Object.entries(counts)){
+    if(c>=3){
+      const sym = SYMBOLS.find(x=>x.emoji===emoji);
+      if(sym && sym.prize > bestPrize){ bestPrize = sym.prize; bestEmoji = emoji; }
+    }
+  }
+  if(bestPrize>0){
+    coins += bestPrize;
+    updateCoins();
+    resultEl.innerHTML = '🎉 中奖！'+bestEmoji+' ×3+，获得 '+bestPrize+' 金币！';
+  } else {
+    resultEl.textContent = '未中奖，再试一次！';
+  }
+  gameActive = false;
+}
+
+function buyTicket(){
+  if(coins < TICKET_PRICE){ resultEl.textContent = '金币不足，请重置游戏。'; return; }
+  coins -= TICKET_PRICE;
+  updateCoins();
+  ticket = Array.from({length:9}, randomSymbol);
+  buildGrid();
+  gameActive = true;
+  resultEl.textContent = '新票已购买，开始刮吧！';
+}
+
+function resetGame(){
+  coins = 1000;
+  ticket = null;
+  gameActive = false;
+  evaluated = false;
+  gridEl.innerHTML = '';
+  cells = [];
+  revealedCount = 0;
+  updateCoins();
+  updateScratched();
+  resultEl.textContent = '游戏已重置。';
+}
+
+document.getElementById('buyBtn').addEventListener('click', buyTicket);
+document.getElementById('revealBtn').addEventListener('click', revealAll);
+document.getElementById('resetBtn').addEventListener('click', resetGame);
+
+// init
+resetGame();
+coins = 1000; updateCoins();
+</script>
+</body>
+</html>

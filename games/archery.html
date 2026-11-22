@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>神射手</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{width:100%;height:100%;overflow:hidden;background:#1b2a1b;font-family:-apple-system,"Microsoft YaHei",sans-serif;color:#fff;}
+canvas{display:block;width:100%;height:100%;touch-action:none;}
+.overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.65);z-index:10;}
+.overlay.hidden{display:none;}
+h1{font-size:2.2rem;margin-bottom:1rem;}
+p{margin:.5rem 0;max-width:340px;text-align:center;line-height:1.6;}
+button{margin-top:1rem;padding:.8rem 2.2rem;font-size:1.1rem;border:none;border-radius:10px;background:#d4a017;color:#222;font-weight:bold;cursor:pointer;}
+.hud{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none;font-size:1rem;z-index:5;}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud"><span id="score">环数：0</span><span id="left">剩余：10</span></div>
+<div id="menu" class="overlay">
+  <h1>神射手</h1>
+  <p>按住屏幕向后下方拖动拉弓，瞄准移动靶子，松手射箭。共10箭，按环数计分。</p>
+  <button id="start">开始游戏</button>
+</div>
+<div id="over" class="overlay hidden">
+  <h1>游戏结束</h1>
+  <p id="final">总环数：0</p>
+  <button id="restart">重新开始</button>
+</div>
+<script>
+const canvas=document.getElementById('c');
+const ctx=canvas.getContext('2d');
+const dpr=window.devicePixelRatio||1;
+let W=0,H=0;
+const bow={x:60,y:0};
+function resize(){W=window.innerWidth;H=window.innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0);bow.x=60;bow.y=H-60;}
+window.addEventListener('resize',resize);resize();
+
+let state='menu',score=0,arrowsLeft=10,arrowFlying=false,t=0;
+let target={x:0,y:0,r:0};
+let arrow=null,aiming=false,drag={x:0,y:0};
+
+function updateHud(){document.getElementById('score').textContent='环数：'+score;document.getElementById('left').textContent='剩余：'+arrowsLeft;}
+
+function startGame(){score=0;arrowsLeft=10;arrowFlying=false;arrow=null;aiming=false;t=0;state='playing';updateHud();document.getElementById('menu').classList.add('hidden');document.getElementById('over').classList.add('hidden');}
+
+function fire(px,py){
+  if(state!=='playing'||arrowFlying||arrowsLeft<=0)return;
+  const dx=px-bow.x,dy=py-bow.y,dist=Math.hypot(dx,dy);
+  if(dist<10)return;
+  const maxDrag=120,clamp=Math.min(dist,maxDrag);
+  const ux=dx/dist,uy=dy/dist,speed=clamp*5;
+  arrow={x:bow.x,y:bow.y,vx:-ux*speed,vy:-uy*speed,active:true};
+  aiming=false;arrowFlying=true;
+}
+
+function getPos(e){const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};}
+canvas.addEventListener('pointerdown',e=>{if(state!=='playing'||arrowFlying||arrowsLeft<=0)return;aiming=true;drag=getPos(e);canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener('pointermove',e=>{if(aiming)drag=getPos(e);});
+canvas.addEventListener('pointerup',e=>{if(!aiming)return;const p=getPos(e);fire(p.x,p.y);});
+canvas.addEventListener('pointercancel',()=>{aiming=false;});
+
+function update(dt){
+  if(state!=='playing')return;
+  t+=dt;
+  target.r=Math.min(W,H)*0.08;
+  target.x=W*0.75+Math.sin(t*0.8)*40;
+  target.y=H/2+Math.sin(t*1.6)*(H*0.28);
+  if(arrow&&arrow.active){
+    arrow.x+=arrow.vx*dt;arrow.y+=arrow.vy*dt;arrow.vy+=1200*dt;
+    const d=Math.hypot(arrow.x-target.x,arrow.y-target.y);
+    if(d<=target.r){
+      const ratio=d/target.r;let ring=10-Math.floor(ratio*10);if(ring<1)ring=1;
+      score+=ring;arrow.active=false;arrowFlying=false;arrowsLeft--;updateHud();
+    }else if(arrow.y>H+60||arrow.x>W+60||arrow.x<-60||arrow.y<-60){
+      arrow.active=false;arrowFlying=false;arrowsLeft--;updateHud();
+    }
+  }
+  if(!arrowFlying&&arrowsLeft<=0){
+    state='over';document.getElementById('final').textContent='总环数：'+score+' / 100';document.getElementById('over').classList.remove('hidden');
+  }
+}
+
+function drawBow(){
+  ctx.strokeStyle='#8b5a2b';ctx.lineWidth=4;
+  ctx.beginPath();ctx.arc(bow.x,bow.y,30,-Math.PI/2,Math.PI/2);ctx.stroke();
+  if(aiming){
+    ctx.strokeStyle='rgba(230,230,230,.8)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(bow.x,bow.y-30);ctx.lineTo(drag.x,drag.y);ctx.lineTo(bow.x,bow.y+30);ctx.stroke();
+  }else{
+    ctx.strokeStyle='rgba(230,230,230,.6)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(bow.x,bow.y-30);ctx.lineTo(bow.x,bow.y+30);ctx.stroke();
+  }
+}
+
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  if(state==='menu')return;
+  // target
+  for(let i=10;i>=1;i--){
+    const r=target.r*(i/10);
+    ctx.beginPath();ctx.arc(target.x,target.y,r,0,Math.PI*2);
+    ctx.fillStyle=(i%2===0)?'#f2f2f2':'#c0392b';ctx.fill();
+  }
+  ctx.beginPath();ctx.arc(target.x,target.y,target.r*0.1,0,Math.PI*2);ctx.fillStyle='#f1c40f';ctx.fill();
+  drawBow();
+  if(arrow&&arrow.active){
+    ctx.strokeStyle='#ecf0f1';ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(arrow.x,arrow.y);ctx.lineTo(arrow.x-arrow.vx*0.04,arrow.y-arrow.vy*0.04);ctx.stroke();
+    ctx.fillStyle='#ecf0f1';ctx.beginPath();ctx.arc(arrow.x,arrow.y,3,0,Math.PI*2);ctx.fill();
+  }
+  if(aiming){
+    ctx.setLineDash([6,6]);ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(bow.x,bow.y);ctx.lineTo(drag.x,drag.y);ctx.stroke();ctx.setLineDash([]);
+  }
+}
+
+document.getElementById('start').addEventListener('click',startGame);
+document.getElementById('restart').addEventListener('click',startGame);
+
+let last=performance.now();
+function loop(now){const dt=Math.min((now-last)/1000,0.05);last=now;update(dt);draw();requestAnimationFrame(loop);}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

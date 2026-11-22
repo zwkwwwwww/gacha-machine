@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>卡牌对决</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+  body{font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#1a1a2e,#16213e,#0f3460);
+    min-height:100vh;color:#eee;display:flex;flex-direction:column;align-items:center;padding:12px}
+  h1{font-size:26px;margin:8px 0;background:linear-gradient(90deg,#ff9a6c,#6cd0ff,#8ef08e);
+    -webkit-background-clip:text;background-clip:text;color:transparent;text-align:center}
+  .help{font-size:13px;color:#9fb3c8;text-align:center;line-height:1.7;margin-bottom:10px;
+    background:rgba(255,255,255,.06);border-radius:10px;padding:8px 14px;max-width:520px}
+  .help b{color:#ffd166}
+  .board{width:100%;max-width:520px;background:rgba(255,255,255,.06);border-radius:16px;padding:14px}
+  .status{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px}
+  .score{display:flex;gap:14px;font-size:18px;font-weight:bold}
+  .me{color:#8ef08e}.cpu{color:#ff9a6c}
+  .round{background:#ffd166;color:#333;border-radius:20px;padding:4px 14px;font-size:15px;font-weight:bold}
+  .arena{display:flex;justify-content:center;align-items:center;gap:14px;margin:10px 0;min-height:130px}
+  .card{width:88px;height:120px;border-radius:12px;display:flex;flex-direction:column;justify-content:center;
+    align-items:center;font-weight:bold;background:#fff;color:#333;box-shadow:0 6px 18px rgba(0,0,0,.4);
+    transition:transform .3s;position:relative;overflow:hidden}
+  .card .el{font-size:34px}.card .num{font-size:30px}.card .lbl{font-size:12px;color:#777;margin-top:2px}
+  .card.fire{background:linear-gradient(#ffe3d3,#ffb08a)}
+  .card.water{background:linear-gradient(#d3ecff,#8ac6ff)}
+  .card.grass{background:linear-gradient(#dff5d8,#9fe89a)}
+  .card.hidden{background:#3a3a5c;color:#888;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+  .card.win{transform:scale(1.12) rotate(-2deg);box-shadow:0 0 22px 6px #ffd166}
+  .vs{font-size:26px;font-weight:bold;color:#ffd166}
+  .msg{min-height:48px;text-align:center;font-size:15px;line-height:1.6;margin:6px 0;color:#e8eef7}
+  .msg .bonus{color:#ffd166;font-weight:bold}
+  .hand{display:flex;justify-content:center;gap:12px;margin-top:8px;flex-wrap:wrap}
+  .hand .card{cursor:pointer;transition:transform .15s}
+  .hand .card:active{transform:scale(1.08)}
+  .btn{margin-top:16px;background:linear-gradient(90deg,#ff9a6c,#ff5e78);color:#fff;border:none;
+    font-size:20px;font-weight:bold;padding:12px 46px;border-radius:30px;cursor:pointer;
+    box-shadow:0 5px 15px rgba(255,94,120,.4)}
+  .btn:active{transform:scale(.96)}
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;flex-direction:column;
+    justify-content:center;align-items:center;gap:16px;z-index:10}
+  .overlay h2{font-size:34px}
+  .overlay p{font-size:17px;color:#ccc}
+  .disabled{pointer-events:none;opacity:.45}
+  .log{font-size:12px;color:#8899aa;text-align:center;margin-top:8px;max-height:52px;overflow:hidden}
+</style>
+</head>
+<body>
+<h1>⚔️ 卡牌对决 ⚔️</h1>
+<div class="help">
+  【玩法】每回合从手牌中打出一张卡，与电脑随机出的牌比拼。<br>
+  卡牌点数 <b>1~9</b>；元素克制：🔥火 克 🌿草，🌿草 克 💧水，💧水 克 🔥火，<br>
+  <b>克制方战力 +3</b>。战力高者赢下本回合，共 <b>10 回合</b>，赢回合多者获胜！
+</div>
+<div class="board">
+  <div class="status">
+    <div class="score"><span class="me">🏆 我方 <span id="myScore">0</span></span><span class="cpu">电脑 <span id="cpuScore">0</span> 🏆</span></div>
+    <div class="round" id="round">回合 1/10</div>
+  </div>
+  <div class="arena">
+    <div class="card hidden" id="cpuCard"><span class="el">❓</span><span class="lbl">电脑</span></div>
+    <div class="vs">VS</div>
+    <div class="card hidden" id="myCard"><span class="el">❓</span><span class="lbl">我方</span></div>
+  </div>
+  <div class="msg" id="msg">点击下方开始按钮，进入战斗！</div>
+  <div class="hand" id="hand"></div>
+  <button class="btn" id="startBtn">开始游戏</button>
+  <div class="log" id="log"></div>
+</div>
+
+<script>
+const ELS=['fire','water','grass'];
+const EL_INFO={fire:{name:'火',icon:'🔥'},water:{name:'水',icon:'💧'},grass:{name:'草',icon:'🌿'}};
+const BEATS={fire:'grass',grass:'water',water:'fire'};
+let myScore=0,cpuScore=0,round=1,playing=false,hand=[],log=[];
+const $=id=>document.getElementById(id);
+
+function drawCard(){return{el:ELS[Math.floor(Math.random()*3)],num:Math.floor(Math.random()*9)+1};}
+
+function cardHtml(c,extra){
+  return `<div class="card ${c.el} ${extra||''}"><span class="el">${EL_INFO[c.el].icon}</span>
+    <span class="num">${c.num}</span><span class="lbl">${EL_INFO[c.el].属性||''}${EL_INFO[c.el].name}</span></div>`;
+}
+
+function renderHand(){
+  const h=$('hand');h.innerHTML='';
+  hand.forEach((c,i)=>{
+    const d=document.createElement('div');
+    d.innerHTML=cardHtml(c);
+    const el=d.firstChild;
+    el.onclick=()=>playCard(i);
+    h.appendChild(el);
+  });
+}
+
+function power(c,opp){return c.num+(BEATS[c.el]===opp.el?3:0);}
+
+function startGame(){
+  myScore=0;cpuScore=0;round=1;playing=true;log=[];
+  hand=[drawCard(),drawCard(),drawCard()];
+  $('startBtn').classList.add('disabled');
+  $('myScore').textContent=0;$('cpuScore').textContent=0;
+  updateRound();
+  $('cpuCard').className='card hidden';$('cpuCard').innerHTML='<span class="el">❓</span><span class="lbl">电脑</span>';
+  $('myCard').className='card hidden';$('myCard').innerHTML='<span class="el">❓</span><span class="lbl">我方</span>';
+  $('msg').innerHTML='请从下方手牌中选择一张打出！';
+  $('log').textContent='';
+  renderHand();
+}
+
+function updateRound(){$('round').textContent=`回合 ${round}/10`;}
+
+function playCard(i){
+  if(!playing)return;
+  playing=false;
+  const mine=hand.splice(i,1)[0];
+  const cpu=drawCard();
+  const myP=power(mine,cpu),cpuP=power(cpu,mine);
+  const myWin=myP>cpuP,cpuWin=cpuP>myP;
+  let txt=`你打出 ${EL_INFO[mine.el].icon}${mine.el===null?'':''}${EL_INFO[mine.el].name}${mine.num}，电脑打出 ${EL_INFO[cpu.el].icon}${EL_INFO[cpu.el].name}${cpu.num}。<br>`;
+  let extra='';
+  if(BEATS[mine.el]===cpu.el){extra+=`🔥${EL_INFO[mine.el].name}克${EL_INFO[cpu.el].name}！你战力+3 → <span class="bonus">${myP}</span>`;}
+  else if(BEATS[cpu.el]===mine.el){extra+=`${EL_INFO[cpu.el].icon}${EL_INFO[cpu.el].name}克${EL_INFO[mine.el].name}！电脑战力+3 → <span class="bonus">${cpuP}</span>`;}
+  if(myWin){myScore++;txt+=`战力 ${myP} : ${cpuP}，<b style="color:#8ef08e">你赢下本回合！</b>`;}
+  else if(cpuWin){cpuScore++;txt+=`战力 ${myP} : ${cpuP}，<b style="color:#ff9a6c">电脑赢下本回合。</b>`;}
+  else{txt+=`战力 ${myP} : ${cpuP}，<b>平局，双方均不计分。</b>`;}
+
+  $('myCard').outerHTML=`<div class="card ${mine.el}" id="myCard"><span class="el">${EL_INFO[mine.el].icon}</span><span class="num">${mine.num}</span><span class="lbl">我方</span></div>`;
+  setTimeout(()=>{
+    $('cpuCard').outerHTML=`<div class="card ${cpu.el}" id="cpuCard"><span class="el">${EL_INFO[cpu.el].icon}</span><span class="num">${cpu.num}</span><span class="lbl">电脑</span></div>`;
+    if(extra)txt=extra+'<br>'+txt.split('<br>')[1]||txt;
+    $('msg').innerHTML=(extra?extra+'<br>':'')+txt;
+    $('myScore').textContent=myScore;$('cpuScore').textContent=cpuScore;
+    if(myWin)$('myCard').classList.add('win');
+    if(cpuWin)$('cpuCard').classList.add('win');
+    log.unshift(`R${round}：${myP}:${cpuP} ${myWin?'胜':cpuWin?'负':'平'}`);
+    $('log').textContent=log.slice(0,3).join('　');
+    setTimeout(next,1400);
+  },600);
+}
+
+function next(){
+  round++;
+  if(round>10){endGame();return;}
+  playing=true;
+  hand.push(drawCard());
+  if(hand.length>3)hand.shift();
+  updateRound();
+  $('cpuCard').className='card hidden';$('cpuCard').innerHTML='<span class="el">❓</span><span class="lbl">电脑</span>';
+  $('myCard').className='card hidden';$('myCard').innerHTML='<span class="el">❓</span><span class="lbl">我方</span>';
+  $('msg').innerHTML='请从下方手牌中选择一张打出！';
+  renderHand();
+}
+
+function endGame(){
+  playing=false;
+  let title,color;
+  if(myScore>cpuScore){title='🎉 你赢了！';color='#8ef08e';}
+  else if(cpuScore>myScore){title='💀 电脑获胜';color='#ff9a6c';}
+  else{title='🤝 平局！';color='#ffd166';}
+  const ov=document.createElement('div');
+  ov.className='overlay';
+  ov.innerHTML=`<h2 style="color:${color}">${title}</h2>
+    <p>最终比分：我方 ${myScore} ： 电脑 ${cpuScore}</p>
+    <button class="btn" id="againBtn">再来一局</button>`;
+  document.body.appendChild(ov);
+  $('againBtn').onclick=()=>{ov.remove();startGame();};
+  $('startBtn').classList.remove('disabled');
+}
+
+$('startBtn').onclick=()=>{if(!$('startBtn').classList.contains('disabled'))startGame();};
+</script>
+</body>
+</html>

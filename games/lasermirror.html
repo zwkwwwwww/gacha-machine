@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>激光小镜子</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:linear-gradient(135deg,#1a0f2e,#3d1a5c);color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:12px;}
+h1{margin:8px 0;font-size:26px;}
+.desc{font-size:14px;opacity:.9;text-align:center;max-width:520px;margin-bottom:10px;line-height:1.5;}
+.panel{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:10px;}
+button{padding:10px 16px;font-size:15px;border:none;border-radius:8px;background:#ff9800;color:#fff;cursor:pointer;touch-action:manipulation;}
+button:active{transform:scale(.97);}
+button.secondary{background:#7c4dff;}
+button:disabled{opacity:.5;pointer-events:none;}
+.info{font-size:16px;margin:6px 0;font-weight:bold;}
+.status{min-height:22px;font-size:15px;color:#ffeb3b;margin:4px 0;text-align:center;}
+canvas{background:#12081f;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.4);max-width:100%;height:auto;touch-action:none;}
+</style>
+</head>
+<body>
+<h1>激光小镜子 🔦</h1>
+<div class="desc">操作说明：点击镜子旋转它（/ ⇄ \），把激光从发射器一路反射到靶心 🎯。点“发射测试”可以随时看激光走到了哪里。步数越少分越高。</div>
+<div class="panel">
+  <button id="startBtn">开始游戏</button>
+  <button id="fireBtn" class="secondary">发射测试</button>
+  <button id="restartBtn" class="secondary">重新开始本关</button>
+  <button id="nextBtn" class="secondary" style="display:none;">下一关</button>
+</div>
+<div class="info" id="info">未开始</div>
+<div class="status" id="status">点击“开始游戏”</div>
+<canvas id="game" width="420" height="420"></canvas>
+<script>
+const canvas=document.getElementById('game');
+const ctx=canvas.getContext('2d');
+const infoEl=document.getElementById('info');
+const statusEl=document.getElementById('status');
+const startBtn=document.getElementById('startBtn');
+const fireBtn=document.getElementById('fireBtn');
+const restartBtn=document.getElementById('restartBtn');
+const nextBtn=document.getElementById('nextBtn');
+
+// directions: N=0 E=1 S=2 W=3 ; DR/DC indexed by direction
+const N=0,E=1,S=2,W=3;
+const DR=[-1,0,1,0],DC=[0,1,0,-1];
+// mirror '/' : N->E, E->N, S->W, W->S ; mirror '\' : N->W, W->N, S->E, E->S
+const REFLECT={'/':[E,N,W,S],'\\':[W,S,E,N]};
+
+function idx(r,c){return r*cols+c;}
+function inGrid(r,c){return r>=0&&r<rows&&c>=0&&c<cols;}
+
+// levels: emitter {r,c,dir}, target {r,c}, mirrors [{r,c,o}] o is '/' or '\' (initial orientation)
+const levels=[
+ {rows:5,cols:5,emitter:{r:2,c:0,dir:E},target:{r:0,c:4},
+  mirrors:[{r:2,c:2,o:'\\'},{r:0,c:2,o:'/'},{r:3,c:3,o:'\\'}]},
+ {rows:5,cols:5,emitter:{r:4,c:4,dir:W},target:{r:1,c:0},
+  mirrors:[{r:4,c:1,o:'\\'},{r:1,c:1,o:'/'},{r:2,c:3,o:'/'}]},
+ {rows:6,cols:6,emitter:{r:0,c:0,dir:S},target:{r:5,c:5},
+  mirrors:[{r:3,c:0,o:'\\'},{r:3,c:3,o:'\\'},{r:5,c:3,o:'/'},{r:1,c:4,o:'/'},{r:4,c:1,o:'\\'}]},
+ {rows:6,cols:6,emitter:{r:5,c:0,dir:E},target:{r:1,c:5},
+  mirrors:[{r:5,c:4,o:'\\'},{r:1,c:4,o:'\\'},{r:2,c:2,o:'\\'},{r:3,c:5,o:'/'}]},
+ {rows:7,cols:7,emitter:{r:0,c:3,dir:S},target:{r:6,c:6},
+  mirrors:[{r:2,c:3,o:'/'},{r:2,c:1,o:'\\'},{r:5,c:1,o:'\\'},{r:5,c:6,o:'\\'},{r:4,c:4,o:'\\'},{r:0,c:5,o:'/'}]},
+ {rows:7,cols:7,emitter:{r:6,c:0,dir:N},target:{r:0,c:6},
+  mirrors:[{r:3,c:0,o:'/'},{r:3,c:5,o:'/'},{r:0,c:5,o:'\\'},{r:1,c:2,o:'\\'},{r:5,c:4,o:'/'}]},
+ {rows:8,cols:8,emitter:{r:0,c:0,dir:E},target:{r:7,c:7},
+  mirrors:[{r:0,c:6,o:'/'},{r:4,c:6,o:'\\'},{r:4,c:2,o:'\\'},{r:1,c:2,o:'\\'},{r:1,c:7,o:'\\'},{r:6,c:3,o:'\\'},{r:2,c:5,o:'/'}]},
+ {rows:8,cols:8,emitter:{r:7,c:7,dir:W},target:{r:0,c:0},
+  mirrors:[{r:7,c:2,o:'\\'},{r:4,c:2,o:'\\'},{r:4,c:6,o:'\\'},{r:1,c:6,o:'/'},{r:1,c:0,o:'/'},{r:5,c:4,o:'/'},{r:3,c:7,o:'\\'}]},
+];
+let currentLevel=0,rows=0,cols=0;
+let emitter=null,target=null,mirrors=[]; // mirrors: map idx -> '/' or '\'
+let moves=0,score=0,gameState='idle';
+let beam=[]; // [{r,c,dir}] cells the beam passes through, in order (emitter cell first)
+let hit=false;
+
+function loadLevel(li){
+  currentLevel=li;
+  const L=levels[li];
+  rows=L.rows;cols=L.cols;
+  emitter={r:L.emitter.r,c:L.emitter.c,dir:L.emitter.dir};
+  target={r:L.target.r,c:L.target.c};
+  mirrors={};
+  L.mirrors.forEach(m=>{mirrors[idx(m.r,m.c)]=m.o;});
+  moves=0;gameState='playing';
+  beam=traceBeam();hit=beamHit();
+  updateInfo();statusEl.textContent='点击镜子旋转，把激光引到靶心';
+  nextBtn.style.display='none';
+  draw();
+}
+
+// trace the beam from the emitter; returns ordered list of {r,c,dir} (dir = travel direction while in that cell)
+function traceBeam(){
+  const path=[];
+  const seen=new Set();
+  let r=emitter.r,c=emitter.c,d=emitter.dir;
+  for(let step=0;step<500;step++){
+    const key=r+','+c+','+d;
+    if(seen.has(key))break; // loop guard: beam cycling forever
+    seen.add(key);
+    path.push({r:r,c:c,dir:d});
+    if(r===target.r&&c===target.c)break;
+    const id=idx(r,c);
+    if(mirrors[id])d=REFLECT[mirrors[id]][d];
+    r+=DR[d];c+=DC[d];
+    if(!inGrid(r,c))break;
+  }
+  return path;
+}
+function beamHit(){
+  return beam.length>0&&beam[beam.length-1].r===target.r&&beam[beam.length-1].c===target.c;
+}
+
+function checkWin(){
+  beam=traceBeam();hit=beamHit();
+  if(hit){
+    gameState='completed';
+    const bonus=Math.max(0,20-moves)*10;
+    score+=100+bonus;
+    statusEl.textContent='击中靶心！过关！点击“下一关”';
+    nextBtn.style.display='inline-block';
+    updateInfo();draw();
+    return true;
+  }
+  return false;
+}
+
+function updateInfo(){
+  if(gameState==='idle'){infoEl.textContent='未开始';}
+  else if(gameState==='victory'){infoEl.textContent='全部通关！得分 '+score;}
+  else{infoEl.textContent=`第 ${currentLevel+1}/${levels.length} 关  步数 ${moves}  得分 ${score}`;}
+}
+
+function startGame(){score=0;loadLevel(0);}
+function restartLevel(){loadLevel(currentLevel);}
+function nextLevel(){
+  if(currentLevel+1<levels.length){loadLevel(currentLevel+1);}
+  else{gameState='victory';statusEl.textContent='全部通关！得分 '+score;nextBtn.style.display='none';updateInfo();draw();}
+}
+
+function cellFromEvent(e){
+  const rect=canvas.getBoundingClientRect();
+  const x=e.clientX-rect.left,y=e.clientY-rect.top;
+  const cs=420/Math.max(rows,cols);
+  const ox=(420-cols*cs)/2,oy=(420-rows*cs)/2;
+  const c=Math.floor((x-ox)/cs),r=Math.floor((y-oy)/cs);
+  if(!inGrid(r,c))return -1;
+  return idx(r,c);
+}
+
+function draw(){
+  const W=420,H=420;
+  ctx.clearRect(0,0,W,H);
+  const cs=420/Math.max(rows,cols);
+  const ox=(420-cols*cs)/2,oy=(420-rows*cs)/2;
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    const x=ox+c*cs,y=oy+r*cs;
+    ctx.fillStyle=(r+c)%2?'#241640':'#2d1b4d';
+    ctx.fillRect(x+1,y+1,cs-2,cs-2);
+  }
+  // beam (drawn under pieces so mirrors stay visible)
+  if(gameState!=='idle'&&beam.length){
+    ctx.strokeStyle=hit?'#76ff03':'#ff5252';
+    ctx.lineWidth=Math.max(4,cs*0.12);
+    ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.shadowColor=hit?'#76ff03':'#ff5252';ctx.shadowBlur=10;
+    ctx.beginPath();
+    beam.forEach((p,i)=>{
+      const cx=ox+p.c*cs+cs/2,cy=oy+p.r*cs+cs/2;
+      if(i===0)ctx.moveTo(cx,cy);else ctx.lineTo(cx,cy);
+    });
+    // extend the last segment a little past the final cell centre toward its exit
+    const last=beam[beam.length-1];
+    const ex=ox+last.c*cs+cs/2+DC[last.dir]*cs/2,ey=oy+last.r*cs+cs/2+DR[last.dir]*cs/2;
+    ctx.lineTo(ex,ey);ctx.stroke();
+    ctx.shadowBlur=0;
+  }
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    const id=idx(r,c);
+    const x=ox+c*cs,y=oy+r*cs;
+    const cx=x+cs/2,cy=y+cs/2;
+    if(r===emitter.r&&c===emitter.c){
+      ctx.font=Math.floor(cs*0.55)+'px sans-serif';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText('🔦',cx,cy);
+    }else if(r===target.r&&c===target.c){
+      ctx.font=Math.floor(cs*0.55)+'px sans-serif';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText('🎯',cx,cy);
+    }else if(mirrors[id]){
+      const o=mirrors[id];
+      const onBeam=beam.some(p=>p.r===r&&p.c===c);
+      ctx.strokeStyle=onBeam?'#ffee58':'#b0bec5';
+      ctx.lineWidth=Math.max(4,cs*0.14);
+      ctx.lineCap='round';
+      ctx.beginPath();
+      if(o==='/'){ctx.moveTo(x+cs*0.2,y+cs*0.8);ctx.lineTo(x+cs*0.8,y+cs*0.2);}
+      else{ctx.moveTo(x+cs*0.2,y+cs*0.2);ctx.lineTo(x+cs*0.8,y+cs*0.8);}
+      ctx.stroke();
+    }
+  }
+}
+
+canvas.addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  if(gameState!=='playing')return;
+  const id=cellFromEvent(e);
+  if(id<0)return;
+  if(!mirrors[id]){statusEl.textContent='只有镜子可以旋转';return;}
+  mirrors[id]=mirrors[id]==='/'?'\\':'/';
+  moves++;
+  updateInfo();
+  if(!checkWin()){draw();}
+});
+
+startBtn.addEventListener('click',startGame);
+restartBtn.addEventListener('click',restartLevel);
+nextBtn.addEventListener('click',nextLevel);
+fireBtn.addEventListener('click',()=>{
+  if(gameState==='idle')return;
+  beam=traceBeam();hit=beamHit();
+  statusEl.textContent=hit?'激光已击中靶心！':'激光走了 '+beam.length+' 格，还没打中靶心';
+  draw();
+});
+
+draw();
+// test hook (harmless in play): lets a harness verify solvability
+window.__laserTest={levels,traceBeam,loadLevel,checkWin,setMirrors:function(m){mirrors=m;},get state(){return {rows,cols,emitter,target,mirrors:Object.assign({},mirrors),moves,score,gameState,beam,hit};}};
+</script>
+</body>
+</html>

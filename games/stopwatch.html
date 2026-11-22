@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>完美十秒</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(135deg,#0f172a,#1e293b);color:#e2e8f0;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center}
+.wrap{width:100%;max-width:420px;padding:20px;text-align:center}
+h1{font-size:28px;margin-bottom:6px;letter-spacing:2px}
+.sub{font-size:13px;color:#94a3b8;margin-bottom:18px}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:24px 18px;margin-bottom:16px;backdrop-filter:blur(6px)}
+.timer{font-size:64px;font-weight:700;font-variant-numeric:tabular-nums;height:76px;line-height:76px;margin:8px 0}
+.timer.hidden{color:#334155;letter-spacing:4px;font-size:28px}
+.pulse{display:inline-block;width:14px;height:14px;border-radius:50%;background:#22d3ee;margin-left:10px;vertical-align:middle;animation:pulse 1.2s infinite}
+@keyframes pulse{0%,100%{opacity:.3;transform:scale(.8)}50%{opacity:1;transform:scale(1.2)}}
+.status{font-size:15px;color:#cbd5e1;min-height:22px;margin-bottom:10px}
+.result{font-size:16px;line-height:1.8;margin-top:6px}
+.result .big{font-size:40px;font-weight:700}
+.grade-S{color:#facc15}.grade-A{color:#4ade80}.grade-B{color:#22d3ee}.grade-C{color:#60a5fa}.grade-D{color:#fb923c}.grade-F{color:#f87171}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px;font-size:13px;color:#94a3b8}
+.stats b{display:block;color:#e2e8f0;font-size:18px}
+.btn{width:100%;padding:16px;font-size:18px;border:none;border-radius:12px;cursor:pointer;font-weight:600;transition:transform .1s,opacity .2s;user-select:none;-webkit-tap-highlight-color:transparent}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:#22d3ee;color:#0f172a}
+.btn-stop{background:#f87171;color:#fff}
+.btn-restart{background:#334155;color:#e2e8f0}
+.btns{display:flex;gap:10px}
+.btns .btn{flex:1}
+.hint{font-size:12px;color:#64748b;margin-top:14px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>完美十秒</h1>
+  <div class="sub">凭感觉停在 10.000 秒</div>
+  <div class="card">
+    <div id="timer" class="timer">0.000</div>
+    <div id="status" class="status">点击「开始」后计时器将隐藏</div>
+    <div id="result" class="result"></div>
+    <div class="stats">
+      <div>轮数<b id="rounds">0</b></div>
+      <div>总分<b id="score">0</b></div>
+      <div>最佳误差<b id="best">-</b></div>
+    </div>
+  </div>
+  <div class="btns">
+    <button id="startBtn" class="btn btn-primary">开始</button>
+    <button id="stopBtn" class="btn btn-stop" style="display:none">停止</button>
+  </div>
+  <button id="restartBtn" class="btn btn-restart" style="display:none;margin-top:10px">再来一局</button>
+  <div class="hint">操作说明：按「开始」后数字隐藏，心里默数到 10 秒按「停止」。误差越小评级越高：S≤0.05s、A≤0.1s、B≤0.2s、C≤0.5s、D≤1s、F>1s。手机可直接点按按钮。</div>
+</div>
+<script>
+(function(){
+  const timerEl=document.getElementById('timer');
+  const statusEl=document.getElementById('status');
+  const resultEl=document.getElementById('result');
+  const startBtn=document.getElementById('startBtn');
+  const stopBtn=document.getElementById('stopBtn');
+  const restartBtn=document.getElementById('restartBtn');
+  const roundsEl=document.getElementById('rounds');
+  const scoreEl=document.getElementById('score');
+  const bestEl=document.getElementById('best');
+
+  let running=false, startTime=0, rafId=null, hidden=false;
+  let rounds=0,totalScore=0,bestError=Infinity;
+
+  function fmt(n){return n.toFixed(3)}
+
+  function tick(){
+    if(!running) return;
+    const t=(performance.now()-startTime)/1000;
+    if(hidden){
+      timerEl.textContent='计时中';
+      timerEl.classList.add('hidden');
+      // keep a subtle pulse
+    } else {
+      timerEl.textContent=fmt(t);
+    }
+    rafId=requestAnimationFrame(tick);
+  }
+
+  function grade(err){
+    if(err<=0.05) return 'S';
+    if(err<=0.1) return 'A';
+    if(err<=0.2) return 'B';
+    if(err<=0.5) return 'C';
+    if(err<=1) return 'D';
+    return 'F';
+  }
+  function scoreFor(err){
+    return Math.max(0, Math.round(1000 - err*1000));
+  }
+
+  function start(){
+    running=true; hidden=true; startTime=performance.now();
+    timerEl.classList.add('hidden');
+    timerEl.innerHTML='计时中<span class="pulse"></span>';
+    statusEl.textContent='计时中…凭感觉数到 10 秒';
+    resultEl.innerHTML='';
+    startBtn.style.display='none';
+    stopBtn.style.display='block';
+    restartBtn.style.display='none';
+    tick();
+  }
+
+  function stop(){
+    if(!running) return;
+    running=false;
+    if(rafId) cancelAnimationFrame(rafId);
+    const t=(performance.now()-startTime)/1000;
+    const err=Math.abs(t-10);
+    rounds++;
+    const g=grade(err);
+    const sc=scoreFor(err);
+    totalScore+=sc;
+    if(err<bestError) bestError=err;
+
+    timerEl.classList.remove('hidden');
+    timerEl.textContent=fmt(t);
+    statusEl.textContent='已停止';
+    resultEl.innerHTML=
+      '<div>实际时间：<b>'+fmt(t)+'</b> s</div>'+
+      '<div>目标时间：10.000 s</div>'+
+      '<div>误差：<b>'+fmt(err)+'</b> s</div>'+
+      '<div>评级：<span class="grade-'+g+' big">'+g+'</span></div>'+
+      '<div>本局得分：'+sc+'</div>';
+
+    roundsEl.textContent=rounds;
+    scoreEl.textContent=totalScore;
+    bestEl.textContent=bestError===Infinity?'-':fmt(bestError);
+
+    startBtn.style.display='none';
+    stopBtn.style.display='none';
+    restartBtn.style.display='block';
+  }
+
+  function restart(){
+    hidden=false;
+    timerEl.classList.remove('hidden');
+    timerEl.textContent='0.000';
+    statusEl.textContent='点击「开始」后计时器将隐藏';
+    resultEl.innerHTML='';
+    startBtn.style.display='block';
+    stopBtn.style.display='none';
+    restartBtn.style.display='none';
+  }
+
+  startBtn.addEventListener('click', start);
+  stopBtn.addEventListener('click', stop);
+  restartBtn.addEventListener('click', restart);
+
+  // keyboard support
+  document.addEventListener('keydown', e=>{
+    if(e.code==='Space' || e.code==='Enter'){
+      e.preventDefault();
+      if(running) stop(); else if(restartBtn.style.display==='block') restart(); else start();
+    }
+  });
+})();
+</script>
+</body>
+</html>

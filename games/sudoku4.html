@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>迷你数独</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:linear-gradient(135deg,#667eea,#764ba2);min-height:100vh;display:flex;align-items:center;justify-content:center;color:#333;}
+.container{background:#fff;border-radius:16px;padding:16px;max-width:420px;width:95vw;box-shadow:0 10px 30px rgba(0,0,0,.2);text-align:center;}
+h1{margin-bottom:8px;color:#5a3fa0;}
+.info{display:flex;justify-content:space-around;margin:8px 0;font-size:14px;font-weight:bold;color:#555;}
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px auto;max-width:320px;}
+.cell{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:bold;border-radius:10px;cursor:pointer;background:#f2f2f7;border:2px solid #ddd;user-select:none;transition:.15s;}
+.cell.given{background:#e8e0ff;color:#5a3fa0;}
+.cell.selected{border-color:#ff9500;background:#fff3cd;}
+.cell.empty{color:#333;}
+.cell.wrong{background:#ffe0e0;}
+.numpad{display:flex;justify-content:center;gap:8px;margin:10px 0;flex-wrap:wrap;}
+.numpad button,.actions button{padding:10px 14px;font-size:18px;border:none;border-radius:10px;background:#5a3fa0;color:#fff;cursor:pointer;min-width:52px;}
+.numpad button:active,.actions button:active{transform:scale(.95);}
+.actions{display:flex;justify-content:center;gap:8px;margin:8px 0;flex-wrap:wrap;}
+.actions button{background:#34c759;}
+.actions button.danger{background:#ff3b30;}
+.msg{min-height:24px;margin:6px 0;font-size:15px;font-weight:bold;color:#5a3fa0;}
+.help{font-size:12px;color:#666;margin-top:8px;line-height:1.6;text-align:left;}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>迷你数独 4×4</h1>
+<div class="info">
+  <span>得分：<b id="score">0</b></span>
+  <span>用时：<b id="timer">0</b>s</span>
+  <span>已填：<b id="filled">0</b>/16</span>
+</div>
+<div id="board" class="board"></div>
+<div class="numpad">
+  <button onclick="inputNum(1)">1</button>
+  <button onclick="inputNum(2)">2</button>
+  <button onclick="inputNum(3)">3</button>
+  <button onclick="inputNum(4)">4</button>
+  <button onclick="inputNum(0)" style="background:#8e8e93;">清除</button>
+</div>
+<div class="actions">
+  <button onclick="checkAnswer()">检查</button>
+  <button onclick="newPuzzle()">新题</button>
+  <button class="danger" onclick="resetCurrent()">重置本题</button>
+</div>
+<div id="msg" class="msg">点击格子后按数字填入</div>
+<div class="help">
+操作说明：点击空格选中，再点数字按钮填入；每行、每列、每个 2×2 小宫格内数字 1-4 不重复。填完点「检查」校验。手机可直接触屏操作。
+</div>
+</div>
+<script>
+let solution=[], puzzle=[], user=[], given=[];
+let selected=null, score=0, timer=0, timerId=null, gameActive=false;
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}}
+
+function candidates(board,r,c){
+  const used=new Set();
+  for(let k=0;k<4;k++){used.add(board[r][k]);used.add(board[k][c]);}
+  const br=Math.floor(r/2)*2, bc=Math.floor(c/2)*2;
+  for(let i=br;i<br+2;i++)for(let j=bc;j<bc+2;j++)used.add(board[i][j]);
+  const res=[];for(let n=1;n<=4;n++)if(!used.has(n))res.push(n);
+  return res;
+}
+
+function genSolution(){
+  const board=Array.from({length:4},()=>Array(4).fill(0));
+  function fill(){
+    let cell=null;
+    for(let i=0;i<4;i++)for(let j=0;j<4;j++)if(board[i][j]===0){cell=[i,j];break;}
+    if(!cell)return true;
+    const [r,c]=cell;
+    const nums=[1,2,3,4];shuffle(nums);
+    for(const n of nums){
+      if(candidates(board,r,c).includes(n)){
+        board[r][c]=n;
+        if(fill())return true;
+        board[r][c]=0;
+      }
+    }
+    return false;
+  }
+  fill();
+  return board;
+}
+
+function countSolutions(board){
+  // find first empty
+  let cell=null;
+  for(let i=0;i<4;i++)for(let j=0;j<4;j++)if(board[i][j]===0){cell=[i,j];break;}
+  if(!cell)return 1;
+  const [r,c]=cell;
+  let total=0;
+  for(let n=1;n<=4;n++){
+    if(candidates(board,r,c).includes(n)){
+      board[r][c]=n;
+      total+=countSolutions(board);
+      if(total>=2){board[r][c]=0;return total;}
+    }
+  }
+  board[r][c]=0;
+  return total;
+}
+
+function newPuzzle(){
+  solution=genSolution();
+  puzzle=solution.map(r=>r.slice());
+  given=Array.from({length:4},()=>Array(4).fill(true));
+  const cells=[];
+  for(let i=0;i<4;i++)for(let j=0;j<4;j++)cells.push([i,j]);
+  shuffle(cells);
+  let removed=0,target=8;
+  for(const [r,c] of cells){
+    if(removed>=target)break;
+    const backup=puzzle[r][c];
+    puzzle[r][c]=0;given[r][c]=false;
+    const copy=puzzle.map(x=>x.slice());
+    if(countSolutions(copy)!==1){puzzle[r][c]=backup;given[r][c]=true;}
+    else removed++;
+  }
+  user=puzzle.map(r=>r.slice());
+  selected=null;
+  gameActive=true;
+  if(timerId)clearInterval(timerId);
+  timer=0;document.getElementById('timer').textContent=0;
+  timerId=setInterval(()=>{timer++;document.getElementById('timer').textContent=timer;},1000);
+  document.getElementById('msg').textContent='新题开始，加油！';
+  updateFilled();render();
+}
+
+function resetCurrent(){
+  if(!gameActive)return;
+  user=puzzle.map(r=>r.slice());
+  selected=null;
+  document.getElementById('msg').textContent='已重置本题';
+  updateFilled();render();
+}
+
+function render(){
+  const board=document.getElementById('board');
+  board.innerHTML='';
+  for(let i=0;i<4;i++){
+    for(let j=0;j<4;j++){
+      const d=document.createElement('div');
+      d.className='cell';
+      if(given[i][j]){d.classList.add('given');d.textContent=user[i][j];}
+      else {
+        d.classList.add('empty');
+        if(user[i][j]!==0)d.textContent=user[i][j];
+        else d.textContent='';
+      }
+      if(selected&&selected[0]===i&&selected[1]===j)d.classList.add('selected');
+      d.onclick=()=>selectCell(i,j);
+      board.appendChild(d);
+    }
+  }
+}
+
+function selectCell(r,c){
+  if(!gameActive)return;
+  if(given[r][c])return;
+  selected=[r,c];render();
+}
+
+function inputNum(n){
+  if(!gameActive||!selected)return;
+  const [r,c]=selected;
+  if(given[r][c])return;
+  user[r][c]=n;
+  updateFilled();render();
+}
+
+function updateFilled(){
+  let cnt=0;for(let i=0;i<4;i++)for(let j=0;j<4;j++)if(user[i][j]!==0)cnt++;
+  document.getElementById('filled').textContent=cnt;
+}
+
+function checkAnswer(){
+  if(!gameActive)return;
+  let empty=0,err=0;
+  for(let i=0;i<4;i++)for(let j=0;j<4;j++){
+    if(user[i][j]===0)empty++;
+    else if(user[i][j]!==solution[i][j])err++;
+  }
+  const msg=document.getElementById('msg');
+  if(empty>0){msg.textContent='还有 '+empty+' 个空格未填';return;}
+  if(err>0){msg.textContent='有 '+err+' 处错误，请修改';score=Math.max(0,score-1);document.getElementById('score').textContent=score;return;}
+  msg.textContent='恭喜！全部正确 🎉';
+  score+=10;document.getElementById('score').textContent=score;
+  gameActive=false;
+  if(timerId){clearInterval(timerId);timerId=null;}
+}
+
+// start
+newPuzzle();
+</script>
+</body>
+</html>

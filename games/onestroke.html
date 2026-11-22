@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>一笔画</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:linear-gradient(135deg,#1e3c72,#2a5298);color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:12px;}
+h1{margin:8px 0;font-size:26px;}
+.desc{font-size:14px;opacity:.9;text-align:center;max-width:520px;margin-bottom:10px;line-height:1.5;}
+.panel{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:10px;}
+button{padding:10px 16px;font-size:15px;border:none;border-radius:8px;background:#ff9800;color:#fff;cursor:pointer;touch-action:manipulation;}
+button:active{transform:scale(.97);}
+button.secondary{background:#4caf50;}
+button:disabled{opacity:.5;pointer-events:none;}
+.info{font-size:16px;margin:6px 0;font-weight:bold;}
+.status{min-height:22px;font-size:15px;color:#ffeb3b;margin:4px 0;text-align:center;}
+canvas{background:#f5f5f5;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.4);max-width:100%;height:auto;touch-action:none;}
+</style>
+</head>
+<body>
+<h1>一笔画</h1>
+<div class="desc">操作说明：拖动鼠标或手指从一个点开始，依次连接相邻且未访问的点，一笔连完所有点，不能重复经过点。手机上请用手指拖动。</div>
+<div class="panel">
+  <button id="startBtn">开始游戏</button>
+  <button id="restartBtn" class="secondary">重新开始本关</button>
+  <button id="nextBtn" class="secondary" style="display:none;">下一关</button>
+</div>
+<div class="info" id="info">未开始</div>
+<div class="status" id="status">点击“开始游戏”</div>
+<canvas id="game" width="420" height="420"></canvas>
+<script>
+const canvas=document.getElementById('game');
+const ctx=canvas.getContext('2d');
+const infoEl=document.getElementById('info');
+const statusEl=document.getElementById('status');
+const startBtn=document.getElementById('startBtn');
+const restartBtn=document.getElementById('restartBtn');
+const nextBtn=document.getElementById('nextBtn');
+
+const levels=[[2,2],[2,3],[3,3],[3,4],[4,4],[4,5],[5,5],[5,6],[6,6],[6,7]];
+
+let currentLevel=0;
+let rows=0,cols=0;
+let dots=[];
+let visited=[];
+let path=[];
+let isDrawing=false;
+let pointer={x:0,y:0,down:false};
+let gameState='idle'; // idle playing failed completed victory
+let score=0;
+let spacing=0;
+let snap=20;
+
+function layout(){
+  const W=canvas.width,H=canvas.height;
+  spacing=Math.min((W-60)/Math.max(cols-1,1),(H-60)/Math.max(rows-1,1));
+  if(cols===1) spacing=(W-60);
+  if(rows===1) spacing=(H-60);
+  const ox=(W-(cols-1)*spacing)/2;
+  const oy=(H-(rows-1)*spacing)/2;
+  dots=[];
+  for(let r=0;r<rows;r++){
+    for(let c=0;c<cols;c++){
+      dots.push({x:ox+c*spacing,y:oy+r*spacing});
+    }
+  }
+  snap=Math.max(18,spacing*0.35);
+}
+
+function idx(r,c){return r*cols+c;}
+function rc(i){return {r:Math.floor(i/cols),c:i%cols};}
+function adjacent(a,b){
+  const ra=rc(a),rb=rc(b);
+  return (Math.abs(ra.r-rb.r)+Math.abs(ra.c-rb.c))===1;
+}
+
+function initLevel(i){
+  currentLevel=i;
+  rows=levels[i][0];cols=levels[i][1];
+  layout();
+  visited=Array(dots.length).fill(false);
+  path=[];
+  isDrawing=false;
+  pointer.down=false;
+  gameState='playing';
+  updateInfo();
+  statusEl.textContent='从任意点开始拖动';
+  nextBtn.style.display='none';
+  draw();
+}
+
+function resetLevelState(){
+  visited=Array(dots.length).fill(false);
+  path=[];
+  isDrawing=false;
+}
+
+function startGame(){
+  score=0;
+  initLevel(0);
+}
+
+function restartLevel(){
+  if(currentLevel>=levels.length) currentLevel=levels.length-1;
+  rows=levels[currentLevel][0];cols=levels[currentLevel][1];
+  layout();
+  resetLevelState();
+  gameState='playing';
+  updateInfo();
+  statusEl.textContent='从任意点开始拖动';
+  nextBtn.style.display='none';
+  draw();
+}
+
+function nextLevel(){
+  if(currentLevel+1<levels.length){
+    initLevel(currentLevel+1);
+  } else {
+    gameState='victory';
+    statusEl.textContent='全部通关！得分 '+score;
+    nextBtn.style.display='none';
+    updateInfo();
+    draw();
+  }
+}
+
+function updateInfo(){
+  if(gameState==='idle'){
+    infoEl.textContent='未开始';
+  } else if(gameState==='victory'){
+    infoEl.textContent='全部通关！得分 '+score;
+  } else {
+    infoEl.textContent=`第 ${currentLevel+1}/${levels.length} 关  点数 ${path.length}/${dots.length}  得分 ${score}`;
+  }
+}
+
+function fail(msg){
+  gameState='failed';
+  isDrawing=false;
+  pointer.down=false;
+  statusEl.textContent='失败：'+msg+'。点击“重新开始本关”';
+  updateInfo();
+  draw();
+}
+
+function completeLevel(){
+  gameState='completed';
+  isDrawing=false;
+  pointer.down=false;
+  score+=(currentLevel+1)*100;
+  statusEl.textContent='过关！点击“下一关”';
+  updateInfo();
+  nextBtn.style.display='inline-block';
+  draw();
+}
+
+function findDot(x,y){
+  let best=-1,bestD=snap;
+  for(let i=0;i<dots.length;i++){
+    const d=Math.hypot(dots[i].x-x,dots[i].y-y);
+    if(d<bestD){bestD=d;best=i;}
+  }
+  return best;
+}
+
+function pos(e){
+  const rect=canvas.getBoundingClientRect();
+  const scaleX=canvas.width/rect.width;
+  const scaleY=canvas.height/rect.height;
+  return {x:(e.clientX-rect.left)*scaleX/ (window.devicePixelRatio||1),
+          y:(e.clientY-rect.top)*scaleY/(window.devicePixelRatio||1)};
+}
+// Note: canvas internal size equals logical size (no DPR scaling used), so above /dpr harmless-ish.
+// We'll instead not use DPR; keep simple:
+function pos2(e){
+  const rect=canvas.getBoundingClientRect();
+  return {x:e.clientX-rect.left, y:e.clientY-rect.top};
+}
+
+function draw(){
+  const W=canvas.width,H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+  // path
+  if(path.length>1){
+    ctx.strokeStyle='#2196f3';
+    ctx.lineWidth=4;
+    ctx.lineCap='round';
+    ctx.lineJoin='round';
+    ctx.beginPath();
+    ctx.moveTo(dots[path[0]].x,dots[path[0]].y);
+    for(let i=1;i<path.length;i++){
+      ctx.lineTo(dots[path[i]].x,dots[path[i]].y);
+    }
+    if(isDrawing && pointer.down){
+      ctx.lineTo(pointer.x,pointer.y);
+    }
+    ctx.stroke();
+  } else if(isDrawing && path.length===1){
+    ctx.strokeStyle='#2196f3';
+    ctx.lineWidth=4;
+    ctx.beginPath();
+    ctx.moveTo(dots[path[0]].x,dots[path[0]].y);
+    ctx.lineTo(pointer.x,pointer.y);
+    ctx.stroke();
+  }
+  // dots
+  for(let i=0;i<dots.length;i++){
+    const d=dots[i];
+    ctx.beginPath();
+    ctx.arc(d.x,d.y,8,0,Math.PI*2);
+    if(visited[i]){
+      ctx.fillStyle='#2196f3';
+    } else {
+      ctx.fillStyle='#9e9e9e';
+    }
+    ctx.fill();
+    ctx.strokeStyle='#fff';
+    ctx.lineWidth=2;
+    ctx.stroke();
+    if(path.length && path[path.length-1]===i && isDrawing){
+      ctx.beginPath();
+      ctx.arc(d.x,d.y,12,0,Math.PI*2);
+      ctx.strokeStyle='#ff9800';
+      ctx.lineWidth=3;
+      ctx.stroke();
+    }
+  }
+}
+
+canvas.addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  if(gameState!=='playing') return;
+  const p=pos2(e);
+  pointer.x=p.x;pointer.y=p.y;pointer.down=true;
+  const idx=findDot(p.x,p.y);
+  if(idx>=0){
+    resetLevelState();
+    isDrawing=true;
+    path.push(idx);
+    visited[idx]=true;
+    updateInfo();
+    draw();
+  }
+});
+
+canvas.addEventListener('pointermove',e=>{
+  e.preventDefault();
+  const p=pos2(e);
+  pointer.x=p.x;pointer.y=p.y;
+  if(gameState!=='playing' || !isDrawing || !pointer.down) { draw(); return; }
+  const idx=findDot(p.x,p.y);
+  const last=path[path.length-1];
+  if(idx>=0 && idx!==last){
+    if(visited[idx]){
+      fail('重复经过点');
+    } else if(!adjacent(last,idx)){
+      fail('不能跳到非相邻点');
+    } else {
+      path.push(idx);
+      visited[idx]=true;
+      updateInfo();
+      if(path.length===dots.length){
+        completeLevel();
+      }
+    }
+  }
+  draw();
+});
+
+function endStroke(){
+  if(gameState!=='playing') return;
+  if(isDrawing && path.length<dots.length){
+    fail('笔离开了画布');
+  }
+}
+canvas.addEventListener('pointerup',e=>{ e.preventDefault(); pointer.down=false; endStroke(); draw(); });
+canvas.addEventListener('pointercancel',e=>{ pointer.down=false; endStroke(); draw(); });
+
+startBtn.addEventListener('click',startGame);
+restartBtn.addEventListener('click',restartLevel);
+nextBtn.addEventListener('click',nextLevel);
+
+// initial
+draw();
+</script>
+</body>
+</html>

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>迷你高尔夫</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+body{background:#1a5c2e;font-family:sans-serif;color:#fff;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:10px}
+h1{font-size:20px;margin-bottom:6px;text-shadow:0 2px 4px rgba(0,0,0,.4)}
+#info{font-size:14px;background:rgba(0,0,0,.35);padding:6px 14px;border-radius:14px;margin-bottom:8px}
+#info b{color:#ffd54a}
+canvas{background:#2e8b46;border:4px solid #14401f;border-radius:10px;touch-action:none;box-shadow:0 6px 16px rgba(0,0,0,.35);max-width:100%}
+#ctrl{margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+button{background:#ffd54a;color:#333;border:none;padding:10px 22px;border-radius:20px;font-size:15px;font-weight:bold;cursor:pointer}
+button:active{transform:scale(.94)}
+#help{font-size:13px;background:rgba(0,0,0,.3);padding:8px 14px;border-radius:10px;margin-top:10px;line-height:1.7;max-width:420px;text-align:center}
+#msg{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6);flex-direction:column;gap:16px;font-size:24px;font-weight:bold;text-align:center;z-index:9}
+</style>
+</head>
+<body>
+<h1>⛳ 迷你高尔夫</h1>
+<div id="info">第 <b id="hn">1</b>/3 洞　本洞杆数：<b id="sn">0</b>　总杆数：<b id="tn">0</b></div>
+<canvas id="cv" width="380" height="480"></canvas>
+<div id="ctrl"><button onclick="resetGame()">重新开始</button></div>
+<div id="help">🖱️ 手机：按住小球向后拖，出现瞄准线，松手击球（拖得越远力度越大）<br>⌨️ 电脑：也可以拖拽鼠标操作，或按方向键微调、空格蓄力击球</div>
+<div id="msg"><div id="msgTxt"></div><button onclick="resetGame()">再来一局</button></div>
+<script>
+const cv=document.getElementById('cv'),x=cv.getContext('2d');
+const W=380,H=480;
+let holes=[
+ {start:[70,420],cup:[310,70],walls:[[40,40,340,40],[40,440,340,440],[40,40,40,440],[340,40,340,440],[160,180,160,320],[160,180,260,180]]},
+ {start:[60,80],cup:[320,420],walls:[[40,40,340,40],[40,440,340,440],[40,40,40,440],[340,40,340,440],[220,140,220,300],[220,140,220,140],[100,240,100,240],[100,240,300,240],[300,240,300,240]]},
+ {start:[60,430],cup:[320,50],walls:[[40,40,340,40],[40,440,340,440],[40,40,40,440],[340,40,340,440],[40,120,240,120],[160,220,340,220],[40,320,200,320]]}
+];
+holes[1].walls=[[40,40,340,40],[40,440,340,440],[40,40,40,440],[340,40,340,440],[220,140,220,300],[100,240,300,240]];
+let ball,vx,vy,hole,strokes,total,moving,aiming,sx,sy;
+function resetGame(){hole=0;total=0;startHole();document.getElementById('msg').style.display='none';}
+function startHole(){
+ const h=holes[hole];ball=[...h.start];vx=vy=0;strokes=0;moving=false;
+ document.getElementById('hn').textContent=hole+1;
+ document.getElementById('sn').textContent=0;
+ document.getElementById('tn').textContent=total;
+}
+function draw(){
+ x.fillStyle='#2e8b46';x.fillRect(0,0,W,H);
+ // 草纹
+ x.strokeStyle='rgba(255,255,255,.05)';x.lineWidth=1;
+ for(let i=0;i<H;i+=20){x.beginPath();x.moveTo(0,i);x.lineTo(W,i);x.stroke();}
+ const h=holes[hole];
+ // 球洞
+ x.fillStyle='#14401f';x.beginPath();x.arc(h.cup[0],h.cup[1],14,0,7);x.fill();
+ x.fillStyle='#000';x.beginPath();x.arc(h.cup[0],h.cup[1],11,0,7);x.fill();
+ // 旗杆
+ x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.moveTo(h.cup[0],h.cup[1]);x.lineTo(h.cup[0],h.cup[1]-36);x.stroke();
+ x.fillStyle='#e53935';x.beginPath();x.moveTo(h.cup[0],h.cup[1]-36);x.lineTo(h.cup[0]+24,h.cup[1]-30);x.lineTo(h.cup[0],h.cup[1]-24);x.fill();
+ // 墙
+ for(const w of h.walls){x.strokeStyle='#8d6e63';x.lineWidth=6;x.lineCap='round';x.beginPath();x.moveTo(w[0],w[1]);x.lineTo(w[2],w[3]);x.stroke();
+  x.strokeStyle='#a1887f';x.lineWidth=2;x.beginPath();x.moveTo(w[0],w[1]);x.lineTo(w[2],w[3]);x.stroke();}
+ // 瞄准线
+ if(aiming){
+  let dx=ball[0]-sx,dy=ball[1]-sy,d=Math.hypot(dx,dy);
+  if(d>8){let p=Math.min(d,120)/120;
+   x.strokeStyle='rgba(255,255,255,.7)';x.lineWidth=2;x.setLineDash([6,6]);
+   x.beginPath();x.moveTo(ball[0],ball[1]);x.lineTo(ball[0]+dx/d*90*p,ball[1]+dy/d*90*p);x.stroke();x.setLineDash([]);
+   x.fillStyle='#ffd54a';x.font='bold 13px sans-serif';
+   x.fillText('力度:'+Math.round(p*100)+'%',ball[0]+dx/d*95*p-24,ball[1]+dy/d*95*p);}
+ }
+ // 球
+ x.fillStyle='#fff';x.beginPath();x.arc(ball[0],ball[1],8,0,7);x.fill();
+ x.strokeStyle='#ccc';x.lineWidth=1;x.stroke();
+ x.fillStyle='#999';x.beginPath();x.arc(ball[0]-2,ball[1]-2,2.5,0,7);x.fill();
+}
+function segHit(px,py,nx,ny,w){ // 段与动球相交检测
+ let ex=w[2]-w[0],ey=w[3]-w[1],len2=ex*ex+ey*ey;
+ let t=((nx-w[0])*ex+(ny-w[1])*ey)/len2;t=Math.max(0,Math.min(1,t));
+ let cx=w[0]+ex*t,cy=w[1]+ey*t,d=Math.hypot(nx-cx,ny-cy);
+ return d<11?{cx,cy}:null;
+}
+function step(){
+ if(moving){
+  let nx=ball[0]+vx,ny=ball[1]+vy;
+  // 边界（含墙线段）
+  let h=holes[hole];
+  for(const w of h.walls.concat([[0,-5,W,-5],[0,H+5,W,H+5],[-5,0,-5,H],[W+5,0,W+5,H]])){
+   let hit=segHit(ball[0],ball[1],nx,ny,w);
+   if(hit){
+    let dx=nx-hit.cx,dy=ny-hit.cy,d=Math.hypot(dx,dy)||1;
+    nx=hit.cx+dx/d*11.2;ny=hit.cy+dy/d*11.2;
+    // 反射：法向反弹
+    let nl=Math.hypot(dx,dy)||1;dx/=nl;dy/=nl;
+    let dot=vx*dx+vy*dy;
+    vx-=2*dot*dx;vy-=2*dot*dy;vx*=.75;vy*=.75;
+    nx=ball[0]+vx;ny=ball[1]+vy;
+   }
+  }
+  ball[0]=nx;ball[1]=ny;
+  vx*=.985;vy*=.985;
+  if(Math.hypot(vx,vy)<.05){vx=vy=0;moving=false;
+   const c=holes[hole].cup;
+   if(Math.hypot(ball[0]-c[0],ball[1]-c[1])<30&&Math.hypot(ball[0]-c[0],ball[1]-c[1])>12){
+    // 靠太近但没进，轻微拉回洞口
+   }
+  }
+  // 进洞判定
+  const c=holes[hole].cup;
+  if(Math.hypot(ball[0]-c[0],ball[1]-c[1])<12&&Math.hypot(vx,vy)<4){
+   moving=false;vx=vy=0;ball=[...c];
+   total+=strokes;
+   document.getElementById('tn').textContent=total;
+   let t=0;const anim=setInterval(()=>{t++;draw();if(t>20)clearInterval(anim);},30);
+   setTimeout(()=>{
+    if(hole<2){hole++;startHole();}
+    else{document.getElementById('msgTxt').innerHTML='🏁 全部完成！<br>总杆数：'+total+(total<=6?' ⭐ 超神！':total<=9?' 👍 不错！':' 继续加油！');
+     document.getElementById('msg').style.display='flex';}
+   },700);
+  }
+ }
+ draw();requestAnimationFrame(step);
+}
+function pos(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height];}
+cv.addEventListener('pointerdown',e=>{const p=pos(e);
+ if(!moving&&Math.hypot(p[0]-ball[0],p[1]-ball[1])<40){aiming=true;sx=p[0];sy=p[1];cv.setPointerCapture(e.pointerId);}
+ e.preventDefault();});
+cv.addEventListener('pointermove',e=>{if(aiming){const p=pos(e);sx=p[0];sy=p[1];}});
+cv.addEventListener('pointerup',e=>{
+ if(aiming){aiming=false;
+  let dx=ball[0]-sx,dy=ball[1]-sy,d=Math.hypot(dx,dy);
+  if(d>8){let p=Math.min(d,120)/120;
+   vx=dx/d*p*9;vy=dy/d*p*9;moving=true;strokes++;
+   document.getElementById('sn').textContent=strokes;}
+ }});
+// 键盘操作（可选）
+let kx=0,ky=0,power=0,charging=false;
+document.addEventListener('keydown',e=>{
+ if(e.key==='ArrowLeft')kx=-1;if(e.key==='ArrowRight')kx=1;
+ if(e.key==='ArrowUp')ky=-1;if(e.key==='ArrowDown')ky=1;
+ if(e.code==='Space'&&!moving&&!charging){charging=true;power=0;e.preventDefault();}
+ if(e.code==='Space')e.preventDefault();
+});
+document.addEventListener('keyup',e=>{
+ if(e.key==='ArrowLeft'&&kx===-1)kx=0;if(e.key==='ArrowRight'&&kx===1)kx=0;
+ if(e.key==='ArrowUp'&&ky===-1)ky=0;if(e.key==='ArrowDown'&&ky===1)ky=0;
+ if(e.code==='Space'&&charging){charging=false;
+  if(!moving&&(kx||ky)){let d=Math.hypot(kx,ky);
+   vx=kx/d*power*9;vy=ky/d*power*9;moving=true;strokes++;
+   document.getElementById('sn').textContent=strokes;}
+  power=0;}
+});
+setInterval(()=>{if(charging&&power<1)power+=.06;},60);
+resetGame();step();
+</script>
+</body>
+</html>

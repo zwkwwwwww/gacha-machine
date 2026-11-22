@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>单词寻宝</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:linear-gradient(135deg,#009688,#004d40);color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:12px;}
+h1{margin:8px 0;font-size:26px;}
+.desc{font-size:14px;opacity:.9;text-align:center;max-width:540px;margin-bottom:10px;line-height:1.5;}
+.panel{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:10px;}
+button{padding:10px 16px;font-size:15px;border:none;border-radius:8px;background:#fff;color:#004d40;font-weight:bold;cursor:pointer;touch-action:manipulation;}
+button:active{transform:scale(.97);}
+button.secondary{background:#00695c;color:#fff;}
+button.on{background:#ffeb3b;color:#004d40;}
+button:disabled{opacity:.5;pointer-events:none;}
+.info{font-size:16px;margin:6px 0;font-weight:bold;}
+.status{min-height:22px;font-size:15px;color:#ffeb3b;margin:4px 0;text-align:center;}
+.score{font-size:14px;opacity:.9;margin-bottom:6px;}
+.wordlist{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:540px;margin-bottom:10px;}
+.wordlist span{background:rgba(255,255,255,.15);border-radius:6px;padding:5px 10px;font-size:14px;font-weight:bold;}
+.wordlist span.found{background:#ffeb3b;color:#004d40;text-decoration:line-through;}
+.board{display:grid;gap:2px;background:rgba(255,255,255,.2);border-radius:8px;padding:6px;margin-bottom:10px;touch-action:none;user-select:none;-webkit-user-select:none;}
+.cell{background:#fff;color:#004d40;font-weight:bold;border:none;border-radius:4px;cursor:pointer;touch-action:none;padding:0;line-height:1;}
+.cell.sel{background:#ffeb3b;color:#004d40;}
+.cell.found{background:#69f0ae;color:#004d40;}
+.cell.hint{background:#ffcc80;color:#004d40;}
+@media (max-width:520px){.cell{font-size:15px;}}
+</style>
+</head>
+<body>
+<h1>单词寻宝 🔎</h1>
+<div class="desc">字母网格里藏着英文单词：按住拖动划选一条直线（横、竖、斜线都行），划出的字母拼成单词即找到。单词可能倒着藏！找齐全部单词通关，中文意思是提示。</div>
+<div class="panel">
+  <button id="easyBtn" class="diffBtn">简单 8×8</button>
+  <button id="medBtn" class="diffBtn">中等 10×10</button>
+  <button id="hardBtn" class="diffBtn">困难 12×12</button>
+  <button id="startBtn" class="secondary">新开一局</button>
+</div>
+<div class="panel">
+  <button id="hintBtn" class="secondary">提示（3）</button>
+  <button id="checkBtn" class="secondary">已找单词</button>
+</div>
+<div class="info" id="info">中等 · 已找 0/7 · 00:00</div>
+<div class="status" id="status">点“新开一局”开始</div>
+<div class="score" id="score">最好成绩 —</div>
+<div class="wordlist" id="wordlist"></div>
+<div class="board" id="board"></div>
+<script>
+var DIFFS={
+  easy:{label:'简单',size:8,count:5,dirs:[[0,1],[1,0]]},
+  medium:{label:'中等',size:10,count:7,dirs:[[0,1],[1,0],[1,1],[1,-1]]},
+  hard:{label:'困难',size:12,count:8,dirs:[[0,1],[0,-1],[1,0],[-1,0],[1,1],[1,-1],[-1,1],[-1,-1]]}
+};
+var POOLS={
+  easy:[['CAT','猫'],['DOG','狗'],['SUN','太阳'],['MOON','月亮'],['STAR','星星'],['FISH','鱼'],['BIRD','鸟'],['CAKE','蛋糕'],['MILK','牛奶'],['BOOK','书'],['BALL','球'],['TREE','树'],['RAIN','雨'],['SNOW','雪'],['FROG','青蛙']],
+  medium:[['APPLE','苹果'],['BANANA','香蕉'],['ORANGE','橙子'],['GRAPE','葡萄'],['PEACH','桃子'],['MELON','瓜'],['LEMON','柠檬'],['TIGER','老虎'],['PANDA','熊猫'],['HORSE','马'],['RABBIT','兔子'],['MONKEY','猴子'],['FLOWER','花'],['GARDEN','花园'],['SCHOOL','学校'],['FRIEND','朋友'],['SUMMER','夏天'],['WINTER','冬天']],
+  hard:[['COMPUTER','电脑'],['KEYBOARD','键盘'],['RAINBOW','彩虹'],['MOUNTAIN','大山'],['ELEPHANT','大象'],['BUTTERFLY','蝴蝶'],['CHOCOLATE','巧克力'],['ADVENTURE','冒险'],['LIBRARY','图书馆'],['TELEPHONE','电话'],['BASKETBALL','篮球'],['STRAWBERRY','草莓'],['HELICOPTER','直升机'],['FIREWORKS','烟花'],['CHRISTMAS','圣诞节'],['DICTIONARY','词典']]
+};
+function shuffled(arr){var a=arr.slice(),i,j,t;for(i=a.length-1;i>0;i--){j=Math.floor(Math.random()*(i+1));t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function randomLetter(){return 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[Math.floor(Math.random()*26)];}
+function tryPlace(size,words,dirs){
+  var grid=[],r,c,i;
+  for(r=0;r<size;r++){grid.push([]);for(c=0;c<size;c++)grid[r].push('');}
+  var placements=[];
+  for(i=0;i<words.length;i++){
+    var w=words[i][0],placed=false,tries=0;
+    while(!placed&&tries<200){
+      tries++;
+      var d=dirs[Math.floor(Math.random()*dirs.length)];
+      var dr=d[0],dc=d[1];
+      var r0=Math.floor(Math.random()*size),c0=Math.floor(Math.random()*size);
+      var r1=r0+dr*(w.length-1),c1=c0+dc*(w.length-1);
+      if(r1<0||r1>=size||c1<0||c1>=size)continue;
+      var ok=true,k;
+      for(k=0;k<w.length;k++){
+        var ch=grid[r0+dr*k][c0+dc*k];
+        if(ch&&ch!==w[k]){ok=false;break;}
+      }
+      if(!ok)continue;
+      var cells=[];
+      for(k=0;k<w.length;k++){grid[r0+dr*k][c0+dc*k]=w[k];cells.push({r:r0+dr*k,c:c0+dc*k});}
+      placements.push({word:w,cells:cells});
+      placed=true;
+    }
+    if(!placed)return null;
+  }
+  for(r=0;r<size;r++)for(c=0;c<size;c++)if(!grid[r][c])grid[r][c]=randomLetter();
+  return {grid:grid,placements:placements};
+}
+function buildGrid(size,words,dirs){
+  var attempt=0,res=null;
+  while(!res&&attempt<50){res=tryPlace(size,words,dirs);attempt++;}
+  if(!res)throw new Error('无法布下单词，请重开一局');
+  return res;
+}
+function cellsBetween(a,b){
+  var dr=b.r-a.r,dc=b.c-a.c;
+  if(dr===0&&dc===0)return [a];
+  if(dr!==0&&dc!==0&&Math.abs(dr)!==Math.abs(dc))return null;
+  var steps=Math.max(Math.abs(dr),Math.abs(dc));
+  var sr=dr===0?0:dr/Math.abs(dr),sc=dc===0?0:dc/Math.abs(dc);
+  var cells=[],i;
+  for(i=0;i<=steps;i++)cells.push({r:a.r+sr*i,c:a.c+sc*i});
+  return cells;
+}
+function cellsKey(cells){return cells.map(function(p){return p.r+'_'+p.c;}).join('|');}
+function wordOfCells(cells,grid){
+  return cells.map(function(p){return grid[p.r][p.c];}).join('');
+}
+function selectionMatches(cells,placements){
+  if(!cells||cells.length<2)return null;
+  var key=cellsKey(cells),rev=cellsKey(cells.slice().reverse()),i,p;
+  for(i=0;i<placements.length;i++){
+    p=placements[i];
+    if(cellsKey(p.cells)===key||cellsKey(p.cells)===rev)return p;
+  }
+  return null;
+}
+
+var diffKey='medium', size=10, grid=[], words=[], placements=[], found={};
+var seconds=0, timer=null, over=false, started=false, hints=3, bestTimes={};
+try{var saved=JSON.parse(localStorage.getItem('wordsearch_best')||'null');if(saved)bestTimes=saved;}catch(e){}
+function saveBest(){try{localStorage.setItem('wordsearch_best',JSON.stringify(bestTimes));}catch(e){}}
+function fmtTime(s){var m=Math.floor(s/60);s=s%60;return (m<10?'0':'')+m+':'+(s<10?'0':'')+s;}
+function bestLine(){
+  var parts=[],k;
+  for(k in DIFFS)parts.push(DIFFS[k].label+(bestTimes[k]?fmtTime(bestTimes[k]):'—'));
+  return '最好成绩 '+parts.join(' · ');
+}
+function foundCount(){var n=0,k;for(k in found)if(found[k])n++;return n;}
+function selectCells(cells){
+  if(!started||over||!cells||cells.length<2)return null;
+  var p=selectionMatches(cells,placements);
+  if(!p)return null;
+  if(found[p.word])return null;
+  found[p.word]=true;
+  var i;
+  for(i=0;i<p.cells.length;i++)foundCells[p.cells[i].r+'_'+p.cells[i].c]=1;
+  if(foundCount()===words.length)winGame();
+  return p;
+}
+var foundCells={};
+function winGame(){
+  over=true;stopTimer();
+  if(!bestTimes[diffKey]||seconds<bestTimes[diffKey]){bestTimes[diffKey]=seconds;saveBest();}
+  if(typeof document!=='undefined'){
+    var st=document.getElementById('status');
+    if(st)st.textContent='🎉 通关！'+DIFFS[diffKey].label+'难度用时 '+fmtTime(seconds)+'，找齐 '+words.length+' 个单词';
+  }
+  if(typeof render==='function')render();
+}
+function doHint(){
+  if(hints<=0||!started||over)return null;
+  var rest=[],i;
+  for(i=0;i<placements.length;i++)if(!found[placements[i].word])rest.push(placements[i]);
+  if(!rest.length)return null;
+  var p=rest[Math.floor(Math.random()*rest.length)];
+  hints--;
+  return p;
+}
+
+if(typeof document!=='undefined'){
+var boardEl=document.getElementById('board'), info=document.getElementById('info'),
+    statusEl=document.getElementById('status'), scoreEl=document.getElementById('score'),
+    wordlistEl=document.getElementById('wordlist'), hintBtn=document.getElementById('hintBtn');
+var selStart=null, selCells=[], hintCell=null, hintTimer=null, justDragged=false;
+function stopTimer(){if(timer){clearInterval(timer);timer=null;}}
+function startTimer(){stopTimer();timer=setInterval(function(){seconds++;render();},1000);}
+function render(){
+  var diff=DIFFS[diffKey];
+  boardEl.style.gridTemplateColumns='repeat('+size+',minmax(0,1fr))';
+  boardEl.style.width=size<=8?'340px':(size<=10?'380px':'420px');
+  boardEl.innerHTML='';
+  var r,c;
+  for(r=0;r<size;r++)for(c=0;c<size;c++){
+    var btn=document.createElement('button');
+    btn.className='cell';
+    btn.textContent=grid[r]&&grid[r][c]?grid[r][c]:'·';
+    btn.dataset.r=r;btn.dataset.c=c;
+    var key=r+'_'+c;
+    if(foundCells[key])btn.className+=' found';
+    if(hintCell&&hintCell.r===r&&hintCell.c===c)btn.className+=' hint';
+    if(selCells.some(function(p){return p.r===r&&p.c===c;}))btn.className+=' sel';
+    (function(rr,cc){
+      btn.addEventListener('pointerdown',function(e){e.preventDefault();onDragStart(rr,cc);});
+      btn.addEventListener('click',function(){onCellClick(rr,cc);});
+    })(r,c);
+    boardEl.appendChild(btn);
+  }
+  wordlistEl.innerHTML='';
+  var i;
+  for(i=0;i<words.length;i++){
+    var sp=document.createElement('span');
+    sp.textContent=words[i][0]+' '+words[i][1];
+    if(found[words[i][0]])sp.className='found';
+    wordlistEl.appendChild(sp);
+  }
+  info.textContent=diff.label+' · 已找 '+foundCount()+'/'+words.length+' · '+fmtTime(seconds);
+  scoreEl.textContent=bestLine();
+  hintBtn.textContent='提示（'+hints+'）';
+  hintBtn.disabled=!started||over||hints<=0;
+  var ds=document.querySelectorAll('.diffBtn');
+  var keys=['easy','medium','hard'];
+  for(var j=0;j<ds.length;j++){if(keys[j]===diffKey)ds[j].classList.add('on');else ds[j].classList.remove('on');}
+}
+function newGame(){
+  var diff=DIFFS[diffKey];
+  size=diff.size;
+  words=shuffled(POOLS[diffKey]).slice(0,diff.count);
+  var res=buildGrid(size,words,diff.dirs);
+  grid=res.grid;placements=res.placements;
+  found={};foundCells={};seconds=0;hints=3;over=false;started=true;
+  selStart=null;selCells=[];hintCell=null;
+  statusEl.textContent='开始！'+diff.label+'难度，找齐 '+words.length+' 个单词';
+  startTimer();render();
+}
+function clearSel(){selStart=null;selCells=[];render();}
+function onDragStart(r,c){
+  if(!started||over)return;
+  selStart={r:r,c:c};selCells=[{r:r,c:c}];render();
+}
+function onDragMove(r,c){
+  if(!selStart||!started||over)return;
+  var cells=cellsBetween(selStart,{r:r,c:c});
+  if(!cells)return;
+  selCells=cells;render();
+}
+function onDragEnd(){
+  if(!selStart)return;
+  var cells=selCells;
+  var p=selectCells(cells);
+  if(p)statusEl.textContent='找到了 '+p.word+' ✓（还剩 '+(words.length-foundCount())+' 个）';
+  else if(cells.length>1)statusEl.textContent='这里没有单词，换个方向试试';
+  justDragged=true;
+  setTimeout(function(){justDragged=false;},300);
+  clearSel();
+}
+var clickAnchor=null;
+function onCellClick(r,c){
+  if(!started||over||justDragged)return;
+  if(!clickAnchor){clickAnchor={r:r,c:c};selStart={r:r,c:c};selCells=[{r:r,c:c}];render();return;}
+  var cells=cellsBetween(clickAnchor,{r:r,c:c});
+  clickAnchor=null;
+  if(!cells||cells.length<2){clearSel();return;}
+  var p=selectCells(cells);
+  if(p)statusEl.textContent='找到了 '+p.word+' ✓（还剩 '+(words.length-foundCount())+' 个）';
+  else statusEl.textContent='这里没有单词，换个方向试试';
+  clearSel();
+}
+boardEl.addEventListener('pointermove',function(e){
+  if(!selStart||!document.elementFromPoint)return;
+  var el=document.elementFromPoint(e.clientX,e.clientY);
+  if(!el||!el.dataset||el.dataset.r===undefined)return;
+  onDragMove(parseInt(el.dataset.r,10),parseInt(el.dataset.c,10));
+});
+boardEl.addEventListener('pointerup',onDragEnd);
+boardEl.addEventListener('pointerleave',function(){if(selStart)onDragEnd();});
+document.getElementById('easyBtn').onclick=function(){diffKey='easy';render();};
+document.getElementById('medBtn').onclick=function(){diffKey='medium';render();};
+document.getElementById('hardBtn').onclick=function(){diffKey='hard';render();};
+document.getElementById('startBtn').onclick=newGame;
+hintBtn.onclick=function(){
+  var p=doHint();
+  if(!p){statusEl.textContent='没有可提示的单词了';return;}
+  hintCell=p.cells[0];
+  statusEl.textContent='提示：'+p.word+' 的首字母在第 '+(p.cells[0].r+1)+' 行第 '+(p.cells[0].c+1)+' 列（已标橙）';
+  render();
+  if(hintTimer)clearTimeout(hintTimer);
+  hintTimer=setTimeout(function(){hintCell=null;render();},3000);
+};
+document.getElementById('checkBtn').onclick=function(){
+  if(!started){statusEl.textContent='先点“新开一局”';return;}
+  var done=[],todo=[],i;
+  for(i=0;i<words.length;i++){
+    if(found[words[i][0]])done.push(words[i][0]);else todo.push(words[i][0]+' '+words[i][1]);
+  }
+  statusEl.textContent='已找：'+(done.join('、')||'无')+'；待找：'+(todo.join('、')||'无');
+};
+newGame();
+}
+</script>
+</body>
+</html>

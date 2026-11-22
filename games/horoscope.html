@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-sensible=no">
+<title>今日星座运势</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  :root{
+    --bg1:#1a1040;--bg2:#3d1c6b;--gold:#ffd479;--pink:#ff8fb1;--cyan:#7ce7f5;
+  }
+  body{
+    font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",sans-serif;
+    min-height:100vh;
+    background:radial-gradient(ellipse at 20% 0%,#5b2c9a 0%,#2a1558 45%,#150c30 100%);
+    color:#fff;display:flex;flex-direction:column;align-items:center;
+    padding:16px 12px 40px;overflow-x:hidden;
+  }
+  .stars{position:fixed;inset:0;pointer-events:none;z-index:0;}
+  .stars i{position:absolute;background:#fff;border-radius:50%;opacity:.7;animation:tw3s infinite ease-in-out;}
+  @keyframes tw{0%,100%{opacity:.15;transform:scale(.6)}50%{opacity:.9;transform:scale(1.2)}}
+  .wrap{position:relative;z-index:1;width:100%;max-width:520px;}
+  header{text-align:center;margin-bottom:14px;}
+  h1{font-size:28px;letter-spacing:4px;background:linear-gradient(90deg,#ffd479,#ff8fb1,#7ce7f5);-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .sub{font-size:13px;color:#c9b6f0;margin-top:6px;}
+
+  .card{
+    background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);
+    border-radius:20px;padding:16px;backdrop-filter:blur(10px);
+    box-shadow:0 10px 30px rgba(0,0,0,.35);margin-bottom:14px;
+  }
+  .card h2{font-size:16px;color:var(--gold);margin-bottom:10px;display:flex;align-items:center;gap:6px;}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;}
+  .sign{
+    background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);
+    border-radius:14px;padding:10px 4px;text-align:center;cursor:pointer;
+    transition:.2s;user-select:none;
+  }
+  .sign:active{transform:scale(.93);}
+  .sign .sym{font-size:24px;line-height:1.1;display:block;}
+  .sign .nm{font-size:12px;margin-top:4px;color:#e6dcff;}
+  .sign .dt{font-size:10px;color:#a99ad0;}
+  .sign.sel{
+    background:linear-gradient(160deg,rgba(255,212,121,.35),rgba(255,143,177,.3));
+    border-color:var(--gold);box-shadow:0 0 14px rgba(255,212,121,.45);
+    transform:scale(1.04);
+  }
+
+  .btn{
+    display:inline-block;border:none;cursor:pointer;border-radius:14px;
+    padding:13px 18px;font-size:16px;font-weight:700;color:#3a1d05;
+    background:linear-gradient(135deg,#ffd479,#ffb04d);
+    box-shadow:0 6px 16px rgba(255,170,60,.35);
+    transition:.15s;font-family:inherit;
+  }
+  .btn:active{transform:translateY(2px) scale(.97);box-shadow:0 3px 8px rgba(255,170,60,.35);}
+  .btn.ghost{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.28);box-shadow:none;}
+  .btn.pink{background:linear-gradient(135deg,#ff8fb1,#c86dd7);color:#fff;box-shadow:0 6px 16px rgba(255,143,177,.35);}
+  .btn:disabled{opacity:.55;cursor:not-allowed;}
+  .btnrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+
+  .result{text-align:center;padding:6px 4px 4px;}
+  .bigsign{font-size:52px;animation:pop .6s ease;}
+  @keyframes pop{0%{transform:scale(.2) rotate(-25deg);opacity:0}60%{transform:scale(1.2) rotate(8deg)}100%{transform:scale(1) rotate(0);opacity:1}}
+  .rname{font-size:22px;font-weight:700;margin-top:4px;color:var(--gold);}
+  .rtime{font-size:12px;color:#bcaee0;margin-top:4px;}
+  .stars-row{font-size:28px;letter-spacing:6px;margin:12px 0 6px;height:34px;}
+  .stars-row span{display:inline-block;animation:starin .45s backwards;}
+  @keyframes starin{from{transform:scale(0) rotate(-90deg);opacity:0}to{transform:scale(1) rotate(0);opacity:1}}
+  .stars-row .on{color:#ffd479;text-shadow:0 0 12px rgba(255,212,121,.8);}
+  .stars-row .off{color:rgba(255,255,255,.2);}
+  .luckytext{font-size:15px;color:#fff;margin-bottom:12px;}
+  .luckbox{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:10px;}
+  .lucky-item{
+    background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);
+    border-radius:12px;padding:9px 14px;min-width:120px;
+  }
+  .lucky-item .k{font-size:11px;color:#bcaee0;}
+  .lucky-item .v{font-size:15px;font-weight:700;color:var(--cyan);margin-top:3px;}
+  .lucky-item .v.gold{color:var(--gold);}
+  .fortune{
+    background:rgba(0,0,0,.22);border-radius:12px;padding:12px;
+    font-size:14px;line-height:1.8;color:#efe8ff;text-align:left;
+ border-left:3px solid var(--pink);
+  }
+  .do-dont{display:flex;gap:10px;margin-top:10px;}
+  .dd{flex:1;background:rgba(255,255,255,.06);border-radius:12px;padding:10px;text-align:left;}
+  .dd .t{font-size:12px;font-weight:700;margin-bottom:5px;}
+  .dd.y .t{color:#8bf5b0;} .dd.n .t{color:#ff9f9f;}
+  .dd p{font-size:12.5px;color:#ded4f7;line-height:1.6;}
+  .empty{color:#9f8fc8;font-size:14px;padding:18px 0;}
+
+  .history{display:flex;flex-direction:column;gap:8px;max-height:230px;overflow:auto;}
+  .h-item{background:rgba(255,255,255,.06);border-radius:12px;padding:9px 11px;display:flex;align-items:center;gap:10px;font-size:13px;}
+  .h-item .hi-sym{font-size:20px;}
+  .h-item .hi-mid{flex:1;}
+  .h-item .hi-mid b{color:var(--gold);font-size:14px;}
+  .h-item .hi-mid span{display:block;font-size:11px;color:#a99ad0;margin-top:2px;}
+  .h-item .hi-st{color:#ffd479;font-size:13px;letter-spacing:1px;}
+  .counter{font-size:13px;color:#bcaee0;text-align:center;margin-top:8px;}
+  .counter b{color:var(--gold);font-size:16px;}
+  .tips{font-size:12px;color:#9f8fc8;line-height:1.7;text-align:center;margin-top:10px;}
+  .hidden{display:none;}
+  @media(max-width:360px){.grid{grid-template-columns:repeat(2,1fr);}.sign .sym{font-size:21px}}
+</style>
+</head>
+<body>
+<div class="stars" id="stars"></div>
+<div class="wrap">
+  <header>
+    <h1>✨ 今日星座运势 ✨</h1>
+    <div class="sub" id="todayStr"></div>
+  </header>
+
+  <div class="card">
+    <h2>① 选择你的星座</h2>
+    <div class="grid" id="signGrid"></div>
+    <div class="tips">点选上方星座，或在下方输入框手动输入星座名（键盘输入）</div>
+    <div style="display:flex;gap:8px;margin-top:10px;">
+      <input id="manual" type="text" placeholder="输入星座名，如：双子座" maxlength="8"
+             style="flex:1;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;font-size:15px;font-family:inherit;">
+      <button class="btn" id="manualBtn">确认</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>② 抽取今日运势</h2>
+    <div class="btnrow">
+      <button class="btn" id="drawBtn">🔮 开始抽签</button>
+      <button class="btn pink" id="reBtn">♻️ 重抽一次</button>
+      <button class="btn ghost" id="startBtn">🏁 重新开始</button>
+    </div>
+    <div class="counter" id="counter">已抽取 <b id="drawCount">0</b> 次 · 重抽次数 <b id="reCount">0</b></div>
+  </div>
+
+  <div class="card">
+    <h2>③ 运势详情</h2>
+    <div id="resultArea"><div class="empty">还没有抽取运势哦～ 点上面「开始抽签」看看吧 ✨</div></div>
+  </div>
+
+  <div class="card">
+    <h2>📜 抽签记录（进度<span id="hCount">0</span>/12）</h2>
+    <div class="history" id="history"><div class="empty">暂无记录</div></div>
+    <div class="btnrow" style="margin-top:10px;">
+      <button class="btn ghost" id="clearBtn">清空记录</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>🎮 操作说明</h2>
+    <div class="tips" style="text-align:left">
+      ·<b>选星座</b>：点击星座卡片选择，或用输入框手动输入名称后按「确认」。<br>
+      · <b>抽签</b>：点「开始抽签」查看今日运势；同一星座可无限<b>重抽</b>，每次结果不同。<br>
+      · <b>重新开始</b>：清空全部记录与计数，回到初始状态。<br>
+      · 手机可直接触摸所有按钮；键盘用户可用 Tab 选择、回车确认。
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- 星座数据 ---------- */
+  var SIGNS = [
+    {key:"白羊座", sym:"♈", dt:"3.21-4.19", el:"火"},
+    {key:"金牛座", sym:"♉", dt:"4.20-5.20", el:"土"},
+    {key:"双子座", sym:"♊", dt:"5.21-6.21", el:"风"},
+    {key:"巨蟹座", sym:"♋", dt:"6.22-7.22", el:"水"},
+    {key:"狮子座", sym:"♌", dt:"7.23-8.22", el:"火"},
+    {key:"处女座", sym:"♍", dt:"8.23-9.22", el:"土"},
+    {key:"天秤座", sym:"♎", dt:"9.23-10.23", el:"风"},
+    {key:"天蝎座", sym:"♏", dt:"10.24-11.22", el:"水"},
+    {key:"射手座", sym:"♐", dt:"11.23-12.21", el:"火"},
+    {key:"摩羯座", sym:"♑", dt:"12.22-1.19", el:"土"},
+    {key:"水瓶座", sym:"♒", dt:"1.20-2.18", el:"风"},
+    {key:"双鱼座", sym:"♓", dt:"2.19-3.20", el:"水"}
+  ];
+  var ELS = {火:"热情似火，宜冲刺", 土:"稳扎稳打，宜守成", 风:"灵活多变，宜沟通", 水:"细腻感性，宜共情"};
+
+  var LUCKY_ITEMS = ["咖啡","运动耳机","口红","小确幸","绿植","猫爪抱枕","手账本","帆布包","润唇膏","蓝牙音箱","钥匙扣","巧克力","香薰蜡烛","多肉植物","保温杯","毛绒玩具","记事贴","晴雨伞","耳机套","发圈","手机支架","小挂件","纸巾包","维生素C"];
+  var LUCKY_COLORS = ["雾霾蓝","奶油白","樱花粉","柠檬黄","薄荷绿","珊瑚橙","薰衣草紫","砖石黑","米棕","天空灰","酒红","银灰"];
+  var LUCKY_NUMS  = [1,2,3,4,5,6,7,8,9,11,13,14,16,17,18,19,21,22,23,24];
+  var LUCKY_DIRS  = ["东方","南方","西方","北方","左前方","右前方","左后方","右后方","正上方"];
+  var LUCKY_TIMES = ["上午8-10点","上午10-12点","中午12-14点","下午14-16点","下午16-18点","傍晚18-20点","夜间20-22点","深夜22-24点"];
+  var GOOD = ["主动联系久违的朋友","大胆提案或表达心意","尝试没吃过的餐厅","给房间做一次大扫除","整理钱包与账单","学习一个新技能","运动出汗释放压力","写一封手写信","换个新发型","去公园散步拍照"];
+  var BAD  = ["冲动消费买非必需品","熬夜刷手机到凌晨","和人在群里互怼","在情绪中做重要决定","翻旧账抱怨过去","答应超出能力的请求","空腹喝咖啡","把工作带回家加班","做重大承诺","较真纠结小细节"];
+  var FORTUNE_HEAD = ["今天整体运势上扬，你的能量场非常活跃","今日气场柔和，节奏宜缓不宜急","今天灵感爆棚，适合处理需要想法的事","今日适合把重心放在自己身上","今天有一点点小波折，但都会顺利化解","今天的你自带buff，效率比平时更高","今日人际关系顺畅，合作运佳","今天适合休息，充电比硬撑更重要"];
+  var FORTUNE_BODY = ["工作中容易被认可，你的独特视角是加分项。","沟通运不错，说出口的想法更容易得到回应。","财务状况平稳，适合做小额预算规划。","学习与专注力提升，效率比数量更重要。","身体发出的信号要重视，别硬扛。","社交场合中你会是气氛担当，魅力值在线。","灵感来得快，动手把脑海中的画面记录下来。","对手头的事收尾比开新坑更划算。","团队配合顺畅，分工明确效率翻倍。","心情明朗，做决定比平时更果断。"];
+  var FORTUNE_TAIL = ["记得给自己一点掌声。","好运需要你伸手去接。","保持期待，明天会更好。","一步一步来，别急。","把好事分享给身边人吧。","你的努力正在悄悄开花。","今天做自己就很好。","相信直觉，它没骗你。","收获会迟到但不会缺席。","温柔对待今天的自己。"];
+
+  /* ---------- 元素 ---------- */
+  var $ = function(id){return document.getElementById(id);};
+  var signGrid=$("signGrid"), resultArea=$("resultArea"), historyEl=$("history");
+  var drawCount=0, reCount=0, history=[], selected=null, current=null, busy=false;
+
+  /* 星空背景 */
+  (function(){
+    var box=$("stars"), html="";
+    for(var i=0;i<70;i++){
+      var s=(Math.random()*2.2+1).toFixed(1);
+      html+='<i style="left:'+(Math.random()*100).toFixed(2)+'%;top:'+(Math.random()*100).toFixed(2)+'%;width:'+s+'px;height:'+s+'px;animation-delay:'+(Math.random()*3).toFixed(2)+'s;"></i>';
+    }
+    box.innerHTML=html;
+  })();
+
+  /* 日期 */
+  (function(){
+    var d=new Date(), wk=["日","一","二","三","四","五","六"][d.getDay()];
+    $("todayStr").textContent = d.getFullYear()+"年"+(d.getMonth()+1)+"月"+d.getDate()+"日 星期"+wk+" · 每日运势已更新";
+  })();
+
+  /* 渲染星座 */
+  SIGNS.forEach(function(s){
+    var el=document.createElement("div");
+    el.className="sign"; el.dataset.key=s.key;
+    el.innerHTML='<span class="sym">'+s.sym+'</span><div class="nm">'+s.key+'</div><div class="dt">'+s.dt+'</div>';
+    el.addEventListener("click",function(){ select(s.key); });
+    signGrid.appendChild(el);
+  });
+
+  function select(key){
+    selected=key;
+    var nodes=signGrid.children;
+    for(var i=0;i<nodes.length;i++){
+      nodes[i].classList.toggle("sel", nodes[i].dataset.key===key);
+    }
+    $("manual").value=key;
+    if(current) showResult(current); // 同步标题
+  }
+
+  /* 工具 */
+  function pick(arr){return arr[Math.floor(Math.random()*arr.length)];}
+  function pickDiff(arr, avoid){
+    var v=pick(arr); var guard=0;
+    while(avoid!==undefined && v===avoid && guard++<20){v=pick(arr);}
+    return v;
+  }
+  function shuffled(n){
+    var a=[],i,j,t;
+    for(i=0;i<n;i++)a.push(i+1);
+    for(i=n-1;i>0;i--){j=Math.floor(Math.random()*(i+1));t=a[i];a[i]=a[j];a[j]=t;}
+    return a;
+  }
+
+  /* 生成运势 */
+  function generate(signKey, isRe){
+    var s=null;
+    for(var i=0;i<SIGNS.length;i++){ if(SIGNS[i].key===signKey){s=SIGNS[i];break;} }
+    if(!s){ s=SIGNS[0]; signKey=s.key; }
+    var stars = Math.random()<0.06 ? 1 : (Math.random()<0.18 ? 2 : (Math.random()<0.40 ? 3 : (Math.random()<0.68 ? 4 : 5)));
+    var obj = {
+      sign:s, stars:stars,
+      score:stars*20,
+      level: stars>=5?"大吉":stars==4?"吉":stars==3?"小吉":stars==2?"平":"慎",
+      item:pick(LUCKY_ITEMS),
+      color:pick(LUCKY_COLORS),
+      num:pick(LUCKY_NUMS),
+      dir:pick(LUCKY_DIRS),
+      time:pick(LUCKY_TIMES),
+      head:pick(FORTUNE_HEAD),
+      body:pick(FORTUNE_BODY),
+      tail:pick(FORTUNE_TAIL),
+      good:pick(GOOD),
+      bad:pick(BAD),
+      el:s.el,
+      elTip:ELS[s.el],
+      isRe:!!isRe
+    };
+    return obj;
+  }
+
+  /* 渲染结果 */
+  function showResult(o){
+    var starsHtml="";
+    for(var i=0;i<5;i++){
+      var on = i<o.stars;
+      starsHtml+='<span class="'+(on?"on":"off")+'" style="animation-delay:'+(i*0.12)+'s">'+(on?"★":"☆")+'</span>';
+    }
+    var signText = o.isRe ? '<span style="color:#ff8fb1;font-size:12px;">（重抽结果）</span>' : '';
+    resultArea.innerHTML =
+      '<div class="result">'+
+        '<div class="bigsign">'+o.sign.sym+'</div>'+
+        '<div class="rname">'+o.sign.key+' '+o.level+' '+signText+'</div>'+
+        '<div class="rtime">'+o.sign.dt+' · '+o.el+'象星座 · '+o.elTip+'</div>'+
+        '<div class="stars-row">'+starsHtml+'</div>'+
+        '<div class="luckytext">今日幸运指数：<b style="color:#ffd479;font-size:20px;">'+o.score+'</b> / 100 · '+(o.stars>=5?"★超★满分运":o.stars>=4?"状态极佳":o.stars>=3?"平稳向好":o.stars>=2?"略有波折":"需要谨慎")+'</div>'+
+        '<div class="luckbox">'+
+          '<div class="lucky-item"><div class="k">🍀 幸运物</div><div class="v gold">'+o.item+'</div></div>'+
+          '<div class="lucky-item"><div class="k">🎨 幸运色</div><div class="v">'+o.color+'</div></div>'+
+          '<div class="lucky-item"><div class="k">🔢 幸运数字</div><div class="v">'+o.num+'</div></div>'+
+          '<div class="lucky-item"><div class="k">🧭 幸运方位</div><div class="v">'+o.dir+'</div></div>'+
+          '<div class="lucky-item"><div class="k">⏰ 幸运时段</div><div class="v">'+o.time+'</div></div>'+
+        '</div>'+
+        '<div class="fortune">'+o.head+'<br>'+o.body+'<br>'+o.tail+'</div>'+
+        '<div class="do-dont">'+
+          '<div class="dd y"><div class="t">✅ 宜</div><p>'+o.good+'</p></div>'+
+          '<div class="dd n"><div class="t">⛔ 忌</div><p>'+o.bad+'</p></div>'+
+        '</div>'+
+      '</div>';
+  }
+
+  /* 记录 */
+  function addHistory(o){
+    history.unshift({sym:o.sign.sym,key:o.sign.key,stars:o.stars,score:o.score,level:o.level,item:o.item,time:o.time,isRe:o.isRe});
+    if(history.length>12) history.pop();
+    renderHistory();
+  }
+  function renderHistory(){
+    $("hCount").textContent = history.length;
+    if(!history.length){ historyEl.innerHTML='<div class="empty">暂无记录</div>'; return; }
+    var html="";
+    for(var i=0;i<history.length;i++){
+      var h=history[i], st="";
+      for(var k=0;k<5;k++) st += (k<h.stars?"★":"☆");
+      html+='<div class="h-item">'+
+        '<div class="hi-sym">'+h.sym+'</div>'+
+        '<div class="hi-mid"><b>'+h.key+' · '+h.level+(h.isRe?"（重抽）":"")+'</b><span>幸运物：'+h.item+' · 幸运时段：'+h.time+'</span></div>'+
+        '<div class="hi-st">'+st+'</div>'+
+      '</div>';
+    }
+    historyEl.innerHTML=html;
+  }
+
+  /* 抽签动画 */
+  function animateThen(fn){
+    busy=true;
+    $("drawBtn").disabled=true; $("reBtn").disabled=true;
+    var syms=["✦","✧","★","☆","❀","✿","⚝","✵"];
+    resultArea.innerHTML='<div class="result"><div class="bigsign" id="spinSym">'+syms[Math.floor(Math.random()*syms.length)]+'</div>'+
+      '<div class="rtime">正在为你翻牌…</div>'+
+      '<div class="stars-row"><span class="on">✦</span><span class="on">✦</span><span class="on">✦</span></div></div>';
+    var t=0, timer=setInterval(function(){
+      t+=80;
+      var el=$("spinSym");
+      if(el) el.textContent = syms[Math.floor(Math.random()*syms.length)];
+      if(t>=560){ clearInterval(timer); busy=false; fn(); }
+    },80);
+  }
+
+  /* 动作 */
+  function doDraw(isRe){
+    if(busy) return;
+    var key = selected;
+    if(!key){
+      var v=$("manual").value.trim();
+      if(v){ key=matchSign(v); }
+    }
+    if(!key){
+      flash("请先选择一个星座，或在输入框中输入星座名！");
+      return;
+    }
+    animateThen(function(){
+      var o=generate(key,isRe);
+      current=o;
+      showResult(o);
+      addHistory(o);
+      if(isRe){ reCount++; } else { drawCount++; }
+      $("drawCount").textContent=drawCount;
+      $("reCount").textContent=reCount;
+      $("reBtn").disabled=false; $("drawBtn").disabled=false;
+    });
+  }
+
+  function matchSign(v){
+    v=v.replace(/座$/,"");
+    for(var i=0;i<SIGNS.length;i++){
+      var k=SIGNS[i].key.replace(/座$/,"");
+      if(v===k || v===SIGNS[i].key || SIGNS[i].key.indexOf(v)>=0) return SIGNS[i].key;
+    }
+    return null;
+  }
+
+  function flash(msg){
+    var old=resultArea.innerHTML;
+    resultArea.innerHTML='<div class="empty" style="color:#ffb3c1;font-size:15px;">⚠️ '+msg+'</div>';
+    setTimeout(function(){ if(resultArea.innerHTML.indexOf('⚠️')>=0) resultArea.innerHTML=old; },1800);
+  }
+
+  $("drawBtn").addEventListener("click",function(){ doDraw(false); });
+  $("reBtn").addEventListener("click",function(){ doDraw(true); });
+  $("manualBtn").addEventListener("click",function(){
+    var v=$("manual").value.trim();
+    if(!v){ flash("请输入星座名，例如：双子座"); return; }
+    var k=matchSign(v);
+    if(!k){ flash("没有找到这个星座哦，试试十二星座之一～"); return; }
+    select(k);
+  });
+  $("manual").addEventListener("keydown",function(e){ if(e.key==="Enter"){ e.preventDefault(); $("manualBtn").click(); }});
+  $("startBtn").addEventListener("click",function(){
+    if(busy) return;
+    drawCount=0; reCount=0; history=[]; current=null; selected=null;
+    $("drawCount").textContent=0; $("reCount").textContent=0;
+    $("manual").value="";
+    var nodes=signGrid.children;
+    for(var i=0;i<nodes.length;i++) nodes[i].classList.remove("sel");
+    renderHistory();
+    resultArea.innerHTML='<div class="empty">新的开始！请选择星座并点「开始抽签」 ✨</div>';
+    $("drawBtn").disabled=false; $("reBtn").disabled=false;
+  });
+  $("clearBtn").addEventListener("click",function(){
+    history=[]; renderHistory(); flash("记录已清空");
+  });
+
+  renderHistory();
+})();
+</script>
+</body>
+</html>

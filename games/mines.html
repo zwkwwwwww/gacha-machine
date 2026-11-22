@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>迷你扫雷</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    background: linear-gradient(135deg, #1e3a5f, #2c5f8a);
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 16px; color: #fff;
+  }
+  h1 { font-size: 26px; margin-bottom: 10px; letter-spacing: 2px; text-shadow: 0 2px 4px rgba(0,0,0,.4); }
+  .panel {
+    background: rgba(0,0,0,.25);
+    border-radius: 10px;
+    padding: 10px 14px;
+    display: flex; gap: 18px;
+    align-items: center; margin-bottom: 10px;
+    font-size: 18px; font-weight: bold;
+  }
+  .panel span { display: flex; align-items: center; gap: 6px; }
+  #board {
+    display: grid;
+    grid-template-columns: repeat(9, 40px);
+    grid-template-rows: repeat(9, 40px);
+    gap: 3px;
+    background: rgba(0,0,0,.25);
+    padding: 6px;
+    border-radius: 8px;
+    touch-action: manipulation;
+    user-select: none;
+  }
+  .cell {
+    background: #7ea8c9;
+    border: none; border-radius: 5px;
+    font-size: 20px; font-weight: bold;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: inset 0 -3px 0 rgba(0,0,0,.2), inset 0 2px 0 rgba(255,255,255,.35);
+    transition: background .1s;
+  }
+  .cell:hover { background: #93bcda; }
+  .cell.open { background: #d7e5f0; box-shadow: none; cursor: default; }
+  .cell.open:hover { background: #d7e5f0; }
+  .cell.boom { background: #e74c3c !important; animation: shake .4s; }
+  .cell.wrongflag { background: #f39c12 !important; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-4px); }
+    75% { transform: translateX(4px); }
+  }
+  .n1{color:#1976d2}.n2{color:#388e3c}.n3{color:#d32f2f}
+  .n4{color:#7b1fa2}.n5{color:#c2185b}.n6{color:#0097a7}
+  .n7{color:#333}.n8{color:#666}
+  #status { margin-top: 12px; font-size: 18px; min-height: 28px; font-weight: bold; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
+  #status.win { color: #7dff8a; }
+  #status.lose { color: #ff7b7b; }
+  button#reset {
+    margin-top: 10px; padding: 10px 28px;
+    font-size: 17px; font-weight: bold;
+    border: none; border-radius: 8px;
+    background: #ffc107; color: #333; cursor: pointer;
+    box-shadow: 0 3px 0 #c79100;
+  }
+  button#reset:active { transform: translateY(2px); box-shadow: 0 1px 0 #c79100; }
+  .help {
+    margin-top: 14px;
+    background: rgba(0,0,0,.2);
+    padding: 12px 18px; border-radius: 8px;
+    font-size: 14px; line-height: 1.9;
+    max-width: 420px; text-align: center;
+  }
+  .help b { color: #ffe082; }
+</style>
+</head>
+<body>
+
+<h1>💣 迷你扫雷</h1>
+
+<div class="panel">
+  <span>🚩 剩余雷数：<b id="mineCount">10</b></span>
+  <span>⏱️ 时间：<b id="timer">0</b> 秒</span>
+</div>
+
+<div id="board"></div>
+<div id="status">点击任意格子开始游戏！</div>
+<button id="reset">重新开始</button>
+
+<div class="help">
+  <b>操作说明：</b><br>
+  ① <b>左键点击</b>：翻开格子（数字表示周围 8 格中雷的数量）<br>
+  ② <b>右键</b> / <b>手机长按</b>：插旗 🚩 标记 suspected 雷<br>
+  ③ 翻开所有安全格即获胜；踩到雷 💥 游戏结束<br>
+  ④ 放心点，<b>第一次点击绝不会踩雷</b>！
+</div>
+
+<script>
+(function () {
+  const ROWS = 9, COLS = 9, MINES = 10, TOTAL = ROWS * COLS;
+  const boardEl = document.getElementById('board');
+  const statusEl = document.getElementById('status');
+  const mineCountEl = document.getElementById('mineCount');
+  const timerEl = document.getElementById('timer');
+  const resetBtn = document.getElementById('reset');
+
+  let cells = [];       // DOM 元素
+  let mine = [];        // 是否是雷
+  let open = [];        // 是否已翻开
+  let flag = [];        // 是否插旗
+  let firstClick = true; // 是否尚未首次点击
+  let gameOver = false;
+  let openCount = 0;    // 已翻开安全格数量
+  let flagCount = 0;
+  let timerId = null, seconds = 0;
+
+  function init() {
+    clearInterval(timerId);
+    timerId = null; seconds = 0;
+    timerEl.textContent = '0';
+    mineCountEl.textContent = MINES;
+    firstClick = true; gameOver = false;
+    openCount = 0; flagCount = 0;
+    statusEl.textContent = '点击任意格子开始游戏！';
+    statusEl.className = '';
+
+    boardEl.innerHTML = '';
+    cells = []; mine = []; open = []; flag = [];
+
+    for (let i = 0; i < TOTAL; i++) {
+      mine.push(false); open.push(false); flag.push(false);
+      const c = document.createElement('div');
+      c.className = 'cell';
+      c.dataset.i = i;
+      boardEl.appendChild(c);
+      cells.push(c);
+    }
+  }
+
+  function neighbors(i) {
+    const r = Math.floor(i / COLS), c = i % COLS;
+    const res = [];
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if (dr === 0 && dc === 0) continue;
+        const nr = r + dr, nc = c + dc;
+        if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) res.push(nr * COLS + nc);
+      }
+    }
+    return res;
+  }
+
+  function countMines(i) {
+    return neighbors(i).reduce((s, n) => s + (mine[n] ? 1 : 0), 0);
+  }
+
+  // 首次点击后布雷：排除首次点击格及其邻居，保证开局有安全区
+  function placeMines(safeIdx) {
+    const banned = new Set([safeIdx, ...neighbors(safeIdx)]);
+    const pool = [];
+    for (let i = 0; i < TOTAL; i++) if (!banned.has(i)) pool.push(i);
+    // 洗牌
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    for (let k = 0; k < MINES; k++) mine[pool[k]] = true;
+  }
+
+  function reveal(i) {
+    if (gameOver || open[i] || flag[i]) return;
+    if (firstClick) {
+      firstClick = false;
+      placeMines(i);
+      startTimer();
+      statusEl.textContent = '游戏中……加油！';
+    }
+    if (mine[i]) { lose(i); return; }
+
+    // BFS 洪水填充翻开空白区域
+    const queue = [i];
+    while (queue.length) {
+      const cur = queue.shift();
+      if (open[cur] || flag[cur]) continue;
+      open[cur] = true; openCount++;
+      const n = countMines(cur);
+      const el = cells[cur];
+      el.classList.add('open');
+      el.textContent = '';
+      if (n > 0) {
+        el.textContent = n;
+        el.classList.add('n' + n);
+      } else {
+        for (const nb of neighbors(cur)) {
+          if (!open[nb] && !mine[nb]) queue.push(nb);
+        }
+      }
+    }
+    if (openCount === TOTAL - MINES) win();
+  }
+
+  function toggleFlag(i) {
+    if (gameOver || open[i]) return;
+    flag[i] = !flag[i];
+    flagCount += flag[i] ? 1 : -1;
+    cells[i].textContent = flag[i] ? '🚩' : '';
+    mineCountEl.textContent = MINES - flagCount;
+  }
+
+  function lose(boomIdx) {
+    gameOver = true;
+    clearInterval(timerId);
+    statusEl.textContent = '💥 很遗憾，你踩到雷了！';
+    statusEl.className = 'lose';
+    for (let i = 0; i < TOTAL; i++) {
+      if (mine[i] && i !== boomIdx && !flag[i]) {
+        cells[i].textContent = '💣';
+        cells[i].classList.add('open');
+      } else if (!mine[i] && flag[i]) {
+        cells[i].textContent = '❌';
+        cells[i].classList.add('wrongflag');
+      }
+    }
+    cells[boomIdx].classList.add('open', 'boom');
+    cells[boomIdx].textContent = '💥';
+  }
+
+  function win() {
+    gameOver = true;
+    clearInterval(timerId);
+    statusEl.textContent = '😎 恭喜你，扫雷成功！用时 ' + seconds + ' 秒';
+    statusEl.className = 'win';
+    for (let i = 0; i < TOTAL; i++) {
+      if (mine[i]) { cells[i].textContent = '🚩'; flag[i] = true; }
+    }
+    flagCount = MINES;
+    mineCountEl.textContent = 0;
+  }
+
+  function startTimer() {
+    timerId = setInterval(() => {
+      seconds++;
+      timerEl.textContent = seconds;
+    }, 1000);
+  }
+
+  // ---------- 事件绑定 ----------
+  let longPressTimer = null, longPressTriggered = false, pressIdx = -1;
+
+  boardEl.addEventListener('click', (e) => {
+    const cell = e.target.closest('.cell');
+    if (!cell) return;
+    if (longPressTriggered) { longPressTriggered = false; return; }
+    reveal(+cell.dataset.i);
+  });
+
+  boardEl.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    const cell = e.target.closest('.cell');
+    if (cell) toggleFlag(+cell.dataset.i);
+  });
+
+  // 移动端长按插旗
+  boardEl.addEventListener('touchstart', (e) => {
+    const cell = e.target.closest('.cell');
+    if (!cell) return;
+    pressIdx = +cell.dataset.i;
+    longPressTriggered = false;
+    longPressTimer = setTimeout(() => {
+      longPressTriggered = true;
+      toggleFlag(pressIdx);
+      if (navigator.vibrate) navigator.vibrate(30);
+    }, 400);
+  }, { passive: true });
+
+  const cancelPress = () => { clearTimeout(longPressTimer); };
+  boardEl.addEventListener('touchend', (e) => {
+    cancelPress();
+    if (longPressTriggered) e.preventDefault();
+  });
+  boardEl.addEventListener('touchmove', cancelPress);
+
+  // 双击打开详情菜单等场景兜底
+  boardEl.addEventListener('dragstart', (e) => e.preventDefault());
+
+  resetBtn.addEventListener('click', init);
+
+  init();
+})();
+</script>
+</body>
+</html>

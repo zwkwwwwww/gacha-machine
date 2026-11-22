@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>涂鸦画板</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:#f0f0f0;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+header{padding:8px;text-align:center;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.1)}
+h1{font-size:18px;color:#333}
+main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.toolbar{display:flex;flex-wrap:wrap;gap:6px;padding:8px;background:#fff;align-items:center;justify-content:center}
+.toolbar label{font-size:12px;color:#555}
+.toolbar input[type=color]{width:36px;height:36px;border:none;padding:0;cursor:pointer;background:none}
+.toolbar input[type=range]{width:90px;vertical-align:middle}
+button{padding:6px 12px;border:none;border-radius:6px;background:#4caf50;color:#fff;cursor:pointer;font-size:13px}
+button.secondary{background:#2196f3}
+button.warn{background:#ff9800}
+button.danger{background:#f44336}
+button:active{transform:scale(.95)}
+.canvas-wrap{flex:1;position:relative;overflow:hidden;background:#fff;margin:8px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.1)}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.status{display:flex;justify-content:space-around;padding:6px;background:#fff;font-size:13px;color:#333}
+.status b{color:#2196f3}
+.instructions{padding:6px 10px;font-size:12px;color:#666;background:#fafafa;border-top:1px solid #eee;line-height:1.5}
+</style>
+</head>
+<body>
+<header><h1>涂鸦画板</h1></header>
+<main>
+<div class="toolbar">
+  <label>颜色 <input type="color" id="color" value="#000000"></label>
+  <label>粗细 <input type="range" id="size" min="1" max="40" value="5"><span id="sizeVal">5</span></label>
+  <button id="eraser">橡皮</button>
+  <button class="secondary" id="undo">撤销</button>
+  <button class="warn" id="clear">清空</button>
+  <button id="save">保存图片</button>
+  <button class="secondary" id="start">开始</button>
+  <button class="danger" id="restart">重开</button>
+</div>
+<div class="canvas-wrap"><canvas id="canvas"></canvas></div>
+<div class="status">
+  <span>笔画数：<b id="strokes">0</b></span>
+  <span>用时：<b id="time">0</b> 秒</span>
+  <span>模式：<b id="mode">画笔</b></span>
+</div>
+<div class="instructions">
+  操作说明：选择颜色与粗细后在画布上拖动即可涂鸦；点击「橡皮」切换擦除；「撤销」回退上一笔；「清空」清空画布；「保存图片」下载 PNG；「开始」计时/计数，「重开」重置画布与计数。手机上用手指拖动绘制，防误触已开启。
+</div>
+</main>
+<script>
+const canvas=document.getElementById('canvas');
+const ctx=canvas.getContext('2d');
+let dpr=window.devicePixelRatio||1;
+function resize(){
+  const rect=canvas.parentElement.getBoundingClientRect();
+  canvas.width=Math.max(1,rect.width*dpr);
+  canvas.height=Math.max(1,rect.height*dpr);
+  canvas.style.width=rect.width+'px';
+  canvas.style.height=rect.height+'px';
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.lineCap='round';
+  ctx.lineJoin='round';
+  ctx.fillStyle='#fff';
+  ctx.fillRect(0,0,rect.width,rect.height);
+}
+window.addEventListener('resize',resize);
+resize();
+
+let color=document.getElementById('color').value;
+let size=+document.getElementById('size').value;
+let erasing=false;
+let drawing=false;
+let strokes=0;
+let timer=null;
+let startTime=null;
+let elapsed=0;
+let history=[];
+
+function snapshot(){history.push(canvas.toDataURL());if(history.length>40)history.shift();}
+
+document.getElementById('color').addEventListener('input',e=>{color=e.target.value;});
+document.getElementById('size').addEventListener('input',e=>{size=+e.target.value;document.getElementById('sizeVal').textContent=size;});
+document.getElementById('eraser').addEventListener('click',()=>{
+  erasing=!erasing;
+  document.getElementById('eraser').textContent=erasing?'画笔':'橡皮';
+  document.getElementById('mode').textContent=erasing?'橡皮':'画笔';
+});
+document.getElementById('undo').addEventListener('click',()=>{
+  if(!history.length)return;
+  const img=new Image();
+  img.onload=()=>{ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width/dpr,canvas.height/dpr);ctx.drawImage(img,0,0,canvas.width/dpr,canvas.height/dpr);};
+  img.src=history.pop();
+});
+document.getElementById('clear').addEventListener('click',()=>{clearCanvas();snapshot();});
+function clearCanvas(){ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width/dpr,canvas.height/dpr);strokes=0;document.getElementById('strokes').textContent=strokes;}
+
+document.getElementById('save').addEventListener('click',()=>{
+  const a=document.createElement('a');
+  a.href=canvas.toDataURL('image/png');
+  a.download='doodle.png';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+});
+
+document.getElementById('start').addEventListener('click',()=>{
+  if(timer)return;
+  startTime=Date.now()-elapsed*1000;
+  timer=setInterval(()=>{elapsed=Math.floor((Date.now()-startTime)/1000);document.getElementById('time').textContent=elapsed;},500);
+});
+document.getElementById('restart').addEventListener('click',()=>{
+  if(timer){clearInterval(timer);timer=null;}
+  elapsed=0;document.getElementById('time').textContent=0;
+  clearCanvas();history=[];snapshot();
+});
+
+function getPos(e){const rect=canvas.getBoundingClientRect();return{x:e.clientX-rect.left,y:e.clientY-rect.top};}
+canvas.addEventListener('pointerdown',e=>{
+  canvas.setPointerCapture(e.pointerId);
+  drawing=true;
+  const p=getPos(e);
+  snapshot();
+  ctx.beginPath();
+  ctx.moveTo(p.x,p.y);
+  strokes++;document.getElementById('strokes').textContent=strokes;
+});
+canvas.addEventListener('pointermove',e=>{
+  if(!drawing)return;
+  const p=getPos(e);
+  ctx.lineWidth=size;
+  if(erasing){ctx.globalCompositeOperation='destination-out';ctx.strokeStyle='rgba(0,0,0,1)';}
+  else{ctx.globalCompositeOperation='source-over';ctx.strokeStyle=color;}
+  ctx.lineTo(p.x,p.y);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(p.x,p.y);
+});
+canvas.addEventListener('pointerup',()=>{drawing=false;ctx.beginPath();ctx.globalCompositeOperation='source-over';});
+canvas.addEventListener('pointercancel',()=>{drawing=false;ctx.beginPath();ctx.globalCompositeOperation='source-over';});
+
+snapshot();
+</script>
+</body>
+</html>

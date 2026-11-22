@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>卡牌地牢</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:linear-gradient(135deg,#1a0b2e,#3d1a5c,#0f2027);color:#f2f2f2;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:12px;}
+h1{margin:8px 0;font-size:26px;text-shadow:0 2px 0 rgba(0,0,0,.4);}
+.desc{font-size:14px;opacity:.95;text-align:center;max-width:560px;margin-bottom:10px;line-height:1.5;}
+.hud{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:560px;margin-bottom:8px;}
+.hud span{background:rgba(0,0,0,.35);border-radius:6px;padding:5px 10px;font-size:14px;font-weight:bold;}
+.hud span.hp{color:#ff8a80;}.hud span.gold{color:#ffd54f;}.hud span.floor{color:#b39ddb;}
+.box{background:rgba(0,0,0,.3);border-radius:10px;padding:14px;max-width:560px;width:100%;margin-bottom:10px;}
+.box h2{font-size:18px;margin-bottom:8px;color:#ffd166;}
+.box p{font-size:15px;line-height:1.8;}
+.enemy{font-size:16px;line-height:1.8;}
+.enemy b{color:#ff8a80;}
+.bar{height:10px;background:rgba(255,255,255,.15);border-radius:5px;overflow:hidden;margin:6px 0 10px;}
+.bar i{display:block;height:100%;background:#e53935;}
+.bar.me i{background:#43a047;}
+.hand{display:flex;flex-wrap:wrap;gap:8px;max-width:560px;width:100%;justify-content:center;margin-bottom:10px;}
+.card{width:104px;min-height:118px;background:#fff8e1;color:#222;border-radius:10px;padding:8px;border:3px solid #b39ddb;cursor:pointer;text-align:center;}
+.card:hover{transform:translateY(-3px);}
+.card .cname{font-weight:bold;font-size:15px;margin-bottom:4px;}
+.card .ccost{font-size:12px;color:#6a1b9a;font-weight:bold;}
+.card .ceff{font-size:13px;line-height:1.5;margin-top:4px;}
+.card.used{opacity:.4;pointer-events:none;}
+.card.elite{border-color:#ff7043;background:#fff3e0;}
+button{padding:11px 14px;font-size:15px;border:none;border-radius:8px;background:#ffd166;color:#1b262c;font-weight:bold;cursor:pointer;line-height:1.4;touch-action:manipulation;}
+button:active{transform:scale(.98);}
+button.secondary{background:#5e35b1;color:#fff;}
+button:disabled{opacity:.45;pointer-events:none;}
+.choices{display:flex;flex-direction:column;gap:8px;max-width:560px;width:100%;}
+.log{font-size:13px;line-height:1.7;opacity:.95;}
+.log div{margin-bottom:2px;}
+.panel{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px;}
+.panel button{text-align:center;}
+#endBox{display:none;}#endBox.show{display:block;}
+</style>
+</head>
+<body>
+<h1>卡牌地牢 🃏</h1>
+<div class="desc">爬塔卡牌游戏：组卡组、选路线、打怪拿新卡。十层塔顶有 Boss 战，生命跨层保留——活着登顶才算赢。</div>
+<div class="hud" id="hud"></div>
+<div class="box" id="routeBox"><h2>🗺️ 选择路线</h2><p id="routeText"></p><div class="choices" id="routes" style="margin-top:10px"></div></div>
+<div class="box" id="fightBox" style="display:none"><h2 id="enemyName"></h2><div class="enemy" id="enemyInfo"></div><div class="bar"><i id="enemyBar"></i></div><div class="enemy">你的生命 <span id="myHp"></span> ｜ 🛡️ 格挡 <span id="myBlock"></span> ｜ ⚡ 能量 <span id="myEnergy"></span></div><div class="bar me"><i id="myBar"></i></div></div>
+<div class="hand" id="hand"></div>
+<div class="box" id="fightBtns" style="display:none"><div class="panel"><button id="endTurnBtn">▶️ 结束回合</button><button class="secondary" id="fleeBtn">🏳️ 逃跑（-5 生命）</button></div></div>
+<div class="box" id="rewardBox" style="display:none"><h2>🎁 战利品：选 1 张加入卡组</h2><div class="hand" id="reward"></div><div class="panel"><button id="skipRewardBtn" class="secondary">跳过</button></div></div>
+<div class="box" id="endBox"><h2 id="endTitle"></h2><p id="endText"></p><p id="endRank"></p><div class="panel"><button id="againBtn">🔄 再爬一次</button></div></div>
+<div class="box"><h2>🃏 卡组（<span id="deckCount"></span> 张）</h2><div class="log" id="deck"></div></div>
+<div class="box"><h2>📜 地牢日志</h2><div class="log" id="log"></div></div>
+<script>
+'use strict';
+var CARDS={
+ strike:{name:'打击',cost:1,text:'造成 6 点伤害',dmg:6},
+ heavy:{name:'重击',cost:2,text:'造成 11 点伤害',dmg:11},
+ block:{name:'格挡',cost:1,text:'获得 6 点格挡',blk:6},
+ wall:{name:'铁壁',cost:1,text:'获得 10 点格挡',blk:10},
+ fireball:{name:'火球',cost:2,text:'造成 10 点伤害',dmg:10},
+ leech:{name:'吸血',cost:1,text:'造成 4 点伤害，回复 4 生命',dmg:4,heal:4},
+ heal:{name:'治疗',cost:1,text:'回复 7 点生命',heal:7},
+ combo:{name:'连击',cost:1,text:'造成 3 点伤害 ×2',dmg:3,hits:2},
+ poison:{name:'毒刃',cost:1,text:'造成 3 点伤害，中毒 3 回合',dmg:3,poison:3},
+ rush:{name:'冲锋',cost:0,text:'造成 2 点伤害，抽 1 张牌',dmg:2,draw:1}
+};
+var ENEMIES=[
+ {name:'史莱姆',emoji:'🟢'},{name:'骷髅兵',emoji:'💀'},{name:'洞穴蝙蝠',emoji:'🦇'},
+ {name:'地牢老鼠',emoji:'🐀'},{name:'石头魔像',emoji:'🗿'},{name:'暗影刺客',emoji:'🥷'},
+ {name:'火焰小鬼',emoji:'😈'},{name:'亡灵法师',emoji:'🧙'},{name:'深渊骑士',emoji:'🛡️'}
+];
+var BOSS={name:'地牢之主',emoji:'👑',hp:70,atk:12};
+var MAXHP=30, FLOORS=10;
+function newState(){return {hp:MAXHP,maxHp:MAXHP,gold:0,floor:1,deck:['strike','strike','strike','block','block','fireball','heal'],phase:'route',enemy:null,hand:[],drawPile:[],discard:[],energy:3,block:0,poison:0,turn:1,wins:0,elites:0,over:false,win:false};}
+var state=newState();
+function $(id){return document.getElementById(id);}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function addLog(s){var el=$('log');if(!el)return;var d=document.createElement('div');d.textContent=s;el.insertBefore(d,el.firstChild);}
+function cardName(id){return CARDS[id].name;}
+function deckSummary(){var c={};state.deck.forEach(function(id){c[id]=(c[id]||0)+1;});return Object.keys(c).map(function(id){return cardName(id)+'×'+c[id];}).join('、');}
+function makeEnemy(elite){
+ var f=state.floor, base=ENEMIES[Math.floor(Math.random()*ENEMIES.length)];
+ var hp=elite?22+5*f:14+4*f, atk=elite?6+f:4+Math.floor(f/2);
+ if(f>=FLOORS)return {name:BOSS.name,emoji:BOSS.emoji,hp:BOSS.hp,maxHp:BOSS.hp,atk:BOSS.atk,boss:true};
+ return {name:(elite?'精英':'')+base.name,emoji:base.emoji,hp:hp,maxHp:hp,atk:atk,elite:!!elite};
+}
+function startCombat(elite){
+ state.enemy=makeEnemy(elite);state.phase='fight';state.block=0;state.poison=0;state.turn=1;
+ state.drawPile=shuffle(state.deck.slice());state.discard=[];state.hand=[];
+ drawCards(5);state.energy=3;
+ addLog('第 '+state.floor+' 层：遭遇 '+state.enemy.emoji+' '+state.enemy.name+'（生命 '+state.enemy.hp+'，攻击 '+state.enemy.atk+'）');
+ render();
+}
+function drawCards(n){for(var i=0;i<n;i++){if(!state.drawPile.length){if(!state.discard.length)break;state.drawPile=shuffle(state.discard);state.discard=[];}state.hand.push(state.drawPile.pop());}}
+function playCard(idx){
+ if(state.phase!=='fight'||state.over)return false;
+ var id=state.hand[idx];if(id===undefined)return false;
+ var c=CARDS[id];if(state.energy<c.cost)return false;
+ state.energy-=c.cost;state.hand.splice(idx,1);state.discard.push(id);
+ var hits=c.hits||1,total=0;
+ for(var h=0;h<hits;h++){state.enemy.hp-=c.dmg||0;total+=c.dmg||0;}
+ if(c.blk)state.block+=c.blk;
+ if(c.heal)state.hp=Math.min(state.maxHp,state.hp+c.heal);
+ if(c.poison)state.poison=c.poison;
+ if(c.draw)drawCards(c.draw);
+ addLog('打出「'+c.name+'」'+(total?'，造成 '+total+' 点伤害':'')+(c.blk?'，获得 '+c.blk+' 格挡':'')+(c.heal?'，回复 '+c.heal+' 生命':''));
+ if(state.enemy.hp<=0){winCombat();return true;}
+ render();return true;
+}
+function endTurn(){
+ if(state.phase!=='fight'||state.over)return false;
+ if(state.poison>0){state.enemy.hp-=3;addLog('☠️ 毒发：'+state.enemy.name+' 受到 3 点毒伤害');state.poison--;
+  if(state.enemy.hp<=0){winCombat();return true;}}
+ var dmg=Math.max(0,state.enemy.atk-state.block);
+ state.block=0;state.hp-=dmg;
+ addLog(state.enemy.name+' 攻击，造成 '+dmg+' 点伤害（第 '+state.turn+' 回合）');
+ if(state.hp<=0){state.hp=0;gameOver(false,'你在第 '+state.floor+' 层倒在了 '+state.enemy.name+' 手下。');return true;}
+ state.turn++;state.energy=3;state.discard=state.discard.concat(state.hand);state.hand=[];drawCards(5);
+ render();return true;
+}
+function winCombat(){
+ var e=state.enemy;state.wins++;if(e.elite)state.elites++;
+ var gold=e.boss?50:(e.elite?25:10+state.floor);state.gold+=gold;
+ addLog('🏆 击败 '+e.name+'！获得 '+gold+' 金币');
+ state.enemy=null;
+ if(e.boss){gameOver(true,'十层塔顶，'+BOSS.name+'倒下了。你带着 '+state.hp+' 点生命走出地牢。');return;}
+ state.phase='reward';showReward();render();
+}
+function rewardPool(){var ids=Object.keys(CARDS);shuffle(ids);return ids.slice(0,3);}
+var currentReward=[];
+function showReward(){currentReward=rewardPool();var box=$('reward');if(!box)return;box.innerHTML='';currentReward.forEach(function(id,i){box.appendChild(cardEl(id,function(){pickReward(i);}));});var rb=$('rewardBox');if(rb)rb.style.display='block';}
+function pickReward(i){
+ if(state.phase!=='reward')return false;
+ var id=currentReward[i];if(id===undefined)return false;
+ state.deck.push(id);addLog('📥 获得新卡「'+cardName(id)+'」，卡组 '+state.deck.length+' 张');
+ state.phase='route';var rb=$('rewardBox');if(rb)rb.style.display='none';
+ render();return true;
+}
+function skipReward(){if(state.phase!=='reward')return false;state.phase='route';var rb=$('rewardBox');if(rb)rb.style.display='none';addLog('跳过奖励，继续前进');render();return true;}
+function chooseRoute(kind){
+ if(state.phase!=='route'||state.over)return false;
+ if(kind==='rest'){state.hp=Math.min(state.maxHp,state.hp+8);addLog('🔥 篝火休整：回复 8 点生命（'+state.hp+'/'+state.maxHp+'）');state.floor++;if(state.floor>FLOORS){state.floor=FLOORS;}render();return true;}
+ startCombat(kind==='elite');return true;
+}
+function flee(){
+ if(state.phase!=='fight'||state.over)return false;
+ state.hp=Math.max(0,state.hp-5);state.enemy=null;state.phase='route';
+ addLog('🏳️ 逃跑成功，但丢了 5 点生命（'+state.hp+'/'+state.maxHp+'）');
+ if(state.hp<=0){gameOver(false,'逃跑途中失血过多，倒在了地牢里。');return true;}
+ render();return true;
+}
+function gameOver(win,text){
+ state.over=true;state.win=win;state.phase='over';
+ var best=loadBest();if(state.floor>best)saveBest(state.floor);
+ var eb=$('endBox');if(eb)eb.className='box show';
+ var t=$('endTitle');if(t)t.textContent=win?'🎉 通关！卡牌地牢征服者':'💀 挑战失败';
+ var x=$('endText');if(x)x.textContent=text;
+ var r=$('endRank');if(r)r.textContent='到达 '+state.floor+' / '+FLOORS+' 层 ｜ 击败 '+state.wins+' 个敌人（含精英 '+state.elites+'）｜ 金币 '+state.gold+' ｜ 卡组 '+state.deck.length+' 张 ｜ 历史最佳 '+Math.max(state.floor,best)+' 层';
+ addLog(win?'🎉 通关！':'💀 挑战失败');render();
+}
+function loadBest(){try{var v=window.localStorage&&localStorage.getItem('carddungeon_best');return v?parseInt(v,10):0;}catch(e){return 0;}}
+function saveBest(f){try{if(window.localStorage)localStorage.setItem('carddungeon_best',String(f));}catch(e){}}
+function reset(){state=newState();var eb=$('endBox');if(eb)eb.className='box';var rb=$('rewardBox');if(rb)rb.style.display='none';var lg=$('log');if(lg)lg.innerHTML='';addLog('新的爬塔开始了：生命 '+MAXHP+'，卡组 7 张，目标塔顶 Boss。');render();}
+function cardEl(id,onClick){
+ var c=CARDS[id];var d=document.createElement('div');d.className='card';
+ d.innerHTML='<div class="ccost">⚡'+c.cost+'</div><div class="cname">'+c.name+'</div><div class="ceff">'+c.text+'</div>';
+ if(onClick)d.addEventListener('click',onClick);return d;
+}
+function render(){
+ var hud=$('hud');if(hud)hud.innerHTML='<span class="floor">🗼 第 '+state.floor+' / '+FLOORS+' 层</span><span class="hp">❤️ '+state.hp+' / '+state.maxHp+'</span><span class="gold">🪙 '+state.gold+'</span><span>🃏 卡组 '+state.deck.length+' 张</span>';
+ var dc=$('deckCount');if(dc)dc.textContent=state.deck.length;
+ var dk=$('deck');if(dk)dk.textContent=deckSummary();
+ var rb=$('routeBox'),fb=$('fightBox'),fbtn=$('fightBtns');
+ if(rb)rb.style.display=state.phase==='route'?'block':'none';
+ if(fb)fb.style.display=state.phase==='fight'?'block':'none';
+ if(fbtn)fbtn.style.display=state.phase==='fight'?'block':'none';
+ if(state.phase==='route'){
+  var rt=$('routeText');
+  if(rt)rt.textContent=state.floor>=FLOORS?'塔顶到了：'+BOSS.emoji+' '+BOSS.name+'（生命 '+BOSS.hp+'，攻击 '+BOSS.atk+'）在等你。没有退路。':'第 '+state.floor+' 层分叉口：选一条路。战斗拿新卡，精英更难但金币更多，篝火回 8 点生命（生命跨层保留）。';
+  var rs=$('routes');if(rs){rs.innerHTML='';
+   var b1=document.createElement('button');b1.textContent='⚔️ 战斗：普通敌人';b1.addEventListener('click',function(){chooseRoute('fight');});
+   var b2=document.createElement('button');b2.textContent='💀 精英：更强敌人，+25 金币';b2.addEventListener('click',function(){chooseRoute('elite');});
+   var b3=document.createElement('button');b3.textContent='🔥 篝火：回复 8 点生命';b3.setAttribute('class','secondary');b3.addEventListener('click',function(){chooseRoute('rest');});
+   if(state.floor>=FLOORS){var bb=document.createElement('button');bb.textContent='👑 挑战地牢之主';bb.addEventListener('click',function(){chooseRoute('fight');});rs.appendChild(bb);}else{rs.appendChild(b1);rs.appendChild(b2);rs.appendChild(b3);}
+  }
+ }
+ if(state.phase==='fight'&&state.enemy){
+  var e=state.enemy;
+  var en=$('enemyName');if(en)en.textContent=e.emoji+' '+e.name+(e.boss?' 👑 Boss':'');
+  var ei=$('enemyInfo');if(ei)ei.innerHTML='生命 <b>'+Math.max(0,e.hp)+' / '+e.maxHp+'</b> ｜ 攻击 '+e.atk+(state.poison>0?' ｜ ☠️ 中毒 '+state.poison+' 回合':'')+' ｜ 回合 '+state.turn;
+  var eb=$('enemyBar');if(eb)eb.style.width=Math.max(0,100*e.hp/e.maxHp)+'%';
+  var mh=$('myHp');if(mh)mh.textContent=state.hp+' / '+state.maxHp;
+  var mb=$('myBlock');if(mb)mb.textContent=state.block;
+  var me=$('myEnergy');if(me)me.textContent=state.energy+' / 3';
+  var myb=$('myBar');if(myb)myb.style.width=Math.max(0,100*state.hp/state.maxHp)+'%';
+  var hd=$('hand');if(hd){hd.innerHTML='';state.hand.forEach(function(id,i){var used=state.energy<CARDS[id].cost;var el=cardEl(id,function(){playCard(i);});if(used)el.className+=' used';hd.appendChild(el);});}
+ }
+}
+var et=$('endTurnBtn');if(et)et.addEventListener('click',endTurn);
+var fl=$('fleeBtn');if(fl)fl.addEventListener('click',flee);
+var sk=$('skipRewardBtn');if(sk)sk.addEventListener('click',skipReward);
+var ag=$('againBtn');if(ag)ag.addEventListener('click',reset);
+addLog('新的爬塔开始了：生命 '+MAXHP+'，卡组 7 张，目标塔顶 Boss。');
+render();
+window.__game={state:function(){return state;},CARDS:CARDS,ENEMIES:ENEMIES,BOSS:BOSS,MAXHP:MAXHP,FLOORS:FLOORS,newState:newState,chooseRoute:chooseRoute,startCombat:startCombat,playCard:playCard,endTurn:endTurn,pickReward:pickReward,skipReward:skipReward,flee:flee,reset:reset,render:render};
+</script>
+</body>
+</html>

@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>疯狂点击王</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+    background: radial-gradient(1200px 800px at 50% 20%, #1a1f3a 0%, #0b0d1a 60%, #05060d 100%);
+    color: #eaf0ff;
+    overflow: hidden;
+    user-select: none;
+    touch-action: manipulation;
+  }
+  .app {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    padding: 16px 20px 8px;
+    text-align: center;
+  }
+  header h1 {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    background: linear-gradient(90deg, #ff6b6b, #ffd93d, #6bcf7f, #4dabf7);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  header .sub { font-size: 13px; color: #9aa6d6; margin-top: 4px; }
+
+  .screen { display: none; flex: 1; flex-direction: column; }
+  .screen.active { display: flex; }
+
+  /* START */
+  #start { align-items: center; justify-content: center; padding: 20px; gap: 24px; }
+  .card {
+    width: 100%;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 20px;
+    padding: 24px;
+    backdrop-filter: blur(8px);
+  }
+  .card h2 { font-size: 20px; margin-bottom: 12px; color: #ffd93d; }
+  .card p { font-size: 15px; line-height: 1.7; color: #cfd6f5; }
+  .card ul { margin: 8px 0 0 18px; }
+  .card li { margin: 4px 0; }
+  .btn {
+    cursor: pointer;
+    border: none;
+    outline: none;
+    font-family: inherit;
+    font-weight: 700;
+    border-radius: 14px;
+    padding: 16px 28px;
+    font-size: 18px;
+    color: #fff;
+    background: linear-gradient(135deg, #ff6b6b, #ff8e53);
+    box-shadow: 0 8px 24px rgba(255,107,107,0.4);
+    transition: transform .12s ease, box-shadow .12s ease;
+    width: 100%;
+    max-width: 320px;
+  }
+  .btn:active { transform: scale(0.96); }
+  .btn.secondary { background: linear-gradient(135deg,#4dabf7,#339af0); box-shadow: 0 8px 24px rgba(77,171,247,0.4); }
+
+  /* GAME */
+  #game { padding: 12px 20px 20px; gap: 12px; }
+  .hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .hud-box {
+    flex: 1;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 14px;
+    padding: 10px 14px;
+    text-align: center;
+  }
+  .hud-box .label { font-size: 12px; color: #9aa6d6; }
+  .hud-box .value { font-size: 26px; font-weight: 800; margin-top: 2px; }
+  .hud-box.time .value { color: #ffd93d; }
+  .hud-box.count .value { color: #6bcf7f; }
+  .progress {
+    height: 10px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  .progress-bar {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #ff6b6b, #ffd93d, #6bcf7f);
+    transition: width .05s linear;
+  }
+  .click-area {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  #clickBtn {
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ff8e53, #ff6b6b 40%, #c92a2a 100%);
+    box-shadow: 0 0 0 8px rgba(255,107,107,0.15), 0 20px 40px rgba(255,107,107,0.45), inset 0 -10px 20px rgba(0,0,0,0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    font-weight: 800;
+    color: #fff;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    cursor: pointer;
+    transition: transform .08s ease;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  #clickBtn.pressed { transform: scale(0.88); }
+  #clickBtn.disabled { filter: grayscale(0.6); opacity: 0.6; pointer-events: none; }
+  .ripple {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    background: rgba(255,255,255,0.5);
+    transform: scale(0);
+    animation: ripple .5s ease-out forwards;
+  }
+  @keyframes ripple {
+    to { transform: scale(2.5); opacity: 0; }
+  }
+  .float {
+    position: absolute;
+    font-weight: 800;
+    color: #ffd93d;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.5);
+    pointer-events: none;
+    animation: floatUp .7s ease-out forwards;
+    font-size: 22px;
+  }
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-60px) scale(1.4); }
+  }
+  .hint { text-align: center; font-size: 13px; color: #9aa6d6; }
+
+  /* RESULT */
+  #result { align-items: center; justify-content: center; padding: 20px; gap: 20px; }
+  .result-card {
+    width: 100%;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 20px;
+    padding: 28px 24px;
+    text-align: center;
+  }
+  .result-card .rating-emoji { font-size: 64px; line-height: 1; margin-bottom: 8px; }
+  .result-card .rating-name { font-size: 28px; font-weight: 800; margin-bottom: 4px; }
+  .result-card .score { font-size: 46px; font-weight: 900; margin: 12px 0; }
+  .result-card .score span { font-size: 18px; color: #9aa6d6; font-weight: 400; }
+  .result-card .desc { font-size: 14px; color: #cfd6f5; line-height: 1.6; }
+  .rating-bronze { color: #cd7f32; }
+  .rating-silver { color: #c0c0c0; }
+  .rating-gold { color: #ffd700; }
+  .rating-plat { color: #40e0d0; }
+  .rating-diamond { color: #b9f2ff; }
+  .rating-master { color: #ff6b6b; }
+  .rating-king { color: #ffd93d; text-shadow: 0 0 12px rgba(255,217,61,0.6); }
+
+  @media (max-width: 420px) {
+    #clickBtn { width: 200px; height: 200px; font-size: 22px; }
+    .hud-box .value { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>疯狂点击王</h1>
+    <div class="sub">10 秒内狂点大按钮，冲上王者！</div>
+  </header>
+
+  <section id="start" class="screen active">
+    <div class="card">
+      <h2>🎮 游戏说明</h2>
+      <p>在 <b>10 秒</b> 内尽可能多地点击中央的大按钮。时间结束后按点击次数评定段位：</p>
+      <ul>
+        <li>🥉 青铜：0–9 次</li>
+        <li>🥈 白银：10–19 次</li>
+        <li>🥇 黄金：20–29 次</li>
+        <li>💎 铂金：30–39 次</li>
+        <li>💠 钻石：40–49 次</li>
+        <li>🔥 大师：50–59 次</li>
+        <li>👑 王者：60 次以上</li>
+      </ul>
+      <p style="margin-top:10px;">操作：点击/触摸大按钮，或按 <b>空格 / Enter</b>。手机端直接点击按钮即可。</p>
+    </div>
+    <button class="btn" id="startBtn">开始游戏</button>
+  </section>
+
+  <section id="game" class="screen">
+    <div class="hud">
+      <div class="hud-box time">
+        <div class="label">剩余时间</div>
+        <div class="value" id="timeVal">10.0</div>
+      </div>
+      <div class="hud-box count">
+        <div class="label">点击次数</div>
+        <div class="value" id="countVal">0</div>
+      </div>
+    </div>
+    <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+    <div class="click-area" id="clickArea">
+      <div id="clickBtn" role="button" tabindex="0" aria-label="点击按钮">点我！</div>
+    </div>
+    <div class="hint">疯狂点击中央按钮，或按空格/Enter</div>
+  </section>
+
+  <section id="result" class="screen">
+    <div class="result-card">
+      <div class="rating-emoji" id="ratingEmoji">🥉</div>
+      <div class="rating-name" id="ratingName">青铜</div>
+      <div class="score" id="finalScore">0 <span>次</span></div>
+      <div class="desc" id="ratingDesc">再接再厉！</div>
+    </div>
+    <button class="btn secondary" id="restartBtn">重新开始</button>
+  </section>
+</div>
+
+<script>
+(function(){
+  const DURATION = 10000;
+  const ratings = [
+    { min: 0,  max: 9,  name: '青铜', emoji: '🥉', cls: 'rating-bronze', desc: '手速有待提升，继续练习！' },
+    { min: 10, max: 19, name: '白银', emoji: '🥈', cls: 'rating-silver', desc: '不错，继续加油！' },
+    { min: 20, max: 29, name: '黄金', emoji: '🥇', cls: 'rating-gold', desc: '手速不错，超越大多数人！' },
+    { min: 30, max: 39, name: '铂金', emoji: '💎', cls: 'rating-plat', desc: '反应敏捷，高手风范！' },
+    { min: 40, max: 49, name: '钻石', emoji: '💠', cls: 'rating-diamond', desc: '疾如闪电，令人惊叹！' },
+    { min: 50, max: 59, name: '大师', emoji: '🔥', cls: 'rating-master', desc: '超凡手速，接近极限！' },
+    { min: 60, max: Infinity, name: '王者', emoji: '👑', cls: 'rating-king', desc: '神乎其技，点击之王！' },
+  ];
+
+  const startScreen = document.getElementById('start');
+  const gameScreen = document.getElementById('game');
+  const resultScreen = document.getElementById('result');
+  const startBtn = document.getElementById('startBtn');
+  const restartBtn = document.getElementById('restartBtn');
+  const clickBtn = document.getElementById('clickBtn');
+  const clickArea = document.getElementById('clickArea');
+  const timeVal = document.getElementById('timeVal');
+  const countVal = document.getElementById('countVal');
+  const progressBar = document.getElementById('progressBar');
+
+  let state = 'idle'; // idle | playing | ended
+  let count = 0;
+  let startTime = 0;
+  let rafId = null;
+  let particles = [];
+
+  function show(screen) {
+    [startScreen, gameScreen, resultScreen].forEach(s => s.classList.remove('active'));
+    screen.classList.add('active');
+  }
+
+  function startGame() {
+    state = 'playing';
+    count = 0;
+    countVal.textContent = '0';
+    timeVal.textContent = '10.0';
+    progressBar.style.width = '100%';
+    clickBtn.classList.remove('disabled', 'pressed');
+    show(gameScreen);
+    startTime = performance.now();
+    loop();
+  }
+
+  function loop() {
+    if (state !== 'playing') return;
+    const now = performance.now();
+    const elapsed = now - startTime;
+    const remaining = Math.max(0, DURATION - elapsed);
+    timeVal.textContent = (remaining / 1000).toFixed(1);
+    progressBar.style.width = (remaining / DURATION * 100) + '%';
+    if (remaining <= 0) {
+      endGame();
+      return;
+    }
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function endGame() {
+    state = 'ended';
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = null;
+    clickBtn.classList.add('disabled');
+    const r = ratings.find(x => count >= x.min && count <= x.max);
+    document.getElementById('ratingEmoji').textContent = r.emoji;
+    const nameEl = document.getElementById('ratingName');
+    nameEl.textContent = r.name;
+    nameEl.className = 'rating-name ' + r.cls;
+    document.getElementById('finalScore').innerHTML = count + ' <span>次</span>';
+    document.getElementById('ratingDesc').textContent = r.desc;
+    show(resultScreen);
+  }
+
+  function doClick(cx, cy) {
+    if (state !== 'playing') return;
+    count++;
+    countVal.textContent = count;
+
+    // button press animation
+    clickBtn.classList.remove('pressed');
+    void clickBtn.offsetWidth;
+    clickBtn.classList.add('pressed');
+    setTimeout(() => clickBtn.classList.remove('pressed'), 90);
+
+    // ripple + float at click position
+    const rect = clickArea.getBoundingClientRect();
+    const btnRect = clickBtn.getBoundingClientRect();
+    const x = (cx !== undefined ? cx : btnRect.left + btnRect.width/2) - rect.left;
+    const y = (cy !== undefined ? cy : btnRect.top + btnRect.height/2) - rect.top;
+
+    const rip = document.createElement('div');
+    rip.className = 'ripple';
+    const size = 60;
+    rip.style.width = size + 'px';
+    rip.style.height = size + 'px';
+    rip.style.left = (x - size/2) + 'px';
+    rip.style.top = (y - size/2) + 'px';
+    clickArea.appendChild(rip);
+    setTimeout(() => rip.remove(), 520);
+
+    const fl = document.createElement('div');
+    fl.className = 'float';
+    fl.textContent = '+1';
+    fl.style.left = (x - 10) + 'px';
+    fl.style.top = (y - 10) + 'px';
+    clickArea.appendChild(fl);
+    setTimeout(() => fl.remove(), 720);
+  }
+
+  // pointer events on button
+  clickBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    doClick(e.clientX, e.clientY);
+  });
+
+  // start / restart
+  startBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); startGame(); });
+  restartBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); show(startScreen); });
+
+  // keyboard
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat) return;
+    if (state === 'idle' && (e.code === 'Enter' || e.code === 'Space')) {
+      e.preventDefault(); startGame(); return;
+    }
+    if (state === 'playing' && (e.code === 'Space' || e.code === 'Enter')) {
+      e.preventDefault();
+      const r = clickBtn.getBoundingClientRect();
+      doClick(r.left + r.width/2, r.top + r.height/2);
+      return;
+    }
+    if (state === 'ended' && (e.code === 'Enter' || e.code === 'Space')) {
+      e.preventDefault(); show(startScreen); return;
+    }
+  });
+
+  // prevent scroll
+  document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+})();
+</script>
+</body>
+</html>

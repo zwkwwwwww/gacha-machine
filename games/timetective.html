@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>时光侦探</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:linear-gradient(135deg,#0f2027,#2c5364);color:#f2f2f2;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:12px;}
+h1{margin:8px 0;font-size:26px;text-shadow:0 2px 0 rgba(0,0,0,.4);}
+.desc{font-size:14px;opacity:.95;text-align:center;max-width:560px;margin-bottom:10px;line-height:1.5;}
+.hud{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:560px;margin-bottom:8px;}
+.hud span{background:rgba(0,0,0,.35);border-radius:6px;padding:5px 10px;font-size:14px;font-weight:bold;}
+.hud span.energy{color:#7df9ff;}
+.hud span.clue{color:#ffe082;}
+.scene{background:rgba(0,0,0,.3);border-radius:10px;padding:14px;max-width:560px;width:100%;margin-bottom:10px;}
+.scene h2{font-size:18px;margin-bottom:4px;color:#ffd166;}
+.scene .time{font-size:13px;color:#7df9ff;margin-bottom:8px;}
+.scene p{font-size:15px;line-height:1.8;margin-bottom:8px;}
+.scene p.say{color:#b8e986;}
+.scene p.note{font-size:13px;color:#ffb74d;}
+.choices{display:flex;flex-direction:column;gap:8px;max-width:560px;width:100%;}
+button{padding:11px 14px;font-size:15px;border:none;border-radius:8px;background:#ffd166;color:#1b262c;font-weight:bold;cursor:pointer;text-align:left;line-height:1.4;touch-action:manipulation;}
+button:active{transform:scale(.98);}
+button.secondary{background:#3282b8;color:#fff;}
+button.jump{background:#7e57c2;color:#fff;}
+button:disabled{opacity:.45;pointer-events:none;}
+.box{background:rgba(0,0,0,.3);border-radius:10px;padding:12px;max-width:560px;width:100%;margin-bottom:10px;}
+.box h2{font-size:18px;margin-bottom:8px;}
+.log{font-size:13px;line-height:1.7;opacity:.95;}
+.log div{margin-bottom:2px;}
+#endBox{display:none;}
+#endBox.show{display:block;}
+#endBox p{font-size:15px;line-height:1.8;margin-bottom:8px;}
+.panel{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px;}
+.panel button{text-align:center;}
+</style>
+</head>
+<body>
+<h1>时光侦探 🕵️</h1>
+<div class="desc">文字推理冒险：时光博物馆的「时之沙漏」昨夜失窃。你是时光侦探林时，坐上时光机，在三个时间点之间穿梭取证，最后指认真凶。三个结局，等你揭晓。</div>
+<div class="hud" id="hud"></div>
+<div class="scene" id="scene"></div>
+<div class="choices" id="choices"></div>
+<div class="box"><h2>🔎 线索袋 <span id="clueCount"></span></h2><div class="log" id="clues">暂无线索。</div></div>
+<div class="box" id="endBox"><h2 id="endTitle"></h2><p id="endText"></p><p id="endRank"></p><div class="panel"><button id="againBtn">🔄 再查一次</button></div></div>
+<div class="box"><h2>📜 侦探手记</h2><div class="log" id="log"></div></div>
+<script>
+'use strict';
+var CLUES={
+ C1:'展柜无撬痕：只有内部权限能无声开启展柜。',
+ C2:'馆长门禁卡在案发前夜被借走，借用人登记模糊。',
+ C3:'修复室地板上有一粒沙漏内部才有的时沙。',
+ C4:'监控拍到 23:50 有人影走进修复室，身形像苏晚。',
+ C5:'馆长当晚在外地开会，机票与直播记录齐全。',
+ C6:'保安巡逻路线当晚被临时调换，调换单没有签字。',
+ C7:'深度扫描：沙漏底座有一道旧划痕，是真品的暗记。'
+};
+var KEY=['C1','C3','C4'];
+var SCENES={
+ s0:{title:'序章 · 委托',time:'2036年11月22日 09:00 · 现在',text:'电话响起。时光博物馆馆长陈默的声音发抖：「时之沙漏昨夜失窃了。那是能稳定时间流的镇馆之宝。」你看了眼手表，背起时光机：「我接了。」',choices:[
+  {t:'🕰️ 前往博物馆现场',goto:'s1'}
+ ]},
+ s1:{title:'第一章 · 博物馆现场',time:'2036年11月22日 09:30 · 现在',text:'展厅拉着警戒线。沙漏的展柜空空如也，玻璃完好得像什么都没发生。保安阿劲站在角落，脸色发白。',choices:[
+  {t:'🔍 检查展柜',clue:'C1',say:'玻璃没有撬痕，锁芯也没有损伤。开柜的人一定有内部权限。'},
+  {t:'📹 调看展厅监控',clue:'C6',say:'监控显示：当晚保安的巡逻路线被临时调换了，调换单上没有签字。'},
+  {t:'🗣️ 询问保安阿劲',flag:'R1',say:'阿劲支支吾吾：他最近欠了一笔赌债，但他发誓昨晚一直在岗亭，没离开过。'},
+  {t:'🕰️ 深度扫描展柜（耗能 10）',clue:'C7',cost:10,once:true,say:'扫描仪嗡嗡作响：沙漏底座有一道旧划痕，是只有真品才有的暗记。被盗的是真品。'},
+  {t:'⏪ 跳回案发前夜（耗能 20）',goto:'s2',cost:20,jump:true}
+ ]},
+ s2:{title:'第二章 · 案发前夜',time:'2036年11月21日 20:00 · 跳跃 -13 小时',text:'时光机落地。修复室的灯还亮着，馆长办公室的门虚掩着。你只有一晚的时间，别惊动任何人。',choices:[
+  {t:'🧪 进修复室查看',clue:'C3',say:'地板缝里卡着一粒发光的时沙——只有沙漏内部才有这种沙。有人在这里摆弄过沙漏。'},
+  {t:'📋 翻馆长办公室登记簿',clue:'C2',say:'登记簿上：案发前夜有人借走了馆长的门禁卡，借用人一栏的字迹潦草得无法辨认。'},
+  {t:'🌃 去停车场看看',flag:'R2',say:'停车场空无一人，只有一辆馆长的车。你记下车牌，又折回楼里。'},
+  {t:'⏪ 跳到案发当晚（耗能 20）',goto:'s3',cost:20,jump:true}
+ ]},
+ s3:{title:'第三章 · 案发当晚',time:'2036年11月21日 23:30 · 跳跃 -10 小时',text:'夜深了，博物馆只剩应急灯。你贴着墙走，听见修复室方向传来极轻的脚步声。',choices:[
+  {t:'🚪 守在侧门',flag:'R3',say:'23:40，有人用馆长的门禁卡刷开了侧门。持卡的人戴着帽子，看不清脸。'},
+  {t:'📹 去监控室回看',clue:'C4',say:'23:50 的画面里，一个身形像修复师苏晚的人影走进修复室，手里抱着什么东西。'},
+  {t:'🏛️ 检查展厅底座',say:'展厅里沙漏还在底座上——盗窃还没发生。你屏住呼吸，退了出去。'},
+  {t:'⏪ 跳到案发后清晨（耗能 20）',goto:'s4',cost:20,jump:true}
+ ]},
+ s4:{title:'第四章 · 清晨追踪',time:'2036年11月22日 06:00 · 跳跃 -3.5 小时',text:'天快亮了，沙漏已经失窃。你必须在警察到来之前，把最后几块拼图拼上。',choices:[
+  {t:'✈️ 核查馆长的行程',clue:'C5',say:'机票、酒店入住、深夜直播记录全都对得上：案发当晚馆长在外地，不可能作案。'},
+  {t:'🗣️ 找修复师苏晚谈话',clue:'C3',cond:'C3',say:'你摊开那粒时沙。苏晚沉默了很久，低声说：「我弟弟困在时间循环里，只有沙漏能稳住他……」她没有否认。'},
+  {t:'🗣️ 找修复师苏晚谈话',cond:'!C3',say:'苏晚神色平静：「昨晚我十点就回家了。」没有证据，你问不出更多。'},
+  {t:'💸 查阿劲的赌债',flag:'R1',say:'赌债是真的，但债主证实：阿劲昨晚一直在赌场输钱，根本没回过博物馆。'},
+  {t:'⚖️ 做出指认',goto:'s5',jump:true}
+ ]},
+ s5:{title:'终章 · 指认',time:'2036年11月22日 09:00 · 现在',text:'所有线索都摆在桌上。馆长、保安、修复师——三个人，三种可能。你深吸一口气，说出真凶的名字。',choices:[
+  {t:'👉 指认修复师苏晚',accuse:'suwan'},
+  {t:'👉 指认馆长陈默',accuse:'chenmo'},
+  {t:'👉 指认保安阿劲',accuse:'ajin'},
+  {t:'⏳ 回到过去，亲自阻止盗窃',accuse:'paradox'}
+ ]}
+};
+var state;
+function newState(){return {scene:'s0',energy:100,clues:[],flags:{},taken:{},ending:null,log:[]};}
+function hasClue(id){return state.clues.indexOf(id)>=0;}
+function addLog(msg){state.log.push(msg);var el=document.getElementById('log');if(el){el.innerHTML=state.log.map(function(m){return '<div>'+m+'</div>';}).join('');}}
+function renderHud(){var el=document.getElementById('hud');if(!el)return;el.innerHTML='<span class="energy">⚡ 时光能量 '+state.energy+'</span><span class="clue">🔎 线索 '+state.clues.length+' / '+Object.keys(CLUES).length+'</span><span>📖 '+SCENES[state.scene].title+'</span>';var cc=document.getElementById('clueCount');if(cc)cc.textContent='（'+state.clues.length+' / '+Object.keys(CLUES).length+'）';}
+function renderClues(){var el=document.getElementById('clues');if(!el)return;if(!state.clues.length){el.textContent='暂无线索。';return;}el.innerHTML=state.clues.map(function(id){return '<div>· '+CLUES[id]+'</div>';}).join('');}
+function showScene(id){
+ state.scene=id;
+ var sc=SCENES[id];
+ var el=document.getElementById('scene');
+ if(el){el.innerHTML='<h2>'+sc.title+'</h2><div class="time">'+sc.time+'</div><p>'+sc.text+'</p>';}
+ var box=document.getElementById('choices');
+ if(box){
+  var html='';
+  sc.choices.forEach(function(ch,i){
+   if(ch.cond==='C3'&&!hasClue('C3'))return;
+   if(ch.cond==='!C3'&&hasClue('C3'))return;
+   var taken=state.taken[id+':'+i];
+   var dis=taken||(ch.cost&&state.energy<ch.cost);
+   html+='<button data-i="'+i+'"'+(ch.jump?' class="jump"':'')+(dis?' disabled':'')+'>'+ch.t+(taken?' ✓':'')+(ch.cost?'（耗能 '+ch.cost+'）':'')+'</button>';
+  });
+  box.innerHTML=html;
+ }
+ renderHud();renderClues();
+ var eb=document.getElementById('endBox');if(eb)eb.className='box';
+}
+function choose(i){
+ var sc=SCENES[state.scene];
+ var ch=sc.choices[i];
+ if(!ch)return;
+ if(ch.cond==='C3'&&!hasClue('C3'))return;
+ if(ch.cond==='!C3'&&hasClue('C3'))return;
+ var key=state.scene+':'+i;
+ if(state.taken[key])return;
+ if(ch.cost&&state.energy<ch.cost){addLog('⚠️ 能量不足，无法执行这次行动。');return;}
+ if(ch.cost)state.energy-=ch.cost;
+ if(ch.clue&&!hasClue(ch.clue)){state.clues.push(ch.clue);addLog('🔎 获得线索：'+CLUES[ch.clue]);}
+ if(ch.flag)state.flags[ch.flag]=true;
+ if(ch.say){var el=document.getElementById('scene');if(el)el.innerHTML+='<p class="say">'+ch.say+'</p>';}
+ if(ch.once||ch.clue||ch.flag)state.taken[key]=true;
+ renderHud();renderClues();
+ if(ch.accuse){finish(ch.accuse);return;}
+ if(ch.goto){showScene(ch.goto);return;}
+ var box=document.getElementById('choices');
+ if(box){var btns=box.querySelectorAll?box.querySelectorAll('button'):[];for(var k=0;k<btns.length;k++){if(btns[k].getAttribute&&btns[k].getAttribute('data-i')===String(i))btns[k].disabled=true;}}
+}
+function finish(who){
+ var title,text,rank;
+ if(who==='paradox'){
+  title='🌀 结局 · 时光悖论';
+  text='你跳回案发前夜，在展厅里拦住了那个黑影——黑影转过身，竟是你自己的脸。你这才明白：每一次阻止，都正是盗窃发生的原因。时间闭环了，你被困在了 11 月 21 日的深夜，反复经历同一个夜晚。';
+  rank=2;
+ }else if(who==='suwan'&&KEY.every(hasClue)){
+  title='🎉 结局 · 真相大白';
+  text='你摊开三条铁证：展柜只能内部开启、修复室的时沙、23:50 的监控身影。苏晚终于点头：她偷沙漏，是为了稳住困在时间循环里的弟弟。沙漏被找回，弟弟也被送进了时间医疗中心。馆长撤销了指控，博物馆为你立了一块小铜牌。';
+  rank=3;
+ }else{
+  title='🌫️ 结局 · 错失真凶';
+  text=who==='suwan'
+   ?'你指认了苏晚，但关键证据缺了一环。她请来律师，轻易推翻了指控。真正的沙漏早已被转移，线索也在你犹豫时一点点冷却。'
+   :'你指认的人矢口否认，而证据链指向了另一个方向。真凶趁乱带着沙漏消失在时间流里，博物馆只剩一个空展柜。';
+  rank=1;
+ }
+ state.ending={who:who,rank:rank,title:title};
+ var eb=document.getElementById('endBox');
+ if(eb){
+  eb.className='box show';
+  var t=document.getElementById('endTitle');if(t)t.textContent=title;
+  var x=document.getElementById('endText');if(x)x.textContent=text;
+  var r=document.getElementById('endRank');
+  if(r){
+   var grade=rank===3?'★★★ 神探':(rank===2?'★★ 悖论行者':'★ 见习侦探');
+   var best=loadBest();
+   if(rank>best)saveBest(rank);
+   r.textContent='评级：'+grade+' ｜ 线索 '+state.clues.length+' / '+Object.keys(CLUES).length+' ｜ 最佳结局评级：'+(Math.max(rank,best)===3?'★★★ 神探':(Math.max(rank,best)===2?'★★ 悖论行者':'★ 见习侦探'));
+  }
+ }
+ var box=document.getElementById('choices');if(box)box.innerHTML='';
+ addLog(title);
+ renderHud();
+}
+function loadBest(){try{var v=window.localStorage&&localStorage.getItem('timetective_best');return v?parseInt(v,10):0;}catch(e){return 0;}}
+function saveBest(r){try{if(window.localStorage)localStorage.setItem('timetective_best',String(r));}catch(e){}}
+function reset(){state=newState();var eb=document.getElementById('endBox');if(eb)eb.className='box';var lg=document.getElementById('log');if(lg)lg.innerHTML='';showScene('s0');}
+document.getElementById('choices').addEventListener('click',function(e){
+ var t=e.target;
+ while(t&&t!==this&&!(t.getAttribute&&t.getAttribute('data-i')!==null))t=t.parentNode;
+ if(!t||t===this)return;
+ choose(parseInt(t.getAttribute('data-i'),10));
+});
+document.getElementById('againBtn').addEventListener('click',reset);
+state=newState();
+showScene('s0');
+window.__game={state:function(){return state;},SCENES:SCENES,CLUES:CLUES,showScene:showScene,choose:choose,finish:finish,reset:reset};
+</script>
+</body>
+</html>

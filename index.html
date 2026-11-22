@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🍊 小游戏扭蛋机</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #1d1030; color: #fff7ea; font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+         display: flex; flex-direction: column; align-items: center; padding: 16px 10px 40px;
+         background-image: radial-gradient(#34205a 1.5px, transparent 1.5px); background-size: 22px 22px; }
+  h1 { font-size: 26px; color: #ffb347; text-shadow: 2px 2px 0 #b3541e; letter-spacing: 2px; }
+  .sub { color: #d9c7ff; font-size: 13px; margin: 6px 0 4px; }
+  .stats { font-size: 13px; color: #ffd98a; margin-bottom: 10px; }
+  /* ===== machine ===== */
+  .machine { width: 320px; margin-top: 6px; }
+  .dome { height: 190px; border: 6px solid #ff8c42; border-bottom: none; border-radius: 160px 160px 12px 12px;
+          background: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.05));
+          position: relative; overflow: hidden; }
+  .ball { position: absolute; width: 34px; height: 34px; border-radius: 50%; font-size: 19px;
+          display: flex; align-items: center; justify-content: center;
+          box-shadow: inset -5px -6px 0 rgba(0,0,0,.18), 0 2px 3px rgba(0,0,0,.35); }
+  .body-m { background: linear-gradient(180deg, #ff7847, #e8532f); border: 6px solid #ff8c42; border-radius: 14px;
+            padding: 14px 12px; text-align: center; }
+  .slot { background: #571f10; border-radius: 10px; height: 64px; margin: 0 auto 12px; width: 150px;
+          display: flex; align-items: center; justify-content: center; font-size: 34px;
+          box-shadow: inset 0 4px 10px #000; overflow: hidden; }
+  .slot .drop { animation: drop .55s ease-in; }
+  @keyframes drop { 0% { transform: translateY(-70px); } 70% { transform: translateY(4px); } 100% { transform: translateY(0); } }
+  #pullBtn { background: #ffd23e; color: #7a2d00; border: none; border-bottom: 5px solid #d99a06;
+             font-size: 19px; font-weight: bold; padding: 12px 34px; border-radius: 999px; cursor: pointer;
+             letter-spacing: 3px; }
+  #pullBtn:active { transform: translateY(3px); border-bottom-width: 2px; }
+  #pullBtn:disabled { filter: grayscale(.6); opacity: .6; cursor: wait; }
+  .hint { font-size: 12px; color: #ffe3ae; margin-top: 9px; min-height: 16px; }
+  /* ===== reveal ===== */
+  #reveal { display: none; margin-top: 18px; width: 320px; text-align: center; }
+  .capsule { font-size: 74px; cursor: pointer; animation: shake .5s ease-in-out 2; display: inline-block; }
+  @keyframes shake { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-13deg); } 75% { transform: rotate(13deg); } }
+  .card { border-radius: 14px; padding: 16px 12px; margin-top: 8px; background: #2a1850; border: 3px solid #888; }
+  .card .emoji { font-size: 52px; }
+  .card .title { font-size: 21px; font-weight: bold; margin: 4px 0; }
+  .rarity { font-size: 12px; padding: 3px 12px; border-radius: 999px; display: inline-block; font-weight: bold; }
+  .r-common { background: #5b7a99; } .r-rare { background: #8e44ad; }
+  .r-epic { background: #e67e22; } .r-legendary { background: linear-gradient(90deg,#f7b733,#fc4a1a); }
+  .b-common { border-color: #5b7a99; } .b-rare { border-color: #8e44ad; }
+  .b-epic { border-color: #e67e22; } .b-legendary { border-color: #ffd23e; box-shadow: 0 0 18px #ffd23e88; }
+  .playBtn { margin-top: 10px; background: #59c135; color: #083600; border: none; border-bottom: 4px solid #2f7a17;
+             font-size: 16px; font-weight: bold; padding: 9px 26px; border-radius: 999px; cursor: pointer; }
+  /* ===== shelf ===== */
+  h2 { margin: 26px 0 10px; font-size: 18px; color: #ffb347; letter-spacing: 2px; }
+  #shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px;
+           width: min(680px, 94vw); }
+  .cell { border-radius: 12px; padding: 12px 6px 10px; text-align: center; background: #2a1850;
+          border: 3px solid #4a3580; position: relative; }
+  .cell.owned { cursor: pointer; }
+  .cell.owned:hover { transform: translateY(-2px); }
+  .cell .emoji { font-size: 32px; }
+  .cell.locked .emoji { filter: grayscale(1) brightness(.45); }
+  .cell .name { font-size: 13px; margin-top: 5px; }
+  .cell .tag { font-size: 10px; margin-top: 3px; }
+  .cell .newdot { position: absolute; top: 6px; right: 8px; background: #ff4757; color: #fff; font-size: 10px;
+                  padding: 1px 6px; border-radius: 999px; font-weight: bold; }
+  .cell .stock { position: absolute; top: 6px; left: 8px; font-size: 10px; color: #ffd98a; }
+  /* ===== player ===== */
+  #playerWrap { display: none; width: min(720px, 96vw); margin-top: 22px; text-align: center; }
+  #playerBar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  #playerTitle { font-size: 17px; font-weight: bold; color: #ffd98a; }
+  #closePlayer { background: #ff5b4d; color: #fff; border: none; padding: 6px 16px; border-radius: 999px;
+                 font-weight: bold; cursor: pointer; }
+  #playerFrame { width: 100%; height: 520px; border: 4px solid #ff8c42; border-radius: 12px; background: #fff; }
+</style>
+</head>
+<body>
+  <h1>🍊 小游戏扭蛋机</h1>
+  <div class="sub">班底量产 · 抽到什么全看手气 · 集齐 100 款成就不凡</div>
+  <div class="stats" id="stats"></div>
+
+  <div class="machine">
+    <div class="dome" id="dome"></div>
+    <div class="body-m">
+      <div class="slot" id="slot">🕳️</div>
+      <button id="pullBtn">扭 一 颗</button>
+      <div class="hint" id="hint">点按钮，掉一颗蛋出来！</div>
+    </div>
+  </div>
+
+  <div id="reveal">
+    <div class="capsule" id="capsuleBall" title="点我开蛋">🔮</div>
+    <div id="revealCard"></div>
+  </div>
+
+  <h2>📚 我的图鉴</h2>
+  <div id="shelf"></div>
+
+  <div id="playerWrap">
+    <div id="playerBar"><span id="playerTitle"></span><button id="closePlayer">✖ 关闭游戏</button></div>
+    <iframe id="playerFrame" sandbox="allow-scripts allow-same-origin"></iframe>
+  </div>
+
+<script src="games/manifest.js"></script>
+<script>
+const RARITY = {
+  common:    { label: '普通', weight: 50 },
+  rare:      { label: '稀有', weight: 30 },
+  epic:      { label: '史诗', weight: 15 },
+  legendary: { label: '传说', weight: 5  },
+};
+const CAPCOLORS = ['#ff6b6b','#ffd93d','#6bcbef','#95d95a','#c39bff','#ff9f68'];
+const games = (window.GACHA_GAMES || []);
+let collection = JSON.parse(localStorage.getItem('gacha_collection') || '[]');
+let cookies = parseInt(localStorage.getItem('gacha_cookies') || '0');
+let pending = null;
+
+const $ = id => document.getElementById(id);
+
+function save() {
+  localStorage.setItem('gacha_collection', JSON.stringify(collection));
+  localStorage.setItem('gacha_cookies', String(cookies));
+}
+function shelfGames() { return games.filter(g => g.ready); }
+
+function renderDome() {
+  const dome = $('dome'); dome.innerHTML = '';
+  shelfGames().forEach((g, i) => {
+    const b = document.createElement('div');
+    b.className = 'ball';
+    b.textContent = g.emoji;
+    b.style.background = CAPCOLORS[i % CAPCOLORS.length];
+    b.style.left = (12 + (i % 5) * 58 + (i > 4 ? 26 : 0)) + 'px';
+    b.style.top = (i < 5 ? 108 : 62) + 'px';
+    dome.appendChild(b);
+  });
+}
+function renderStats() {
+  const total = shelfGames().length;
+  $('stats').textContent = `已上架 ${total} 款 · 已收集 ${collection.length}/${total} · 🍪 饼干币 ${cookies}`;
+}
+function renderShelf() {
+  const shelf = $('shelf'); shelf.innerHTML = '';
+  games.forEach(g => {
+    const owned = collection.includes(g.id);
+    const cell = document.createElement('div');
+    cell.className = 'cell b-' + g.rarity + (owned ? ' owned' : ' locked');
+    let inner = `<div class="emoji">${owned || g.ready ? g.emoji : '❔'}</div>`;
+    if (!g.ready) inner += `<div class="stock">生产中</div>`;
+    inner += `<div class="name">${owned ? g.title : (g.ready ? '？？？' : g.title)}</div>`;
+    inner += `<div class="tag rarity r-${g.rarity}">${RARITY[g.rarity].label}</div>`;
+    if (owned && !g._seen) inner += '';
+    cell.innerHTML = inner;
+    if (owned && g.ready) cell.onclick = () => playGame(g);
+    shelf.appendChild(cell);
+  });
+}
+function renderAll() { renderDome(); renderStats(); renderShelf(); }
+
+function drawGame() {
+  const pool = shelfGames();
+  if (!pool.length) return null;
+  let totalW = 0;
+  const weights = pool.map(g => {
+    const owned = collection.includes(g.id);
+    const w = RARITY[g.rarity].weight * (owned ? 1 : 2.2); // 未收集的稍微提权，集图鉴更友好
+    totalW += w; return w;
+  });
+  let r = Math.random() * totalW;
+  for (let i = 0; i < pool.length; i++) { r -= weights[i]; if (r <= 0) return pool[i]; }
+  return pool[pool.length - 1];
+}
+
+$('pullBtn').onclick = () => {
+  const g = drawGame();
+  if (!g) { $('hint').textContent = '货架还空着——班底正在赶工，第一批游戏马上到！'; return; }
+  pending = g;
+  $('pullBtn').disabled = true;
+  $('reveal').style.display = 'none';
+  $('hint').textContent = '咕噜咕噜……掉出来啦！点紫球开蛋 👇';
+  const slot = $('slot');
+  slot.innerHTML = '';
+  const d = document.createElement('div');
+  d.className = 'drop'; d.textContent = '🔮'; d.style.fontSize = '38px';
+  slot.appendChild(d);
+  setTimeout(() => { $('reveal').style.display = 'block'; $('capsuleBall').style.display = 'inline-block'; $('revealCard').innerHTML = ''; }, 600);
+};
+
+$('capsuleBall').onclick = () => {
+  if (!pending) return;
+  const g = pending; pending = null;
+  const isNew = !collection.includes(g.id);
+  if (isNew) collection.push(g.id); else cookies += 1;
+  save();
+  $('capsuleBall').style.display = 'none';
+  $('revealCard').innerHTML =
+    `<div class="card b-${g.rarity}">
+       <div class="emoji">${g.emoji}</div>
+       <div class="title">${g.title}</div>
+       <span class="rarity r-${g.rarity}">${RARITY[g.rarity].label}</span>
+       <div style="margin-top:8px;font-size:13px;color:#ffd98a">${isNew ? '🎉 新游戏加入图鉴！' : '重复啦，补偿 🍪+1'}</div>
+       <button class="playBtn" onclick="playGameById('${g.id}')">▶ 开始玩</button>
+     </div>`;
+  $('hint').textContent = isNew ? '好手气！继续扭，集齐图鉴！' : '再接再厉，传说款在等你！';
+  $('pullBtn').disabled = false;
+  renderAll();
+};
+
+function playGameById(id) { const g = games.find(x => x.id === id); if (g) playGame(g); }
+function playGame(g) {
+  $('playerTitle').textContent = g.emoji + ' ' + g.title;
+  $('playerFrame').src = g.file;
+  $('playerWrap').style.display = 'block';
+  $('playerWrap').scrollIntoView({ behavior: 'smooth' });
+}
+$('closePlayer').onclick = () => { $('playerWrap').style.display = 'none'; $('playerFrame').src = 'about:blank'; };
+
+renderAll();
+</script>
+</body>
+</html>

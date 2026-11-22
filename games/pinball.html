@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>弹珠台大赛</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { width: 100%; height: 100%; background: #0b1026; font-family: "PingFang SC", "Microsoft YaHei", sans-serif; color: #ffe9a8; overflow: hidden; touch-action: manipulation; user-select: none; }
+  #wrap { display: flex; flex-direction: column; align-items: center; height: 100%; padding: 6px; }
+  #title { font-size: 20px; font-weight: 900; color: #ffd21e; letter-spacing: 3px; text-shadow: 0 0 10px #ff9d00; margin: 2px 0; }
+  #hud { width: 100%; max-width: 400px; display: flex; justify-content: space-between; font-size: 14px; font-weight: bold; padding: 4px 8px; }
+  #hud b { color: #fff; }
+  #stageBox { position: relative; width: 100%; max-width: 400px; flex: 1; min-height: 0; display: flex; justify-content: center; }
+  canvas { background: #141b3d; border: 2px solid #3a4a8f; border-radius: 8px; box-shadow: 0 0 18px rgba(80,120,255,.35); max-width: 100%; max-height: 100%; display: block; }
+  #overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(8,10,30,.88); border-radius: 8px; text-align: center; gap: 12px; padding: 16px; z-index: 5; }
+  #overlay h2 { font-size: 22px; color: #ffd21e; }
+  #overlay p { font-size: 14px; line-height: 1.7; color: #ddd; }
+  #overlay button { font-size: 17px; font-weight: bold; padding: 10px 26px; border: none; border-radius: 10px; background: #ffd21e; color: #222; cursor: pointer; }
+  .hint { font-size: 12px; color: #999; padding: 6px 0 2px; text-align: center; }
+  #power { width: 100%; max-width: 400px; height: 8px; background: #1c2447; border-radius: 4px; overflow: hidden; margin: 4px 0 2px; }
+  #powerBar { height: 100%; width: 0%; background: linear-gradient(90deg, #3ec6ff, #ffd21e, #ff5da2); }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="title">🎰 弹珠台大赛</div>
+  <div id="hud"><span>分数 <b id="score">0</b></span><span>弹珠 <b id="balls">3</b></span><span>目标 <b id="targets">0/5</b></span><span>最高 <b id="best">0</b></span></div>
+  <div id="power"><div id="powerBar"></div></div>
+  <div id="stageBox">
+    <canvas id="cv" width="400" height="600"></canvas>
+    <div id="overlay"><h2>🎰 弹珠台大赛</h2><p>按住空格蓄力，松开发射弹珠<br>Z / ← 左挡板　/ 或 → 右挡板<br>（手机点屏幕左右半边）<br>撞保险杠 +100 · 靶子 +50<br>点亮 5 个靶子奖励 +500 · 共 3 颗球</p><button id="startBtn">开始游戏</button></div>
+  </div>
+  <div class="hint">空格蓄力发射 · Z / 弹珠台左半边控制左挡板 · 最高分 <span id="best2">0</span></div>
+</div>
+<script>
+'use strict';
+var W = 400, H = 600, BALL_R = 7, GRAV = 900;
+var L = 24, R = 376, T = 24, DIV_X = 344, DIV_TOP = 120, DIV_BOT = 470;
+var BEST_KEY = 'pinball_best';
+var BUMPERS = [
+  { x: 130, y: 150, r: 24, pts: 100 },
+  { x: 270, y: 150, r: 24, pts: 100 },
+  { x: 200, y: 215, r: 24, pts: 100 }
+];
+var SLINGS = [
+  { x: 72, y: 445, r: 18, pts: 10 },
+  { x: 328, y: 445, r: 18, pts: 10 }
+];
+var TARGETS0 = [110, 155, 200, 245, 290].map(function (x) { return { x: x, y: 82, r: 9, pts: 50 }; });
+// 斜向导轨：左 (24,480)->(92,532)，右 (376,480)->(308,532)
+var GUIDES = [
+  { x1: 24, y1: 480, x2: 92, y2: 532 },
+  { x1: 376, y1: 480, x2: 308, y2: 532 }
+];
+var FLIP = { len: 58, restL: 155 * Math.PI / 180, actL: 205 * Math.PI / 180, restR: 25 * Math.PI / 180, actR: -25 * Math.PI / 180, speed: 11 };
+
+var ball, score, ballsLeft, state, targets, leftDown, rightDown, charging, power, powerDir;
+var flipL, flipR; // {angle, vel}
+var audioCtx = null;
+function beep(freq, dur) {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = 'square'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.06, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch (e) { /* 无音频也不影响游戏 */ }
+}
+function resetTargets() { targets = TARGETS0.map(function (t) { return { x: t.x, y: t.y, r: t.r, pts: t.pts, lit: false }; }); }
+function resetBall() {
+  ball = { x: 360, y: 540, vx: 0, vy: 0 };
+  flipL = { angle: FLIP.restL, vel: 0 };
+  flipR = { angle: FLIP.restR, vel: 0 };
+  charging = false; power = 0; powerDir = 1;
+}
+function resetGame() {
+  score = 0; ballsLeft = 3; state = 'ready';
+  resetTargets(); resetBall();
+  updateHud();
+}
+function best() { try { return parseInt(localStorage.getItem(BEST_KEY) || '0', 10) || 0; } catch (e) { return 0; } }
+function saveBest() {
+  try { if (score > best()) localStorage.setItem(BEST_KEY, String(score)); } catch (e) { }
+}
+function updateHud() {
+  var s = document.getElementById('score'); if (s) s.textContent = score;
+  var b = document.getElementById('balls'); if (b) b.textContent = ballsLeft;
+  var t = document.getElementById('targets'); if (t) t.textContent = targets.filter(function (x) { return x.lit; }).length + '/5';
+  var bb = document.getElementById('best'); if (bb) bb.textContent = Math.max(best(), score);
+  var bb2 = document.getElementById('best2'); if (bb2) bb2.textContent = Math.max(best(), score);
+  var pb = document.getElementById('powerBar'); if (pb) pb.style.width = Math.round(power * 100) + '%';
+}
+function addScore(n) { score += n; updateHud(); }
+function flipperTip(side) {
+  if (side === 'L') return { x: 148 + FLIP.len * Math.cos(flipL.angle), y: 532 + FLIP.len * Math.sin(flipL.angle), px: 148, py: 532 };
+  return { x: 252 + FLIP.len * Math.cos(flipR.angle), y: 532 + FLIP.len * Math.sin(flipR.angle), px: 252, py: 532 };
+}
+function collideSegment(x1, y1, x2, y2, rest) {
+  var dx = x2 - x1, dy = y2 - y1, len2 = dx * dx + dy * dy;
+  var t = len2 ? ((ball.x - x1) * dx + (ball.y - y1) * dy) / len2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  var cx = x1 + t * dx, cy = y1 + t * dy;
+  var nx = ball.x - cx, ny = ball.y - cy, d = Math.sqrt(nx * nx + ny * ny);
+  if (d >= BALL_R || d === 0) return false;
+  nx /= d; ny /= d;
+  ball.x = cx + nx * BALL_R; ball.y = cy + ny * BALL_R;
+  var vn = ball.vx * nx + ball.vy * ny;
+  if (vn < 0) { ball.vx -= (1 + rest) * vn * nx; ball.vy -= (1 + rest) * vn * ny; }
+  return true;
+}
+function collideCircle(cx, cy, r, pts, kick, freq) {
+  var dx = ball.x - cx, dy = ball.y - cy, d = Math.sqrt(dx * dx + dy * dy), min = r + BALL_R;
+  if (d >= min || d === 0) return false;
+  dx /= d; dy /= d;
+  ball.x = cx + dx * min; ball.y = cy + dy * min;
+  var vn = ball.vx * dx + ball.vy * dy;
+  if (vn < 0) { ball.vx -= 2 * vn * dx; ball.vy -= 2 * vn * dy; }
+  ball.vx += dx * kick; ball.vy += dy * kick;
+  if (pts) { addScore(pts); if (freq) beep(freq, 0.08); }
+  return true;
+}
+function stepFlipper(f, target, dt) {
+  var prev = f.angle;
+  if (f.angle < target) f.angle = Math.min(target, f.angle + FLIP.speed * dt);
+  else if (f.angle > target) f.angle = Math.max(target, f.angle - FLIP.speed * dt);
+  f.vel = (f.angle - prev) / dt;
+}
+// 每帧物理：dt 秒。返回 'drain' | 'playing' | 'ready'
+function step(dt) {
+  if (state === 'ready') {
+    if (charging) { power += powerDir * dt * 1.4; if (power >= 1) { power = 1; powerDir = -1; } if (power <= 0) { power = 0; powerDir = 1; } updateHud(); }
+    return 'ready';
+  }
+  if (state !== 'playing') return state;
+  // 挡板
+  stepFlipper(flipL, leftDown ? FLIP.actL : FLIP.restL, dt);
+  stepFlipper(flipR, rightDown ? FLIP.actR : FLIP.restR, dt);
+  ball.vy += GRAV * dt;
+  // 发射通道顶部弯道：把球往左带进主台面
+  if (ball.x > DIV_X && ball.y < DIV_TOP) ball.vx -= 500 * dt;
+  ball.x += ball.vx * dt; ball.y += ball.vy * dt;
+  // 外框
+  if (ball.x < L + BALL_R) { ball.x = L + BALL_R; if (ball.vx < 0) ball.vx = -ball.vx * 0.6; }
+  if (ball.x > R - BALL_R) { ball.x = R - BALL_R; if (ball.vx > 0) ball.vx = -ball.vx * 0.6; }
+  if (ball.y < T + BALL_R) { ball.y = T + BALL_R; if (ball.vy < 0) ball.vy = -ball.vy * 0.6; }
+  // 发射通道隔板（只在中段生效，顶部留出口）
+  if (ball.y > DIV_TOP && ball.y < DIV_BOT) {
+    if (Math.abs(ball.x - DIV_X) < BALL_R) {
+      if (ball.x < DIV_X && ball.vx > 0) { ball.x = DIV_X - BALL_R; ball.vx = -ball.vx * 0.6; }
+      else if (ball.x > DIV_X && ball.vx < 0) { ball.x = DIV_X + BALL_R; ball.vx = -ball.vx * 0.6; }
+    }
+  }
+  // 斜向导轨
+  for (var i = 0; i < GUIDES.length; i++) collideSegment(GUIDES[i].x1, GUIDES[i].y1, GUIDES[i].x2, GUIDES[i].y2, 0.4);
+  // 保险杠 / 弹弓
+  for (var j = 0; j < BUMPERS.length; j++) collideCircle(BUMPERS[j].x, BUMPERS[j].y, BUMPERS[j].r, BUMPERS[j].pts, 260, 880);
+  for (var k = 0; k < SLINGS.length; k++) collideCircle(SLINGS[k].x, SLINGS[k].y, SLINGS[k].r, SLINGS[k].pts, 120, 440);
+  // 靶子
+  for (var m = 0; m < targets.length; m++) {
+    var tg = targets[m];
+    if (!tg.lit) {
+      var dx = ball.x - tg.x, dy = ball.y - tg.y;
+      if (dx * dx + dy * dy < (tg.r + BALL_R) * (tg.r + BALL_R)) {
+        tg.lit = true; addScore(tg.pts); beep(660, 0.07);
+        if (targets.every(function (x) { return x.lit; })) { addScore(500); beep(990, 0.15); resetTargets(); updateHud(); }
+      }
+    }
+  }
+  // 挡板碰撞：线段-圆，带挡板角速度冲量
+  ['L', 'R'].forEach(function (side) {
+    var tip = flipperTip(side);
+    var f = side === 'L' ? flipL : flipR;
+    var dx = tip.x - tip.px, dy = tip.y - tip.py, len2 = dx * dx + dy * dy;
+    var t = ((ball.x - tip.px) * dx + (ball.y - tip.py) * dy) / len2;
+    t = Math.max(0, Math.min(1, t));
+    var cx = tip.px + t * dx, cy = tip.py + t * dy;
+    var nx = ball.x - cx, ny = ball.y - cy, d = Math.sqrt(nx * nx + ny * ny);
+    if (d < BALL_R && d > 0) {
+      nx /= d; ny /= d;
+      ball.x = cx + nx * BALL_R; ball.y = cy + ny * BALL_R;
+      var vn = ball.vx * nx + ball.vy * ny;
+      if (vn < 0) { ball.vx -= 1.6 * vn * nx; ball.vy -= 1.6 * vn * ny; }
+      // 挡板尖端线速度：角速度 × 力臂（垂直方向）
+      var tipVx = -Math.sin(f.angle) * FLIP.len * f.vel;
+      var tipVy = Math.cos(f.angle) * FLIP.len * f.vel;
+      if (f.vel !== 0) { ball.vx += tipVx * 0.55; ball.vy += tipVy * 0.55; }
+    }
+  });
+  // 漏球：从两挡板中间掉下去
+  if (ball.y > H - 18) {
+    ballsLeft--; saveBest(); updateHud();
+    if (ballsLeft <= 0) { state = 'over'; showOverlay(true); return 'drain'; }
+    state = 'ready'; resetBall(); updateHud(); return 'drain';
+  }
+  // 速度上限，避免穿墙
+  var sp = Math.sqrt(ball.vx * ball.vx + ball.vy * ball.vy);
+  if (sp > 1100) { ball.vx *= 1100 / sp; ball.vy *= 1100 / sp; }
+  updateHud();
+  return 'playing';
+}
+function launch() {
+  if (state !== 'ready') return;
+  ball.vy = -(560 + 640 * power);
+  ball.vx = 0;
+  state = 'playing'; charging = false; power = 0;
+  beep(520, 0.08); updateHud();
+}
+function showOverlay(gameOver) {
+  var ov = document.getElementById('overlay');
+  if (!ov) return;
+  ov.style.display = 'flex';
+  ov.innerHTML = gameOver
+    ? '<h2>🎰 游戏结束</h2><p>最终分数 <b>' + score + '</b><br>最高分 ' + Math.max(best(), score) + '<br>点亮靶子、撞保险杠都能加分</p><button id="startBtn">再来一局</button>'
+    : '<h2>🎰 弹珠台大赛</h2><p>按住空格蓄力，松开发射弹珠<br>Z / ← 左挡板　/ 或 → 右挡板<br>撞保险杠 +100 · 靶子 +50<br>点亮 5 个靶子奖励 +500 · 共 3 颗球</p><button id="startBtn">开始游戏</button>';
+  var btn = document.getElementById('startBtn');
+  if (btn) btn.addEventListener('click', function () { ov.style.display = 'none'; resetGame(); loop(); });
+}
+function draw() {
+  var cv = document.getElementById('cv'); if (!cv) return;
+  var ctx = cv.getContext('2d'); if (!ctx) return;
+  ctx.clearRect(0, 0, W, H);
+  ctx.strokeStyle = '#3a4a8f'; ctx.lineWidth = 3;
+  ctx.strokeRect(L, T, R - L, H - T - 8);
+  ctx.beginPath(); ctx.moveTo(DIV_X, DIV_TOP); ctx.lineTo(DIV_X, DIV_BOT); ctx.stroke();
+  ctx.strokeStyle = '#5b6bbf'; ctx.lineWidth = 4;
+  GUIDES.forEach(function (g) { ctx.beginPath(); ctx.moveTo(g.x1, g.y1); ctx.lineTo(g.x2, g.y2); ctx.stroke(); });
+  BUMPERS.forEach(function (b) {
+    ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+    ctx.fillStyle = '#ff5da2'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('100', b.x, b.y);
+  });
+  SLINGS.forEach(function (s) {
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fillStyle = '#2a3560'; ctx.fill(); ctx.strokeStyle = '#ffd21e'; ctx.lineWidth = 2; ctx.stroke();
+  });
+  targets.forEach(function (t) {
+    ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, Math.PI * 2);
+    ctx.fillStyle = t.lit ? '#ffd21e' : '#3a2a12'; ctx.fill();
+    ctx.strokeStyle = t.lit ? '#fff' : '#8a6d2f'; ctx.lineWidth = 2; ctx.stroke();
+  });
+  ctx.fillStyle = '#ffe9a8'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('点亮全部靶子 +500', 200, 52);
+  ['L', 'R'].forEach(function (side) {
+    var tip = flipperTip(side);
+    ctx.beginPath(); ctx.moveTo(tip.px, tip.py); ctx.lineTo(tip.x, tip.y);
+    ctx.strokeStyle = '#ffd21e'; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.stroke();
+  });
+  ctx.beginPath(); ctx.arc(ball.x, ball.y, BALL_R, 0, Math.PI * 2);
+  ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#ffd21e'; ctx.lineWidth = 2; ctx.stroke();
+  if (state === 'ready') { ctx.fillStyle = '#ffd21e'; ctx.font = 'bold 13px sans-serif'; ctx.fillText('按住空格蓄力，松开发射', 190, 580); }
+}
+var lastT = 0, rafId = 0;
+function loop(ts) {
+  var now = ts || 0, dt = lastT ? Math.min(0.033, (now - lastT) / 1000) : 0.016;
+  lastT = now;
+  step(dt); draw();
+  if (state !== 'over') rafId = requestAnimationFrame(loop);
+}
+function bindInput() {
+  document.addEventListener('keydown', function (e) {
+    if (e.code === 'KeyZ' || e.code === 'ArrowLeft') { leftDown = true; if (state === 'playing') beep(300, 0.03); e.preventDefault(); }
+    if (e.code === 'Slash' || e.code === 'ArrowRight') { rightDown = true; if (state === 'playing') beep(300, 0.03); e.preventDefault(); }
+    if (e.code === 'Space') { if (state === 'ready') charging = true; e.preventDefault(); }
+  });
+  document.addEventListener('keyup', function (e) {
+    if (e.code === 'KeyZ' || e.code === 'ArrowLeft') leftDown = false;
+    if (e.code === 'Slash' || e.code === 'ArrowRight') rightDown = false;
+    if (e.code === 'Space') { if (state === 'ready' && charging) launch(); }
+  });
+  var cv = document.getElementById('cv');
+  if (cv) {
+    cv.addEventListener('pointerdown', function (e) {
+      var r = cv.getBoundingClientRect();
+      var x = (e.clientX - r.left) / r.width * W;
+      if (state === 'ready') { charging = true; return; }
+      if (x < W / 2) leftDown = true; else rightDown = true;
+    });
+    cv.addEventListener('pointerup', function () { if (state === 'ready' && charging) launch(); leftDown = false; rightDown = false; });
+    cv.addEventListener('pointerleave', function () { leftDown = false; rightDown = false; });
+  }
+  var btn = document.getElementById('startBtn');
+  if (btn) btn.addEventListener('click', function () {
+    var ov = document.getElementById('overlay'); if (ov) ov.style.display = 'none';
+    resetGame(); loop();
+  });
+}
+resetGame();
+bindInput();
+</script>
+</body>
+</html>

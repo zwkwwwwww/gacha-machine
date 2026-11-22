@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>泡泡射手</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:#0b1020;color:#fff;display:flex;flex-direction:column;align-items:center;min-height:100vh;}
+h1{margin:8px 0 4px;font-size:22px;}
+.info{font-size:13px;opacity:.9;margin-bottom:6px;text-align:center;padding:0 8px;}
+.bar{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap;justify-content:center;}
+button{padding:8px 12px;border:none;border-radius:8px;background:#3b82f6;color:#fff;font-size:14px;cursor:pointer;}
+button:active{transform:scale(.96);}
+.score{font-size:16px;font-weight:bold;}
+canvas{border:2px solid #334155;border-radius:12px;background:#0f172a;touch-action:none;max-width:100%;}
+.controls{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap;justify-content:center;}
+.ctrlbtn{width:64px;height:44px;font-size:20px;}
+.status{margin-top:6px;font-size:14px;color:#fbbf24;min-height:20px;text-align:center;}
+</style>
+</head>
+<body>
+<h1>泡泡射手</h1>
+<div class="info">操作：拖动/点击画布瞄准，松手发射；或用下方按钮。三个及以上同色相连消除，泡泡堆到底部结束。</div>
+<div class="bar">
+  <button id="startBtn">开始/重开</button>
+  <span class="score">分数：<span id="score">0</span></span>
+</div>
+<canvas id="c" width="360" height="640"></canvas>
+<div class="controls">
+  <button class="ctrlbtn" id="leftBtn">◀</button>
+  <button class="ctrlbtn" id="shootBtn">发射</button>
+  <button class="ctrlbtn" id="rightBtn">▶</button>
+</div>
+<div class="status" id="status">点击开始按钮开始游戏</div>
+<script>
+const canvas=document.getElementById('c');
+const ctx=canvas.getContext('2d');
+const W=canvas.width,H=canvas.height;
+const R=18;
+const VSP=Math.sqrt(3)*R;
+const TOP=40;
+const COLORS=['#ff5252','#ffca28','#69f0ae','#40c4ff','#e040fb','#ff9100'];
+function colsFor(r){return r%2===0?10:9;}
+function cellPos(r,c){
+  const x= (W - 2*R*10)/2 + (r%2?R:0) + c*2*R;
+  const y=TOP + r*VSP;
+  return {x,y};
+}
+let grid=[];
+const MAXROWS=16;
+function initGrid(){
+  grid=[];
+  for(let r=0;r<MAXROWS;r++) grid.push(new Array(colsFor(r)).fill(null));
+  for(let r=0;r<4;r++) for(let c=0;c<colsFor(r);c++) if(Math.random()<0.75) grid[r][c]={color:randomColor()};
+}
+function randomColor(){return COLORS[Math.floor(Math.random()*COLORS.length)];}
+let shooter={x:W/2,y:H-50,color:randomColor()};
+let nextColor=randomColor();
+let flying=null;
+let aimAngle=-Math.PI/2;
+let dragging=false;
+let score=0;
+let gameOver=false;
+let started=false;
+const scoreEl=document.getElementById('score');
+const statusEl=document.getElementById('status');
+function neighbors(r,c){
+  const res=[];
+  if(r%2===0){
+    const cand=[[r-1,c-1],[r-1,c],[r,c-1],[r,c+1],[r+1,c-1],[r+1,c]];
+    for(const [rr,cc] of cand) if(rr>=0&&rr<MAXROWS&&cc>=0&&cc<colsFor(rr)) res.push([rr,cc]);
+  }else{
+    const cand=[[r-1,c],[r-1,c+1],[r,c-1],[r,c+1],[r+1,c],[r+1,c+1]];
+    for(const [rr,cc] of cand) if(rr>=0&&rr<MAXROWS&&cc>=0&&cc<colsFor(rr)) res.push([rr,cc]);
+  }
+  return res;
+}
+function findMatches(sr,sc){
+  const color=grid[sr][sc].color;
+  const visited=new Set();
+  const q=[[sr,sc]];
+  visited.add(sr+','+sc);
+  const res=[];
+  while(q.length){
+    const [r,c]=q.shift();
+    res.push([r,c]);
+    for(const [rr,cc] of neighbors(r,c)){
+      if(grid[rr][cc]&&grid[rr][cc].color===color && !visited.has(rr+','+cc)){
+        visited.add(rr+','+cc); q.push([rr,cc]);
+      }
+    }
+  }
+  return res;
+}
+function dropFloating(){
+  const connected=new Set();
+  const q=[];
+  for(let c=0;c<colsFor(0);c++) if(grid[0][c]){connected.add('0,'+c);q.push([0,c]);}
+  while(q.length){
+    const [r,c]=q.shift();
+    for(const [rr,cc] of neighbors(r,c)){
+      if(grid[rr][cc] && !connected.has(rr+','+cc)){connected.add(rr+','+cc);q.push([rr,cc]);}
+    }
+  }
+  for(let r=0;r<MAXROWS;r++) for(let c=0;c<colsFor(r);c++){
+    if(grid[r][c] && !connected.has(r+','+c)){grid[r][c]=null; score+=5;}
+  }
+  scoreEl.textContent=score;
+}
+function placeBubble(b){
+  let best=null,bestD=Infinity;
+  const approxRow=Math.round((b.y-TOP)/VSP);
+  for(let dr=-1;dr<=1;dr++){
+    const r=approxRow+dr;
+    if(r<0||r>=MAXROWS) continue;
+    const base=(W-2*R*10)/2 + (r%2?R:0);
+    const approxCol=Math.round((b.x-base)/(2*R));
+    for(let dc=-1;dc<=1;dc++){
+      const c=approxCol+dc;
+      if(c<0||c>=colsFor(r)) continue;
+      if(grid[r][c]) continue;
+      const p=cellPos(r,c);
+      const d=Math.hypot(p.x-b.x,p.y-b.y);
+      if(d<bestD){bestD=d;best={r,c};}
+    }
+  }
+  if(!best){gameOver=true;statusEl.textContent='游戏结束';return;}
+  grid[best.r][best.c]={color:b.color};
+  const p=cellPos(best.r,best.c);
+  if(p.y+R>H-60){gameOver=true;statusEl.textContent='泡泡堆到底，游戏结束';}
+  const matches=findMatches(best.r,best.c);
+  if(matches.length>=3){
+    for(const [r,c] of matches) grid[r][c]=null;
+    score+=matches.length*10;
+    scoreEl.textContent=score;
+    dropFloating();
+  }
+}
+function updateAim(e){
+  const rect=canvas.getBoundingClientRect();
+  const x=(e.clientX-rect.left)*(W/rect.width);
+  const y=(e.clientY-rect.top)*(H/rect.height);
+  const dx=x-shooter.x, dy=y-shooter.y;
+  let ang=Math.atan2(dy,dx);
+  // clamp upward
+  if(ang>-Math.PI+0.2 && ang< -Math.PI/2) ang=-Math.PI+0.2;
+  if(ang>-Math.PI/2 && ang< -0.2) ang=-0.2;
+  if(ang>=0) ang=-0.2;
+  if(ang<=-Math.PI) ang=-Math.PI+0.2;
+  aimAngle=ang;
+}
+canvas.addEventListener('pointerdown',e=>{dragging=true;updateAim(e);});
+canvas.addEventListener('pointermove',e=>{if(dragging)updateAim(e);});
+canvas.addEventListener('pointerup',e=>{dragging=false;shoot();});
+canvas.addEventListener('pointercancel',()=>{dragging=false;});
+function shoot(){
+  if(!started||gameOver||flying) return;
+  flying={x:shooter.x,y:shooter.y,angle:aimAngle,speed:7,color:shooter.color};
+  shooter.color=nextColor;
+  nextColor=randomColor();
+}
+document.getElementById('leftBtn').addEventListener('click',()=>{aimAngle=Math.max(-Math.PI+0.2,aimAngle-0.12);});
+document.getElementById('rightBtn').addEventListener('click',()=>{aimAngle=Math.min(-0.2,aimAngle+0.12);});
+document.getElementById('shootBtn').addEventListener('click',shoot);
+document.getElementById('startBtn').addEventListener('click',()=>{
+  initGrid();score=0;scoreEl.textContent=0;gameOver=false;started=true;flying=null;
+  shooter={x:W/2,y:H-50,color:randomColor()};
+  nextColor=randomColor();aimAngle=-Math.PI/2;
+  statusEl.textContent='游戏进行中';
+});
+function update(){
+  if(!started||gameOver) return;
+  if(flying){
+    flying.x+=Math.cos(flying.angle)*flying.speed;
+    flying.y+=Math.sin(flying.angle)*flying.speed;
+    if(flying.x-R<0){flying.x=R;flying.angle=Math.PI-flying.angle;}
+    if(flying.x+R>W){flying.x=W-R;flying.angle=Math.PI-flying.angle;}
+    let collided=false;
+    if(flying.y-R<=10){collided=true;}
+    else{
+      for(let r=0;r<MAXROWS;r++) for(let c=0;c<colsFor(r);c++){
+        if(!grid[r][c]) continue;
+        const p=cellPos(r,c);
+        const d=Math.hypot(p.x-flying.x,p.y-flying.y);
+        if(d<=2*R-2){collided=true;break;}
+      }
+      if(collided) break?0:0;
+    }
+    if(collided){
+      placeBubble(flying);
+      flying=null;
+      if(gameOver) statusEl.textContent='游戏结束，点击开始/重开';
+    }
+  }
+}
+function drawBubble(x,y,color){
+  const g=ctx.createRadialGradient(x-R*0.3,y-R*0.3,R*0.1,x,y,R);
+  g.addColorStop(0,'#ffffff88');
+  g.addColorStop(0.4,color);
+  g.addColorStop(1,color);
+  ctx.fillStyle=g;
+  ctx.beginPath();ctx.arc(x,y,R-1,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,0.25)';ctx.lineWidth=1;ctx.stroke();
+}
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  // top line
+  ctx.strokeStyle='#334155';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,20);ctx.lineTo(W,20);ctx.stroke();
+  // grid
+  for(let r=0;r<MAXROWS;r++) for(let c=0;c<colsFor(r);c++){
+    if(grid[r][c]){
+      const p=cellPos(r,c);
+      drawBubble(p.x,p.y,grid[r][c].color);
+    }
+  }
+  // flying
+  if(flying) drawBubble(flying.x,flying.y,flying.color);
+  // shooter
+  drawBubble(shooter.x,shooter.y,shooter.color);
+  // aim line
+  ctx.strokeStyle='rgba(255,255,255,0.6)';ctx.lineWidth=2;ctx.setLineDash([6,6]);
+  ctx.beginPath();ctx.moveTo(shooter.x,shooter.y);
+  ctx.lineTo(shooter.x+Math.cos(aimAngle)*80,shooter.y+Math.sin(aimAngle)*80);ctx.stroke();
+  ctx.setLineDash([]);
+  // next bubble
+  ctx.fillStyle='#94a3b8';ctx.font='12px sans-serif';ctx.fillText('下一个',10,H-90);
+  drawBubble(30,H-60,nextColor);
+  // score on canvas
+  ctx.fillStyle='#fff';ctx.font='bold 16px sans-serif';ctx.fillText('分数: '+score, W-90, 30);
+  if(!started){
+    ctx.fillStyle='rgba(0,0,0,0.5)';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#fff';ctx.font='bold 22px sans-serif';ctx.textAlign='center';
+    ctx.fillText('点击开始按钮',W/2,H/2);ctx.textAlign='left';
+  }
+  if(gameOver){
+    ctx.fillStyle='rgba(0,0,0,0.55)';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#fbbf24';ctx.font='bold 24px sans-serif';ctx.textAlign='center';
+    ctx.fillText('游戏结束',W/2,H/2-10);
+    ctx.font='16px sans-serif';ctx.fillStyle='#fff';
+    ctx.fillText('分数: '+score,W/2,H/2+20);
+    ctx.textAlign='left';
+  }
+}
+function loop(){update();draw();requestAnimationFrame(loop);}
+loop();
+</script>
+</body>
+</html>

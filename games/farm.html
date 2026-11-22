@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>快乐小农场</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:linear-gradient(180deg,#87ceeb 0%,#c8e6c9 60%,#a5d6a7 100%);min-height:100vh;color:#2e3d2f;overflow-x:hidden}
+.wrap{max-width:480px;margin:0 auto;padding:10px;padding-bottom:90px}
+header{display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,.85);border-radius:14px;padding:10px 12px;margin-bottom:10px;box-shadow:0 2px 8px rgba(0,0,0,.1)}
+h1{font-size:18px}
+.stat{font-size:14px;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.plot{background:rgba(255,255,255,.9);border-radius:12px;padding:8px 6px;text-align:center;min-height:110px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 2px 6px rgba(0,0,0,.08);border:2px solid transparent;user-select:none}
+.plot.locked{opacity:.5;background:#ddd}
+.plot.empty{cursor:pointer}
+.plot .emoji{font-size:34px;line-height:1}
+.plot .name{font-size:12px;margin-top:4px;font-weight:600}
+.plot .bar{height:8px;background:#e0e0e0;border-radius:4px;overflow:hidden;margin-top:6px}
+.plot .bar>div{height:100%;background:linear-gradient(90deg,#4caf50,#81c784);width:0%;transition:width .2s}
+.plot .hint{font-size:11px;color:#666;margin-top:4px}
+.toolbar{position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.95);backdrop-filter:blur(6px);padding:8px;display:flex;gap:6px;justify-content:center;box-shadow:0 -2px 10px rgba(0,0,0,.1);z-index:5}
+.toolbar button{flex:1;max-width:110px;padding:10px 6px;border:none;border-radius:10px;background:#4caf50;color:#fff;font-size:13px;font-weight:600;cursor:pointer}
+.toolbar button.secondary{background:#ff9800}
+.toolbar button.danger{background:#e53935}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
+.modal.show{display:flex}
+.modal-card{background:#fff;border-radius:16px;padding:16px;max-width:420px;width:100%;max-height:80vh;overflow:auto}
+.modal-card h2{margin-bottom:10px;font-size:18px}
+.item{display:flex;align-items:center;justify-content:space-between;padding:10px;border:1px solid #eee;border-radius:10px;margin-bottom:8px}
+.item .left{display:flex;align-items:center;gap:8px}
+.item .emoji{font-size:24px}
+.btn{padding:8px 12px;border:none;border-radius:8px;background:#4caf50;color:#fff;font-weight:600;cursor:pointer;font-size:13px}
+.btn:disabled{background:#ccc;cursor:not-allowed}
+.btn.alt{background:#2196f3}
+.btn.warn{background:#ff9800}
+.close{float:right;background:#eee;color:#333}
+.note{font-size:12px;color:#666;margin-top:8px;line-height:1.5}
+.toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:8px 14px;border-radius:20px;font-size:13px;z-index:20;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🌾 快乐小农场</h1>
+    <div class="stat">💰 <span id="coins">0</span></div>
+  </header>
+  <div id="plots" class="grid"></div>
+  <div class="note">操作说明：点击空地选择种子种植；点击未浇水作物浇水；成熟后点击收获。底部按钮打开商店/背包。数据自动保存到浏览器。手机可直接点击操作。</div>
+</div>
+<div class="toolbar">
+  <button id="btnShop">🛒 商店</button>
+  <button id="btnBag" class="secondary">🎒 背包</button>
+  <button id="btnSave" class="secondary">💾 保存</button>
+  <button id="btnReset" class="danger">🔄 重开</button>
+</div>
+<div class="modal" id="modal"><div class="modal-card" id="modalCard"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const CROPS = [
+  {id:'wheat',name:'小麦',emoji:'🌾',seedPrice:5,sellPrice:15,grow:8000,unlock:0},
+  {id:'carrot',name:'胡萝卜',emoji:'🥕',seedPrice:15,sellPrice:50,grow:18000,unlock:0},
+  {id:'tomato',name:'番茄',emoji:'🍅',seedPrice:40,sellPrice:150,grow:35000,unlock:1},
+  {id:'strawberry',name:'草莓',emoji:'🍓',seedPrice:100,sellPrice:400,grow:60000,unlock:2},
+  {id:'corn',name:'玉米',emoji:'🌽',seedPrice:250,sellPrice:1000,grow:90000,unlock:3}
+];
+const PLOT_BASE_PRICE = 80;
+const MAX_PLOTS = 12;
+
+let state = {coins:50,plots:[],invSeeds:{},invCrops:{},unlockedCrops:0,started:false};
+
+function initFresh(){
+  state = {coins:50,plots:[],invSeeds:{},invCrops:{},unlockedCrops:0,started:true};
+  for(let i=0;i<6;i++) state.plots.push({id:i,crop:null,plantedAt:0,watered:false});
+  // unlock first two crops
+  state.unlockedCrops = 1; // index: 0..unlocked
+  save();
+}
+
+function plotPrice(idx){ return PLOT_BASE_PRICE * Math.pow(2, Math.floor(idx/2)); }
+
+function cropById(id){ return CROPS.find(c=>c.id===id); }
+
+function isUnlocked(crop){ return CROPS.indexOf(crop) <= state.unlockedCrops; }
+
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),1800);
+}
+
+function save(){
+  try{ localStorage.setItem('farm_save', JSON.stringify(state)); }catch(e){}
+}
+function load(){
+  try{
+    const raw=localStorage.getItem('farm_save');
+    if(raw){
+      const s=JSON.parse(raw);
+      // migrate
+      if(!s.plots) return false;
+      if(s.unlockedCrops===undefined) s.unlockedCrops=1;
+      state=s;
+      if(!state.started) state.started=true;
+      return true;
+    }
+  }catch(e){}
+  return false;
+}
+
+function showModal(html){ document.getElementById('modalCard').innerHTML=html; document.getElementById('modal').classList.add('show'); }
+function hideModal(){ document.getElementById('modal').classList.remove('show'); }
+document.getElementById('modal').addEventListener('click',e=>{ if(e.target.id==='modal') hideModal(); });
+
+function render(){
+  document.getElementById('coins').textContent = state.coins;
+  const wrap=document.getElementById('plots');
+  wrap.innerHTML='';
+  state.plots.forEach((p,idx)=>{
+    const div=document.createElement('div');
+    div.className='plot';
+    if(p.crop){
+      const c=cropById(p.crop);
+      let progress=0, status='💧 未浇水', ready=false;
+      if(p.watered){
+        const elapsed=Date.now()-p.plantedAt;
+        progress=Math.min(1, elapsed/c.grow);
+        if(progress>=1){ ready=true; status='✅ 可收获'; }
+        else { status='🌱 生长中'; }
+      }
+      div.innerHTML = `
+        <div class="emoji">${c.emoji}</div>
+        <div class="name">${c.name}</div>
+        <div class="bar"><div style="width:${Math.round(progress*100)}%"></div></div>
+        <div class="hint">${ready?'点击收获':(p.watered?Math.ceil((c.grow-(Date.now()-p.plantedAt))/1000)+'s':status)}</div>
+      `;
+      div.onclick=()=>{
+        if(!p.watered){ p.watered=true; p.plantedAt=Date.now(); toast('已浇水 💧'); save(); render(); }
+        else if(progress>=1){ harvest(idx); }
+        else { toast('还在生长中...'); }
+      };
+    } else {
+      // empty or locked? plots array only unlocked. Show buy slot?
+      div.className='plot empty';
+      div.innerHTML = `<div class="emoji">🟫</div><div class="name">空地</div><div class="hint">点击种植</div>`;
+      div.onclick=()=>openPlant(idx);
+    }
+    wrap.appendChild(div);
+  });
+  // add buy plot slot if under max
+  if(state.plots.length < MAX_PLOTS){
+    const price=plotPrice(state.plots.length);
+    const div=document.createElement('div');
+    div.className='plot empty';
+    div.style.opacity='.9';
+    div.innerHTML = `<div class="emoji">➕</div><div class="name">买地</div><div class="hint">${price}金币</div>`;
+    div.onclick=()=>buyPlot(price);
+    wrap.appendChild(div);
+  }
+}
+
+function openPlant(idx){
+  const available=CROPS.filter(c=>isUnlocked(c));
+  let html='<h2>选择种子</h2>';
+  available.forEach(c=>{
+    const cnt=(state.invSeeds[c.id]||0);
+    html+=`<div class="item">
+      <div class="left"><span class="emoji">${c.emoji}</span><div><div>${c.name}</div><div style="font-size:11px;color:#666">库存种子:${cnt} 生长:${Math.round(c.grow/1000)}s</div></div></div>
+      <button class="btn" ${cnt<=0?'disabled':''} onclick="plant(${idx},'${c.id}')">种植</button>
+    </div>`;
+  });
+  // allow buy seeds inline
+  html+=`<div class="note">没有种子？去商店购买。</div>`;
+  html+=`<button class="btn close" onclick="hideModal()">关闭</button>`;
+  showModal(html);
+}
+
+function plant(idx,cropId){
+  if((state.invSeeds[cropId]||0)<=0){ toast('种子不足'); return; }
+  state.invSeeds[cropId]--;
+  state.plots[idx].crop=cropId;
+  state.plots[idx].watered=false;
+  state.plots[idx].plantedAt=0;
+  hideModal();
+  toast('已种植 🌱');
+  save(); render();
+}
+
+function harvest(idx){
+  const p=state.plots[idx];
+  const c=cropById(p.crop);
+  state.invCrops[c.id]=(state.invCrops[c.id]||0)+1;
+  p.crop=null; p.watered=false; p.plantedAt=0;
+  toast('收获 '+c.name+' +1');
+  // unlock check
+  checkUnlock();
+  save(); render();
+}
+
+function checkUnlock(){
+  // unlock next crop when total harvested value? Simple: unlock by coins spent? Use harvest count.
+  // Unlock when coins >= threshold
+  const thresholds=[0,200,800,2500,8000];
+  let lvl=0;
+  for(let i=0;i<thresholds.length;i++) if(state.coins>=thresholds[i] || totalHarvestValue()>=thresholds[i]) lvl=i;
+  if(lvl>state.unlockedCrops){ state.unlockedCrops=lvl; toast('解锁新作物！'); }
+}
+
+function totalHarvestValue(){
+  // sum sell value of harvested crops in inventory? Use a counter
+  return state._hv||0;
+}
+
+function buyPlot(price){
+  if(state.coins<price){ toast('金币不足'); return; }
+  if(state.plots.length>=MAX_PLOTS){ toast('已达最大土地'); return; }
+  state.coins-=price;
+  state.plots.push({id:state.plots.length,crop:null,plantedAt:0,watered:false});
+  toast('购买土地成功');
+  save(); render();
+}
+
+function openShop(){
+  let html='<h2>商店</h2>';
+  html+='<h3 style="font-size:14px;margin:8px 0 4px">购买种子</h3>';
+  CROPS.forEach(c=>{
+    if(!isUnlocked(c)) return;
+    html+=`<div class="item">
+      <div class="left"><span class="emoji">${c.emoji}</span><div><div>${c.name} 种子</div><div style="font-size:11px;color:#666">${c.seedPrice}金币</div></div></div>
+      <button class="btn" onclick="buySeed('${c.id}')">购买</button>
+    </div>`;
+  });
+  html+='<h3 style="font-size:14px;margin:12px 0 4px">卖作物</h3>';
+  CROPS.forEach(c=>{
+    const cnt=state.invCrops[c.id]||0;
+    if(cnt<=0) return;
+    html+=`<div class="item">
+      <div class="left"><span class="emoji">${c.emoji}</span><div><div>${c.name}</div><div style="font-size:11px;color:#666">库存:${cnt} 单价:${c.sellPrice}</div></div></div>
+      <button class="btn alt" onclick="sellCrop('${c.id}',1)">卖1</button>
+      <button class="btn alt" style="margin-left:4px" onclick="sellCrop('${c.id}',${cnt})">卖全部</button>
+    </div>`;
+  });
+  if(!Object.values(state.invCrops).some(v=>v>0)) html+='<div class="note">背包里没有作物。</div>';
+  html+=`<button class="btn close" style="margin-top:10px" onclick="hideModal()">关闭</button>`;
+  showModal(html);
+}
+
+function buySeed(id){
+  const c=cropById(id);
+  if(state.coins<c.seedPrice){ toast('金币不足'); return; }
+  state.coins-=c.seedPrice;
+  state.invSeeds[id]=(state.invSeeds[id]||0)+1;
+  toast('购买种子 '+c.name);
+  save(); openShop(); render();
+}
+
+function sellCrop(id,n){
+  const c=cropById(id);
+  const cnt=state.invCrops[id]||0;
+  const amt=Math.min(n,cnt);
+  if(amt<=0) return;
+  state.invCrops[id]=cnt-amt;
+  const gain=amt*c.sellPrice;
+  state.coins+=gain;
+  state._hv=(state._hv||0)+gain;
+  toast('出售 '+c.name+' x'+amt+' +'+gain+'金币');
+  checkUnlock();
+  save(); openShop(); render();
+}
+
+function openBag(){
+  let html='<h2>背包</h2>';
+  html+='<h3 style="font-size:14px;margin:8px 0 4px">种子</h3>';
+  let has=false;
+  CROPS.forEach(c=>{
+    const cnt=state.invSeeds[c.id]||0;
+    if(cnt>0){ has=true; html+=`<div class="item"><div class="left"><span class="emoji">${c.emoji}</span><div>${c.name}种子 x${cnt}</div></div></div>`; }
+  });
+  if(!has) html+='<div class="note">没有种子。</div>';
+  html+='<h3 style="font-size:14px;margin:12px 0 4px">作物</h3>';
+  has=false;
+  CROPS.forEach(c=>{
+    const cnt=state.invCrops[c.id]||0;
+    if(cnt>0){ has=true; html+=`<div class="item"><div class="left"><span class="emoji">${c.emoji}</span><div>${c.name} x${cnt}</div></div></div>`; }
+  });
+  if(!has) html+='<div class="note">没有作物。</div>';
+  html+=`<button class="btn close" style="margin-top:10px" onclick="hideModal()">关闭</button>`;
+  showModal(html);
+}
+
+document.getElementById('btnShop').onclick=openShop;
+document.getElementById('btnBag').onclick=openBag;
+document.getElementById('btnSave').onclick=()=>{ save(); toast('已保存 💾'); };
+document.getElementById('btnReset').onclick=()=>{
+  if(!confirm('确定重新开始？存档将清空。')) return;
+  localStorage.removeItem('farm_save');
+  initFresh();
+  toast('新游戏开始');
+  render();
+};
+
+// init
+if(!load()){ initFresh(); }
+render();
+setInterval(()=>{ render(); },1000);
+// auto save
+setInterval(save,5000);
+</script>
+</body>
+</html>
