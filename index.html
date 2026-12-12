@@ -19,11 +19,13 @@
   body { background: #0b2e1f; color: #fff7ea; font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
          display: flex; flex-direction: column; align-items: center; padding: 16px 10px 40px;
          background-image: radial-gradient(#1d5c3a 1.5px, transparent 1.5px); background-size: 22px 22px; }
-  h1 { font-size: 26px; color: #ffd23e; text-shadow: 2px 2px 0 #b91c1c; letter-spacing: 2px; }
-  .sub { color: #bbf7d0; font-size: 13px; margin: 6px 0 4px; }
-  .stats { font-size: 13px; color: #ffd98a; margin-bottom: 10px; }
+  h1 { font-size: clamp(20px, 5.8vw, 26px); color: #ffd23e; text-shadow: 2px 2px 0 #b91c1c; letter-spacing: 1px;
+       text-align: center; max-width: 94vw; }
+  .sub { color: #bbf7d0; font-size: 13px; margin: 6px 0 4px; text-align: center; max-width: 94vw; }
+  .stats { font-size: 13px; color: #ffd98a; margin-bottom: 10px; text-align: center; max-width: 94vw; }
+  @media (max-width: 560px) { body { padding-top: 52px; } }
   /* ===== machine ===== */
-  .machine { width: 320px; margin-top: 6px; }
+  .machine { width: 320px; max-width: 94vw; margin-top: 6px; }
   .dome { height: 190px; border: 6px solid #dc2626; border-bottom: none; border-radius: 160px 160px 12px 12px;
           background: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.05));
           position: relative; overflow: hidden; }
@@ -44,7 +46,7 @@
   #pullBtn:disabled { filter: grayscale(.6); opacity: .6; cursor: wait; }
   .hint { font-size: 12px; color: #ffe3ae; margin-top: 9px; min-height: 16px; }
   /* ===== reveal ===== */
-  #reveal { display: none; margin-top: 18px; width: 320px; text-align: center; }
+  #reveal { display: none; margin-top: 18px; width: 320px; max-width: 94vw; text-align: center; }
   .capsule { font-size: 74px; cursor: pointer; animation: shake .5s ease-in-out 2; display: inline-block; }
   @keyframes shake { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-13deg); } 75% { transform: rotate(13deg); } }
   .card { border-radius: 14px; padding: 16px 12px; margin-top: 8px; background: #123f2a; border: 3px solid #888; }
@@ -74,7 +76,8 @@
   .cell .stock { position: absolute; top: 6px; left: 8px; font-size: 10px; color: #ffd98a; }
   /* ===== player ===== */
   #playerWrap { display: none; width: min(720px, 96vw); margin-top: 22px; text-align: center; }
-  #playerBar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  #playerBar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;
+               flex-wrap: wrap; gap: 8px; }
   #playerTitle { font-size: 17px; font-weight: bold; color: #ffd98a; }
   #closePlayer { background: #ff5b4d; color: #fff; border: none; padding: 6px 16px; border-radius: 999px;
                  font-weight: bold; cursor: pointer; }
@@ -150,7 +153,7 @@ const I18N = {
     challengeScore:(t,sc)=>`🏆 有人在《${t}》拿了 ${sc} 分，你能超过吗？`,
     challengePlain:t=>`🏆 有人挑战你玩《${t}》，来试试！`, langBtn:'EN' },
   en: { title:'🎄 Christmas Gacha Machine', docTitle:'🎄 Christmas Gacha Machine · 圣诞扭蛋机',
-    sub:'Christmas edition · 100 mini-games to collect · luck decides your pull', pull:'Pull!',
+    sub:'Christmas edition · 100 mini-games · luck decides your pull', pull:'Pull!',
     hint0:'Tap the button and a capsule drops!', shelf:'📚 My Collection', close:'✖ Close', share:'🔗 Share challenge',
     copied:'✅ Challenge link copied — send it to a friend!', capsule:'Tap to open', stock:'Coming soon', unknown:'???',
     stats:(t,c,k)=>`${t} games · Collected ${c}/${t} · 🍪 Cookies ${k}`,
