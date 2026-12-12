@@ -149,7 +149,8 @@
         操作说明：<br>
         • 点击「✓ 对」表示陈述为真，「✗ 错」表示陈述为假。<br>
         • 手机触屏直接点按钮；键盘也可用 A / ← 键选「对」，D / → 键选「错」。<br>
-        • 答对 +10 分，连续答对有连击奖励；答错重置连击。<br>
+        • 答对 +10 分，连续答对有连击奖励；答错 -5 分并重置连击。<br>
+        • 每次作答后锁定 0.3 秒，防止连点刷分；真假题约各占一半，乱按「对」拿不到高分。<br>
         • 60 秒内尽可能多地答对。
       </div>
     </div>
@@ -181,78 +182,78 @@
 
 <script>
 const statements = [
-  {q:"地球是太阳系的一颗行星。", a:true},
-  {q:"水的化学式是 H2O。", a:true},
-  {q:"一年有 12 个月。", a:true},
+  {q:"地球是太阳系中最大的行星。", a:false},
+  {q:"水的化学式是 CO2。", a:false},
+  {q:"一年有 13 个月。", a:false},
   {q:"太阳从西边升起。", a:false},
   {q:"企鹅会飞。", a:false},
-  {q:"中国的首都是北京。", a:true},
+  {q:"中国的首都是上海。", a:false},
   {q:"鲸鱼是鱼类。", a:false},
   {q:"人类有四条腿。", a:false},
-  {q:"光速比声速快。", a:true},
+  {q:"声速比光速快。", a:false},
   {q:"金星是离太阳最近的行星。", a:false},
   {q:"1 + 1 = 3。", a:false},
   {q:"北京故宫位于西安。", a:false},
-  {q:"蜜蜂会酿蜜。", a:true},
+  {q:"蜜蜂会产奶。", a:false},
   {q:"鸵鸟会飞。", a:false},
-  {q:"月球绕地球转动。", a:true},
-  {q:"水在 0℃ 结冰。", a:true},
-  {q:"鲸鱼是哺乳动物。", a:true},
-  {q:"植物进行光合作用。", a:true},
-  {q:"人类的 DNA 是双螺旋结构。", a:true},
-  {q:"太平洋是世界上最大的海洋。", a:true},
+  {q:"地球绕月球转动。", a:false},
+  {q:"水在 100℃ 结冰。", a:false},
+  {q:"鲸鱼是爬行动物。", a:false},
+  {q:"所有的植物都会开花。", a:false},
+  {q:"人类的 DNA 是单链结构。", a:false},
+  {q:"大西洋是世界上最大的海洋。", a:false},
   {q:"非洲是世界上最大的洲。", a:false},
-  {q:"埃菲尔铁塔位于巴黎。", a:true},
-  {q:"长城在中国。", a:true},
+  {q:"埃菲尔铁塔位于伦敦。", a:false},
+  {q:"长城在日本。", a:false},
   {q:"猫是爬行动物。", a:false},
-  {q:"鸟类有羽毛。", a:true},
-  {q:"鱼类用鳃呼吸。", a:true},
-  {q:"昆虫有六条腿。", a:true},
-  {q:"蜘蛛有八条腿。", a:true},
+  {q:"鸟类没有羽毛。", a:false},
+  {q:"鱼类用肺呼吸。", a:false},
+  {q:"昆虫有八条腿。", a:false},
+  {q:"蜘蛛有六条腿。", a:false},
   {q:"蜘蛛是昆虫。", a:false},
-  {q:"青蛙是两栖动物。", a:true},
-  {q:"蛇是冷血动物。", a:true},
-  {q:"企鹅生活在南极。", a:true},
-  {q:"北极熊生活在北极。", a:true},
-  {q:"骆驼生活在沙漠。", a:true},
+  {q:"青蛙是爬行动物。", a:false},
+  {q:"蛇是温血动物。", a:false},
+  {q:"企鹅生活在北极。", a:false},
+  {q:"北极熊生活在南极。", a:false},
+  {q:"骆驼生活在海洋里。", a:false},
   {q:"海豚是鱼类。", a:false},
   {q:"鲨鱼是哺乳动物。", a:false},
-  {q:"企鹅会游泳。", a:true},
-  {q:"老虎是食肉动物。", a:true},
-  {q:"牛是食草动物。", a:true},
-  {q:"熊猫吃竹子。", a:true},
-  {q:"老鹰是猛禽。", a:true},
-  {q:"鸵鸟是鸟。", a:true},
+  {q:"企鹅不会游泳。", a:false},
+  {q:"老虎是食草动物。", a:false},
+  {q:"牛是食肉动物。", a:false},
+  {q:"熊猫主要吃肉。", a:false},
+  {q:"老鹰是食草动物。", a:false},
+  {q:"鸵鸟是哺乳动物。", a:false},
   {q:"鸵鸟会跑。", a:true},
   {q:"蝙蝠是鸟类。", a:false},
-  {q:"蝙蝠会飞。", a:true},
-  {q:"鲸鱼会喷水。", a:true},
-  {q:"海马是鱼。", a:true},
-  {q:"章鱼有八条触手。", a:true},
-  {q:"蜗牛有壳。", a:true},
+  {q:"蝙蝠不会飞。", a:false},
+  {q:"鲸鱼会飞。", a:false},
+  {q:"海马是哺乳动物。", a:false},
+  {q:"章鱼有四条触手。", a:false},
+  {q:"蜗牛没有壳。", a:false},
   {q:"蜗牛是昆虫。", a:false},
   {q:"蜘蛛织网。", a:true},
-  {q:"蜻蜓是昆虫。", a:true},
-  {q:"蟋蟀会叫。", a:true},
+  {q:"蜻蜓是鸟类。", a:false},
+  {q:"蟋蟀不会叫。", a:false},
   {q:"蚯蚓是昆虫。", a:false},
-  {q:"蚯蚓会松土。", a:true},
-  {q:"蜗牛爬得慢。", a:true},
-  {q:"乌龟有壳。", a:true},
-  {q:"乌龟是爬行动物。", a:true},
-  {q:"蛇会脱皮。", a:true},
-  {q:"鳄鱼是爬行动物。", a:true},
-  {q:"恐龙已灭绝。", a:true},
-  {q:"鸟类由恐龙演化而来。", a:true},
-  {q:"人类是哺乳动物。", a:true},
-  {q:"成年人有 206 块骨头。", a:true},
-  {q:"人类心脏有四个腔。", a:true},
-  {q:"人类有两只肺。", a:true},
+  {q:"蚯蚓会飞。", a:false},
+  {q:"蜗牛爬得很快。", a:false},
+  {q:"乌龟没有壳。", a:false},
+  {q:"乌龟是哺乳动物。", a:false},
+  {q:"蛇不会脱皮。", a:false},
+  {q:"鳄鱼是哺乳动物。", a:false},
+  {q:"恐龙还活着。", a:false},
+  {q:"鸟类是从鱼直接演化来的。", a:false},
+  {q:"人类是爬行动物。", a:false},
+  {q:"成年人有 106 块骨头。", a:false},
+  {q:"人类心脏有两个腔。", a:false},
+  {q:"人类有一只肺。", a:false},
   {q:"人类的肝脏在身体左侧。", a:false},
   {q:"人类是双足动物。", a:true},
-  {q:"人类需要睡眠。", a:true},
-  {q:"人类需要氧气。", a:true},
-  {q:"人类体温约 37℃。", a:true},
-  {q:"人类血液是红色的。", a:true},
+  {q:"人类不需要睡眠。", a:false},
+  {q:"人类不需要氧气。", a:false},
+  {q:"人类体温约 50℃。", a:false},
+  {q:"人类血液是蓝色的。", a:false},
   {q:"人类有 AB 血型。", a:true},
   {q:"人类最小的骨头在耳朵里。", a:true},
   {q:"人类最大的骨头是股骨。", a:true},
@@ -262,7 +263,6 @@ const statements = [
   {q:"人类有嗅觉。", a:true},
   {q:"人类会做梦。", a:true},
   {q:"人类会笑。", a:true},
-  {q:"人类会哭。", a:true},
   {q:"人类会使用工具。", a:true},
   {q:"人类会说话。", a:true},
   {q:"0 是偶数。", a:true},
@@ -324,7 +324,7 @@ const statements = [
   {q:"热带雨林降雨多。", a:true},
   {q:"海洋覆盖地球大部分。", a:true},
   {q:"淡水占地球水资源大部分。", a:false},
-  {q:"人类只用淡水。", a:true},
+  {q:"人类只使用淡水，从不用海水。", a:false},
   {q:"冰川是淡水。", a:true},
   {q:"河流流向海洋。", a:true},
   {q:"湖泊是静止的水。", a:true},
@@ -344,6 +344,7 @@ const statements = [
 ];
 
 let score = 0, combo = 0, maxCombo = 0, timeLeft = 60;
+let locked = false; // 300ms 作答锁定，防止连点刷分
 let timer = null, playing = false, lastIdx = -1;
 let best = parseInt(localStorage.getItem('zj_best') || '0', 10) || 0;
 
@@ -402,7 +403,9 @@ function tick() {
 }
 
 function answer(userTrue) {
-  if (!playing) return;
+  if (!playing || locked) return;
+  locked = true;
+  setTimeout(() => { locked = false; }, 300);
   const correct = (userTrue === current.a);
   if (correct) {
     combo++;
@@ -416,7 +419,9 @@ function answer(userTrue) {
   } else {
     combo = 0;
     comboValue.textContent = 0;
-    feedback.textContent = '✗ 错误 连击重置';
+    score = Math.max(0, score - 5);
+    scoreValue.textContent = score;
+    feedback.textContent = '✗ 错误 -5 分 连击重置';
     feedback.className = 'feedback wrong';
   }
   showStatement();

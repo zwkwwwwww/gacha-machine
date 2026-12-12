@@ -38,23 +38,26 @@ button.danger{background:linear-gradient(135deg,#ff6b6b,#cc3333);color:#fff}
   <div class="grid" id="grid"></div>
   <div class="controls">
     <button id="buyBtn">购买彩票</button>
-    <button id="revealBtn" class="secondary">全部刮开</button>
-    <button id="resetBtn" class="danger">重置游戏</button>
+    <button id="revealBtn" class="secondary">全部刮开（20金币）</button>
+    <button id="resetBtn" class="danger">重置游戏（200金币）</button>
   </div>
   <div class="result" id="result"></div>
   <div class="help">
-    操作说明：点击「购买彩票」花费100金币开始一局。用鼠标拖动或手指滑动在每个格子上刮开银色涂层， reveal 底下的奖品图。刮开全部格子或点击「全部刮开」后自动判定：任意图出现3次及以上即中奖，奖金按最高价值图计算。触屏可直接滑动刮开。金币不足时可点击「重置游戏」恢复初始金币。
+    操作说明：点击「购买彩票」花费100金币开始一局。用鼠标拖动或手指滑动在每个格子上刮开银色涂层， reveal 底下的奖品图。刮开全部格子或点击「全部刮开」（花费20金币）后自动判定：任意图出现3次及以上即中奖，奖金按最高价值图计算。触屏可直接滑动刮开。奖金期望约62金币/张，小奖多、大奖少，长期玩会亏，别上头。「重置游戏」只清空当前票面，不补金币，还要花200金币——金币花光就是破产，没有免费补给。
   </div>
 </div>
 <script>
 const SYMBOLS = [
-  {emoji:'🍒', prize:200, weight:30},
-  {emoji:'🍋', prize:300, weight:25},
-  {emoji:'🍇', prize:500, weight:20},
-  {emoji:'🍀', prize:1000, weight:12},
-  {emoji:'💎', prize:2000, weight:8},
-  {emoji:'7️⃣', prize:5000, weight:5},
+  {emoji:'🍒', prize:30, weight:35},
+  {emoji:'🍋', prize:50, weight:25},
+  {emoji:'🍇', prize:80, weight:18},
+  {emoji:'🍀', prize:150, weight:12},
+  {emoji:'💎', prize:300, weight:7},
+  {emoji:'7️⃣', prize:800, weight:3},
 ];
+// 期望回报约 62 金币 / 张（票价 100），中奖率高但多是小奖，长期玩金币会越玩越少，别上头
+const REVEAL_ALL_COST = 20;
+const RESET_COST = 200;
 const TICKET_PRICE = 100;
 let coins = 1000;
 let ticket = null;
@@ -200,6 +203,9 @@ function setupScratch(cellObj){
 
 function revealAll(){
   if(!gameActive || evaluated) return;
+  if(coins < REVEAL_ALL_COST){ resultEl.textContent = '金币不足 20，无法全部刮开，请手动刮。'; return; }
+  coins -= REVEAL_ALL_COST;
+  updateCoins();
   cells.forEach(c => {
     if(!c.revealed){
       c.revealed = true;
@@ -234,7 +240,7 @@ function evaluate(){
 }
 
 function buyTicket(){
-  if(coins < TICKET_PRICE){ resultEl.textContent = '金币不足，请重置游戏。'; return; }
+  if(coins < TICKET_PRICE){ resultEl.textContent = coins < RESET_COST ? '金币不足，已破产！连重置的 200 金币都没有了。' : '金币不足 100，买不起票了，可花 200 金币重置清空票面。'; return; }
   coins -= TICKET_PRICE;
   updateCoins();
   ticket = Array.from({length:9}, randomSymbol);
@@ -244,7 +250,9 @@ function buyTicket(){
 }
 
 function resetGame(){
-  coins = 1000;
+  // 重置不再免费补 1000：只清空票面，还要花 200 金币，金币花光即破产
+  if(coins < RESET_COST){ resultEl.textContent = '金币不足 200，无法重置，已破产。'; return; }
+  coins -= RESET_COST;
   ticket = null;
   gameActive = false;
   evaluated = false;
@@ -253,16 +261,18 @@ function resetGame(){
   revealedCount = 0;
   updateCoins();
   updateScratched();
-  resultEl.textContent = '游戏已重置。';
+  resultEl.textContent = '游戏已重置，花费 200 金币，票面已清空（不补金币）。';
 }
 
 document.getElementById('buyBtn').addEventListener('click', buyTicket);
 document.getElementById('revealBtn').addEventListener('click', revealAll);
 document.getElementById('resetBtn').addEventListener('click', resetGame);
 
-// init
-resetGame();
-coins = 1000; updateCoins();
+// init：只清空票面，不扣重置费
+gridEl.innerHTML = '';
+cells = [];
+coins = 1000; updateCoins(); updateScratched();
+resultEl.textContent = '初始金币 1000，买票开刮吧！';
 </script>
 </body>
 </html>

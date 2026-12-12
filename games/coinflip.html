@@ -42,7 +42,7 @@
   .sub{color:var(--muted);font-size:13px;}
 
   .scoreboard{
-    display:grid;grid-template-columns:repeat(4,1fr);gap:8px;
+    display:grid;grid-template-columns:repeat(5,1fr);gap:8px;
   }
   .stat{
     background:linear-gradient(180deg,var(--card),#16203a);
@@ -152,7 +152,7 @@
 
   <header>
     <h1>抛硬币猜正反</h1>
-    <div class="sub">先猜正反，再抛硬币 · 猜对加分 · 挑战最长连对纪录</div>
+    <div class="sub">10 次抛掷 · 先到 50 分获胜 · 猜对加分 · 挑战最长连对纪录</div>
   </header>
 
   <div class="scoreboard">
@@ -160,6 +160,7 @@
     <div class="stat"><div class="v" id="sBest">0</div><div class="k">最高分</div></div>
     <div class="stat"><div class="v" id="sStreak">0</div><div class="k">当前连对</div></div>
     <div class="stat"><div class="v" id="sMax">0</div><div class="k">最长连对</div></div>
+    <div class="stat"><div class="v" id="sRound">0/10</div><div class="k">回合</div></div>
   </div>
 
   <div class="best">
@@ -193,7 +194,7 @@
     2. 点击 <span class="k">抛硬币</span>（或键盘 <span class="k">空格</span> / <span class="k">↑↓←→</span>）让硬币旋转落定。<br>
     3. 猜对 <b>+10 分</b>，连对额外奖励：连对 2 连击 +5、3 连击 +10、4 连击 +15……每多一连额外 +5 分。<br>
     4. 猜错扣 <b>5 分</b>，连对归零，但最长连对纪录会被永久保存（刷新不丢，存本地）。<br>
-    5. 想重新挑战，点击 <span class="k">重新开始</span> 会清空当前分数与纪录。
+    5. 每局限 <b>10 次</b>抛掷，先到 <b>50 分</b>即获胜；10 次抛完未到 50 分则失败。想重新挑战，点击 <span class="k">重新开始</span> 会清空当前分数与纪录。
   </div>
 
 </div>
@@ -205,7 +206,7 @@
   var el = function(id){ return document.getElementById(id); };
   var coin = el('coin'), result = el('result'),
       sScore = el('sScore'), sBest = el('sBest'), sStreak = el('sStreak'),
-      sMax = el('sMax'), sRec = el('sRec'), dots = el('dots'),
+      sMax = el('sMax'), sRec = el('sRec'), sRound = el('sRound'), dots = el('dots'),
       btnHead = el('btnHead'), btnTail = el('btnTail'),
       btnFlip = el('btnFlip'), btnReset = el('btnReset');
 
@@ -221,6 +222,7 @@
     bestScore: 0,      // 历史最高分
     round: 0,
     busy: false,
+    over: false,
     history: []
   };
 
@@ -246,6 +248,7 @@
     sStreak.textContent = state.streak;
     sMax.textContent = state.maxStreak;
     sRec.textContent = state.record;
+    sRound.textContent = state.round + '/10';
     btnHead.classList.toggle('sel', state.guess==='head');
     btnTail.classList.toggle('sel', state.guess==='tail');
 
@@ -271,7 +274,7 @@
   }
 
   function setGuess(g){
-    if(state.busy) return;
+    if(state.busy || state.over) return;
     state.guess = g;
     coin.textContent = (g==='head') ? '正' : '反';
     result.innerHTML = '已选择：<span style="color:'+(g==='head'?'var(--gold)':'var(--blue)')+'">'+(g==='head'?'正面 ▲':'反面 ▼')+'</span><span class="tip">现在点击「抛硬币」</span>';
@@ -279,7 +282,7 @@
   }
 
   function flip(){
-    if(state.busy) return;
+    if(state.busy || state.over) return;
     if(!state.guess){
       result.innerHTML = '<span style="color:var(--red)">请先猜正反面！</span><span class="tip">点击上面的「正面 ▲」或「反面 ▼」</span>';
       btnHead.classList.add('wrong');
@@ -329,13 +332,13 @@
         state.record = state.maxStreak;
         result.innerHTML = '🎉 恭喜！新纪录！连对 <span style="color:var(--gold)">'+state.record+'</span> 次<span class="tip">获得 +'+gained+' 分</span>';
       }else{
-        result.innerHTML = '✅ 猜对了！硬币是 <span style="color:'+(isHead?'var(--gold)':'var(--blue')+'">'+(isHead?'正面':'反面')+'</span><span class="tip">获得 +'+gained+' 分 · 连对 '+state.streak+' 次</span>';
+        result.innerHTML = '✅ 猜对了！硬币是 <span style="color:'+(isHead?'var(--gold)':'var(--blue)')+'">'+(isHead?'正面':'反面')+'</span><span class="tip">获得 +'+gained+' 分 · 连对 '+state.streak+' 次</span>';
       }
     }else{
       state.streak = 0;
       gained = -5;
       state.score = Math.max(0, state.score - 5);
-      result.innerHTML = '❌ 猜错了…硬币是 <span style="color:'+(isHead?'var(--gold)':'var(--blue')+'">'+(isHead?'正面':'反面')+'</span><span class="tip">扣 5 分 · 连对归零</span>';
+      result.innerHTML = '❌ 猜错了…硬币是 <span style="color:'+(isHead?'var(--gold)':'var(--blue)')+'">'+(isHead?'正面':'反面')+'</span><span class="tip">扣 5 分 · 连对归零</span>';
     }
 
     if(state.score > state.bestScore) state.bestScore = state.score;
@@ -346,7 +349,20 @@
     render();
 
     state.busy = false;
+    if(state.score >= 50){ endGame(true); return; }
+    if(state.round >= 10){ endGame(false); return; }
     btnFlip.disabled = false; btnHead.disabled = false; btnTail.disabled = false;
+  }
+
+  function endGame(win){
+    state.over = true;
+    btnFlip.disabled = true; btnHead.disabled = true; btnTail.disabled = true;
+    if(win){
+      result.innerHTML = '🏆 你赢了！<span class="tip">10 次内先到 50 分 · 最终得分 '+state.score+' · 点击「重新开始」再来一局</span>';
+    }else{
+      result.innerHTML = '😢 10 次抛完未到 50 分，失败了…<span class="tip">最终得分 '+state.score+' · 点击「重新开始」再来一局</span>';
+    }
+    render();
   }
 
   function reset(){
@@ -356,6 +372,7 @@
     state.maxStreak = 0;
     state.round = 0;
     state.busy = false;
+    state.over = false;
     state.history = [];
     coin.textContent = '正';
     coin.classList.remove('spin','flip');

@@ -42,6 +42,7 @@
   }
   @keyframes pop { 0%{transform:scale(.7)} 60%{transform:scale(1.12)} 100%{transform:scale(1)} }
   .cell.shake { animation:shake .35s; }
+  .cell.hintnum{color:#ffd75e;font-weight:bold;}
   @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
   .hint { font-size:12px; opacity:.75; text-align:center; margin-top:10px; line-height:1.7; }
   button {
@@ -82,14 +83,14 @@
       <span>已挖：<b id="dugTxt">0</b>/25</span>
     </div>
     <div class="bar-wrap"><div class="bar" id="bar"></div></div>
-    <div class="bar-label" id="tip">挖到宝藏得金币，掉进地洞会额外消耗 3 点体力！</div>
+    <div class="bar-label" id="tip">挖到宝藏得金币，掉进地洞会额外消耗 3 点体力！挖到空地会显示周围 8 格有几个宝藏，顺着数字找！</div>
   </div>
 
   <div id="grid"></div>
   <div id="log"></div>
   <div class="hint">
-    💰 金币 +10　💎 宝石 +30　🎁 宝箱 +50　🕳️ 地洞 -3 体力　⬜ 空<br>
-    每挖一格消耗 1 点体力，体力用完即结算，尽量多挖宝少踩坑！
+    💰 金币 +10　💎 宝石 +30　🎁 宝箱 +50　🕳️ 地洞 -3 体力　🔢 空地数字 = 周围 8 格宝藏数<br>
+    每挖一格消耗 1 点体力，体力用完即结算，尽量多挖宝少踩坑！数字越大，旁边宝藏越多。
   </div>
   <button id="restartBtn">重新开始</button>
 
@@ -153,6 +154,19 @@
     el('overlay').style.display = 'flex';
   }
 
+  function isTreasure(t){ return t==='coin'||t==='gem'||t==='chest'; }
+
+  function adjTreasureCount(idx){
+    var r=Math.floor(idx/SIZE), c=idx%SIZE, n=0;
+    for(var dr=-1;dr<=1;dr++)for(var dc=-1;dc<=1;dc++){
+      if(!dr&&!dc) continue;
+      var rr=r+dr, cc=c+dc;
+      if(rr<0||rr>=SIZE||cc<0||cc>=SIZE) continue;
+      if(isTreasure(grid[rr*SIZE+cc])) n++;
+    }
+    return n;
+  }
+
   function dig(idx, cell){
     if(!playing || cell.classList.contains('dug')) return;
     var type = grid[idx];
@@ -172,7 +186,10 @@
     } else if(type === 'chest'){
       score += 50; log('🎉 神秘宝箱！+50 金币！', '#a4ff8a');
     } else {
-      log('只有普通的泥土……');
+      var n = adjTreasureCount(idx);
+      cell.textContent = n>0 ? String(n) : '·';
+      cell.classList.add('hintnum');
+      log(n>0 ? ('空地，周围 8 格有 '+n+' 个宝藏，往数字大的方向挖！') : '空地，周围 8 格没有宝藏，换个地方挖吧。');
     }
 
     updateUI();

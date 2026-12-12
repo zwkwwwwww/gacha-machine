@@ -200,10 +200,12 @@ function makePlatforms(){
   }
 }
 function currentPlatformIndex(){
-  // 找到玩家脚下最高的已生成平台索引
-  let idx=0;
+  // 找到玩家脚下最近的平台：y 最大且 <= 玩家 y+4 的那个
+  // （平台 y 向上递减；旧写法取“最后一个 y-4 <= 玩家 y”的平台，
+  //  因上方平台 y 都更小，恒返回最后一个平台 119，无法落地）
+  let idx=0, bestY=-Infinity;
   for(let i=0;i<platforms.length;i++){
-    if(player.y >= platforms[i].y - 4) idx=i;
+    if(platforms[i].y <= player.y + 4 && platforms[i].y > bestY){ bestY=platforms[i].y; idx=i; }
   }
   return idx;
 }

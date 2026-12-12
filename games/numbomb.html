@@ -94,6 +94,8 @@
   .turn.pc { color: #ffb0b0; }
 
   .pad { flex: 0 0 auto; }
+  .echo { text-align:center; font-size:15px; padding:6px 0 2px; color:#ffd166; }
+  .echo b { font-size:19px; letter-spacing:2px; }
   .numpad { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
   .numpad button {
     padding: 12px 0; font-size: 20px; font-weight: 700;
@@ -180,6 +182,7 @@
   </div>
 
   <div class="pad">
+    <div class="echo">你输入的数字：<b id="inputEcho">—</b></div>
     <div class="numpad">
       <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
       <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
@@ -248,7 +251,11 @@
   const el = id => document.getElementById(id);
   const logBox = el('log'), loEl=el('lo'), hiEl=el('hi'), barFill=el('barfill'),
         bombIcon=el('bombicon'), turnEl=el('turn'), bombEl=el('bomb'),
-        livesEl=el('lives'), myCountEl=el('mycount'), pcCountEl=el('pccount');
+        livesEl=el('lives'), myCountEl=el('mycount'), pcCountEl=el('pccount'),
+        inputEchoEl=el('inputEcho');
+
+  // 输入回显：只显示玩家自己敲的数字，不泄露炸弹
+  function updateEcho(){ inputEchoEl.textContent = input==='' ? '—' : input; }
 
   let bomb=0, lo=LO, hi=HI, myTurn=true, myLeft=MY_LIVES, pcLeft=PC_LIVES,
  myGuesses=0, pcGuesses=0, input='', over=false, started=false, timer=null;
@@ -267,11 +274,19 @@
     const span=hi-lo+1;
     const total=HI-LO+1;
     barFill.style.width=((span/total)*100)+'%';
-    bombIcon.style.left=(((bomb-lo+1)/total)*100)+'%';
-    bombEl.textContent = started? bomb : '?';
+    // 炸弹数和炸弹图标位置在揭晓前一律不泄露：只在游戏结束（over）时显示
+    if(over){
+      bombIcon.style.display='';
+      bombIcon.style.left=(((bomb-lo+1)/total)*100)+'%';
+      bombEl.textContent = bomb;
+    } else {
+      bombIcon.style.display='none';
+      bombEl.textContent = '?';
+    }
     livesEl.textContent=myLeft;
     myCountEl.textContent=myGuesses;
     pcCountEl.textContent=pcGuesses;
+    updateEcho();
   }
 
   function setTurn(txt, cls){ turnEl.textContent=txt; turnEl.className='turn '+(cls||''); }
@@ -293,9 +308,9 @@
     if(over || !started) return;
     if(input===''){ log('⚠️ 请先输入一个数字。','sys'); return; }
     const g=parseInt(input,10);
-    if(isNaN(g)){ log('⚠️ 输入无效。','sys'); input=''; return; }
-    if(g<lo||g>hi){ log('⚠️ '+g+' 不在当前范围 '+lo+'~'+hi+' 内。','sys'); input=''; return; }
-    input='';
+    if(isNaN(g)){ log('⚠️ 输入无效。','sys'); input=''; updateEcho(); return; }
+    if(g<lo||g>hi){ log('⚠️ '+g+' 不在当前范围 '+lo+'~'+hi+' 内。','sys'); input=''; updateEcho(); return; }
+    input=''; updateEcho();
     if(myTurn){
       myGuesses++; myLeft--;
       updateHUD();
@@ -324,10 +339,10 @@
 
   function pcTurn(){
     if(over) return;
-    // 电脑不会选到确定的炸弹：它排除两端与已知危险区，猜测最有把握的中位附近    let candidates=[];
+    // 电脑只在当前已知范围 [lo,hi] 内猜，中位附近信息量最大；
+    // 不排除炸弹数——它也可能踩中，否则电脑永远不会输
+    let candidates=[];
     for(let n=lo;n<=hi;n++) candidates.push(n);
-    // 排除边界（电脑用"缩小范围"策略时通常会避免最外侧，但为公平起见它只在安全区猜）
-    candidates = candidates.filter(n=>n!==bomb);
     if(candidates.length===0){ loseByPlayer(bomb); return; }
     // 优先猜中位数附近（信息量最大）
     candidates.sort((a,b)=>{
@@ -339,8 +354,6 @@
     let pick;
     const idx = candidates.length>=3 ? 1 : 0;
     pick = candidates[idx];
-    // 若中位恰好是炸弹（信息最大）则放弃，取旁边的
-    if(pick===bomb) pick = candidates.find(n=>n!==bomb);
 
     pcGuesses++; pcLeft--;
     updateHUD();
@@ -379,6 +392,7 @@
     el('endTitle').textContent=title;
     el('endDesc').innerHTML=desc;
     el('ovEnd').classList.add('show');
+    updateHUD(); // 结束时揭晓炸弹数和炸弹图标位置
   }
   function openOv(id){ el(id).classList.add('show'); }
   function closeOv(id){ el(id).classList.remove('show'); }
@@ -388,9 +402,10 @@
     b.addEventListener('click',()=>{
       const k=b.dataset.k;
       if(k==='ok'){ submitGuess(); return; }
-      if(k==='del'){ input=input.slice(0,-1); return; }
+      if(k==='del'){ input=input.slice(0,-1); updateEcho(); return; }
       if(input.length>=3) input=input.slice(1);
       input+=k;
+      updateEcho();
     });
   });
 
@@ -402,11 +417,12 @@
     if(/^[0-9]$/.test(e.key)){
       if(input.length>=3) input=input.slice(1);
       input+=e.key;
+      updateEcho();
       e.preventDefault();
     } else if(e.key==='Enter'){
       submitGuess(); e.preventDefault();
     } else if(e.key==='Backspace'){
-      input=input.slice(0,-1); e.preventDefault();
+      input=input.slice(0,-1); updateEcho(); e.preventDefault();
     } else if(e.key==='r'||e.key==='R'){
       startGame();
     }

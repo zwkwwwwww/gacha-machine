@@ -115,26 +115,34 @@
     justify-content: center;
     position: relative;
   }
-  #clickBtn {
-    width: 220px;
-    height: 220px;
+  .target {
+    position: absolute;
+    width: 68px;
+    height: 68px;
     border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #ff8e53, #ff6b6b 40%, #c92a2a 100%);
-    box-shadow: 0 0 0 8px rgba(255,107,107,0.15), 0 20px 40px rgba(255,107,107,0.45), inset 0 -10px 20px rgba(0,0,0,0.25);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 26px;
-    font-weight: 800;
-    color: #fff;
-    text-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    font-size: 34px;
     cursor: pointer;
-    transition: transform .08s ease;
+    animation: popIn .18s ease-out;
+    touch-action: manipulation;
     -webkit-user-select: none;
     user-select: none;
+    z-index: 2;
   }
-  #clickBtn.pressed { transform: scale(0.88); }
-  #clickBtn.disabled { filter: grayscale(0.6); opacity: 0.6; pointer-events: none; }
+  @keyframes popIn { from { transform: scale(0); } to { transform: scale(1); } }
+  .target.good {
+    background: radial-gradient(circle at 35% 30%, #8ce99a, #40c057 45%, #2b8a3e 100%);
+    box-shadow: 0 0 0 6px rgba(107,207,127,0.25), 0 10px 24px rgba(64,192,87,0.5);
+  }
+  .target.good:active { transform: scale(0.85); }
+  .target.bomb {
+    background: radial-gradient(circle at 35% 30%, #ffa8a8, #fa5252 45%, #c92a2a 100%);
+    box-shadow: 0 0 0 6px rgba(255,107,107,0.25), 0 10px 24px rgba(250,82,82,0.5);
+  }
+  .target.bomb:active { transform: scale(0.85); }
+  .float.bad { color: #ff6b6b; }
   .ripple {
     position: absolute;
     border-radius: 50%;
@@ -185,7 +193,7 @@
   .rating-king { color: #ffd93d; text-shadow: 0 0 12px rgba(255,217,61,0.6); }
 
   @media (max-width: 420px) {
-    #clickBtn { width: 200px; height: 200px; font-size: 22px; }
+    .target { width: 60px; height: 60px; font-size: 30px; }
     .hud-box .value { font-size: 22px; }
   }
 </style>
@@ -194,23 +202,23 @@
 <div class="app">
   <header>
     <h1>疯狂点击王</h1>
-    <div class="sub">10 秒内狂点大按钮，冲上王者！</div>
+    <div class="sub">30 秒内点中移动目标，躲开炸弹，冲上王者！</div>
   </header>
 
   <section id="start" class="screen active">
     <div class="card">
       <h2>🎮 游戏说明</h2>
-      <p>在 <b>10 秒</b> 内尽可能多地点击中央的大按钮。时间结束后按点击次数评定段位：</p>
+      <p>在 <b>30 秒</b> 内，目标会随机出现在场上，点中绿色目标 <b>+1 分</b>，点中炸弹 <b>−3 分</b>，目标出现得越来越快、消失得越来越快。时间结束后按分数评定段位：</p>
       <ul>
-        <li>🥉 青铜：0–9 次</li>
-        <li>🥈 白银：10–19 次</li>
-        <li>🥇 黄金：20–29 次</li>
-        <li>💎 铂金：30–39 次</li>
-        <li>💠 钻石：40–49 次</li>
-        <li>🔥 大师：50–59 次</li>
-        <li>👑 王者：60 次以上</li>
+        <li>🥉 青铜：0–4 分</li>
+        <li>🥈 白银：5–9 分</li>
+        <li>🥇 黄金：10–14 分</li>
+        <li>💎 铂金：15–19 分</li>
+        <li>💠 钻石：20–24 分</li>
+        <li>🔥 大师：25–29 分</li>
+        <li>👑 王者：30 分以上</li>
       </ul>
-      <p style="margin-top:10px;">操作：点击/触摸大按钮，或按 <b>空格 / Enter</b>。手机端直接点击按钮即可。</p>
+      <p style="margin-top:10px;">操作：点击/触摸出现的目标；别碰炸弹！手机端直接点按即可。</p>
     </div>
     <button class="btn" id="startBtn">开始游戏</button>
   </section>
@@ -219,18 +227,16 @@
     <div class="hud">
       <div class="hud-box time">
         <div class="label">剩余时间</div>
-        <div class="value" id="timeVal">10.0</div>
+        <div class="value" id="timeVal">30.0</div>
       </div>
       <div class="hud-box count">
-        <div class="label">点击次数</div>
+        <div class="label">分数</div>
         <div class="value" id="countVal">0</div>
       </div>
     </div>
     <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
-    <div class="click-area" id="clickArea">
-      <div id="clickBtn" role="button" tabindex="0" aria-label="点击按钮">点我！</div>
-    </div>
-    <div class="hint">疯狂点击中央按钮，或按空格/Enter</div>
+    <div class="click-area" id="clickArea"></div>
+    <div class="hint">🟢 点中目标 +1 分　💣 点中炸弹 −3 分　目标越来越快！</div>
   </section>
 
   <section id="result" class="screen">
@@ -246,15 +252,15 @@
 
 <script>
 (function(){
-  const DURATION = 10000;
+  const DURATION = 30000;
   const ratings = [
-    { min: 0,  max: 9,  name: '青铜', emoji: '🥉', cls: 'rating-bronze', desc: '手速有待提升，继续练习！' },
-    { min: 10, max: 19, name: '白银', emoji: '🥈', cls: 'rating-silver', desc: '不错，继续加油！' },
-    { min: 20, max: 29, name: '黄金', emoji: '🥇', cls: 'rating-gold', desc: '手速不错，超越大多数人！' },
-    { min: 30, max: 39, name: '铂金', emoji: '💎', cls: 'rating-plat', desc: '反应敏捷，高手风范！' },
-    { min: 40, max: 49, name: '钻石', emoji: '💠', cls: 'rating-diamond', desc: '疾如闪电，令人惊叹！' },
-    { min: 50, max: 59, name: '大师', emoji: '🔥', cls: 'rating-master', desc: '超凡手速，接近极限！' },
-    { min: 60, max: Infinity, name: '王者', emoji: '👑', cls: 'rating-king', desc: '神乎其技，点击之王！' },
+    { min: 0,  max: 4,  name: '青铜', emoji: '🥉', cls: 'rating-bronze', desc: '手速有待提升，继续练习！' },
+    { min: 5,  max: 9,  name: '白银', emoji: '🥈', cls: 'rating-silver', desc: '不错，继续加油！' },
+    { min: 10, max: 14, name: '黄金', emoji: '🥇', cls: 'rating-gold', desc: '手速不错，超越大多数人！' },
+    { min: 15, max: 19, name: '铂金', emoji: '💎', cls: 'rating-plat', desc: '反应敏捷，高手风范！' },
+    { min: 20, max: 24, name: '钻石', emoji: '💠', cls: 'rating-diamond', desc: '疾如闪电，令人惊叹！' },
+    { min: 25, max: 29, name: '大师', emoji: '🔥', cls: 'rating-master', desc: '超凡手速，接近极限！' },
+    { min: 30, max: Infinity, name: '王者', emoji: '👑', cls: 'rating-king', desc: '神乎其技，点击之王！' },
   ];
 
   const startScreen = document.getElementById('start');
@@ -262,17 +268,16 @@
   const resultScreen = document.getElementById('result');
   const startBtn = document.getElementById('startBtn');
   const restartBtn = document.getElementById('restartBtn');
-  const clickBtn = document.getElementById('clickBtn');
   const clickArea = document.getElementById('clickArea');
   const timeVal = document.getElementById('timeVal');
   const countVal = document.getElementById('countVal');
   const progressBar = document.getElementById('progressBar');
 
   let state = 'idle'; // idle | playing | ended
-  let count = 0;
+  let score = 0, hits = 0, bombs = 0;
   let startTime = 0;
   let rafId = null;
-  let particles = [];
+  let spawnTimer = null;
 
   function show(screen) {
     [startScreen, gameScreen, resultScreen].forEach(s => s.classList.remove('active'));
@@ -281,109 +286,108 @@
 
   function startGame() {
     state = 'playing';
-    count = 0;
+    score = 0; hits = 0; bombs = 0;
     countVal.textContent = '0';
-    timeVal.textContent = '10.0';
+    timeVal.textContent = '30.0';
     progressBar.style.width = '100%';
-    clickBtn.classList.remove('disabled', 'pressed');
+    clickArea.innerHTML = '';
     show(gameScreen);
     startTime = performance.now();
+    scheduleSpawn();
     loop();
   }
 
-  function loop() {
+  function elapsed() { return performance.now() - startTime; }
+
+  function scheduleSpawn() {
     if (state !== 'playing') return;
-    const now = performance.now();
-    const elapsed = now - startTime;
-    const remaining = Math.max(0, DURATION - elapsed);
-    timeVal.textContent = (remaining / 1000).toFixed(1);
-    progressBar.style.width = (remaining / DURATION * 100) + '%';
-    if (remaining <= 0) {
-      endGame();
-      return;
-    }
-    rafId = requestAnimationFrame(loop);
+    // 目标出现越来越快：900ms -> 400ms
+    const interval = Math.max(400, 900 - elapsed() / DURATION * 500);
+    spawnTimer = setTimeout(() => { spawnTarget(); scheduleSpawn(); }, interval);
   }
 
-  function endGame() {
-    state = 'ended';
-    if (rafId) cancelAnimationFrame(rafId);
-    rafId = null;
-    clickBtn.classList.add('disabled');
-    const r = ratings.find(x => count >= x.min && count <= x.max);
-    document.getElementById('ratingEmoji').textContent = r.emoji;
-    const nameEl = document.getElementById('ratingName');
-    nameEl.textContent = r.name;
-    nameEl.className = 'rating-name ' + r.cls;
-    document.getElementById('finalScore').innerHTML = count + ' <span>次</span>';
-    document.getElementById('ratingDesc').textContent = r.desc;
-    show(resultScreen);
+  function spawnTarget() {
+    if (state !== 'playing') return;
+    const isBomb = Math.random() < 0.2;
+    const t = document.createElement('div');
+    t.className = 'target ' + (isBomb ? 'bomb' : 'good');
+    t.textContent = isBomb ? '💣' : '🎯';
+    const area = clickArea.getBoundingClientRect();
+    const size = 68;
+    const x = Math.random() * Math.max(10, area.width - size);
+    const y = Math.random() * Math.max(10, area.height - size);
+    t.style.left = x + 'px';
+    t.style.top = y + 'px';
+    // 目标停留越来越短：1300ms -> 700ms
+    const life = Math.max(700, 1300 - elapsed() / DURATION * 600);
+    const killTimer = setTimeout(() => t.remove(), life);
+    t.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (state !== 'playing') return;
+      clearTimeout(killTimer);
+      const rect = clickArea.getBoundingClientRect();
+      if (isBomb) {
+        bombs++;
+        score = Math.max(0, score - 3);
+        floatText(e.clientX - rect.left, e.clientY - rect.top, '-3', true);
+      } else {
+        hits++;
+        score++;
+        floatText(e.clientX - rect.left, e.clientY - rect.top, '+1', false);
+      }
+      countVal.textContent = score;
+      t.remove();
+    });
+    clickArea.appendChild(t);
   }
 
-  function doClick(cx, cy) {
-    if (state !== 'playing') return;
-    count++;
-    countVal.textContent = count;
-
-    // button press animation
-    clickBtn.classList.remove('pressed');
-    void clickBtn.offsetWidth;
-    clickBtn.classList.add('pressed');
-    setTimeout(() => clickBtn.classList.remove('pressed'), 90);
-
-    // ripple + float at click position
-    const rect = clickArea.getBoundingClientRect();
-    const btnRect = clickBtn.getBoundingClientRect();
-    const x = (cx !== undefined ? cx : btnRect.left + btnRect.width/2) - rect.left;
-    const y = (cy !== undefined ? cy : btnRect.top + btnRect.height/2) - rect.top;
-
-    const rip = document.createElement('div');
-    rip.className = 'ripple';
-    const size = 60;
-    rip.style.width = size + 'px';
-    rip.style.height = size + 'px';
-    rip.style.left = (x - size/2) + 'px';
-    rip.style.top = (y - size/2) + 'px';
-    clickArea.appendChild(rip);
-    setTimeout(() => rip.remove(), 520);
-
+  function floatText(x, y, txt, bad) {
     const fl = document.createElement('div');
-    fl.className = 'float';
-    fl.textContent = '+1';
+    fl.className = 'float' + (bad ? ' bad' : '');
+    fl.textContent = txt;
     fl.style.left = (x - 10) + 'px';
     fl.style.top = (y - 10) + 'px';
     clickArea.appendChild(fl);
     setTimeout(() => fl.remove(), 720);
   }
 
-  // pointer events on button
-  clickBtn.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    doClick(e.clientX, e.clientY);
-  });
+  function loop() {
+    if (state !== 'playing') return;
+    const remaining = Math.max(0, DURATION - elapsed());
+    timeVal.textContent = (remaining / 1000).toFixed(1);
+    progressBar.style.width = (remaining / DURATION * 100) + '%';
+    if (remaining <= 0) { endGame(); return; }
+    rafId = requestAnimationFrame(loop);
+  }
 
-  // start / restart
+  function endGame() {
+    state = 'ended';
+    if (rafId) cancelAnimationFrame(rafId);
+    if (spawnTimer) clearTimeout(spawnTimer);
+    rafId = null; spawnTimer = null;
+    clickArea.innerHTML = '';
+    const r = ratings.find(x => score >= x.min && score <= x.max);
+    document.getElementById('ratingEmoji').textContent = r.emoji;
+    const nameEl = document.getElementById('ratingName');
+    nameEl.textContent = r.name;
+    nameEl.className = 'rating-name ' + r.cls;
+    document.getElementById('finalScore').innerHTML = score + ' <span>分</span>';
+    document.getElementById('ratingDesc').textContent = r.desc + '（点中 ' + hits + ' 个目标，踩中 ' + bombs + ' 个炸弹）';
+    show(resultScreen);
+  }
+
   startBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); startGame(); });
   restartBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); show(startScreen); });
 
-  // keyboard
   window.addEventListener('keydown', (e) => {
     if (e.repeat) return;
-    if (state === 'idle' && (e.code === 'Enter' || e.code === 'Space')) {
-      e.preventDefault(); startGame(); return;
-    }
-    if (state === 'playing' && (e.code === 'Space' || e.code === 'Enter')) {
+    if ((state === 'idle' || state === 'ended') && (e.code === 'Enter' || e.code === 'Space')) {
       e.preventDefault();
-      const r = clickBtn.getBoundingClientRect();
-      doClick(r.left + r.width/2, r.top + r.height/2);
-      return;
-    }
-    if (state === 'ended' && (e.code === 'Enter' || e.code === 'Space')) {
-      e.preventDefault(); show(startScreen); return;
+      if (state === 'idle') startGame(); else show(startScreen);
     }
   });
 
-  // prevent scroll
   document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
 })();
 </script>

@@ -112,6 +112,21 @@
     <div class="sub" id="todayStr"></div>
   </header>
 
+  <div class="card" id="quizCard">
+    <h2>🎮 星座问答 · 集星解锁运势</h2>
+    <div id="quizArea">
+      <p style="font-size:14px;line-height:1.7;color:#e6dcff;">回答 10 道星座小题，答对得 1 颗星。集满 <b style="color:#ffd479;">5 颗星</b>即可解锁今日运势抽签，答对越多，解锁的星级越高！</p>
+      <div class="btnrow" style="margin-top:12px;"><button class="btn" id="quizStartBtn">开始答题</button></div>
+    </div>
+    <div id="quizPlay" class="hidden">
+      <div style="font-size:13px;color:#bcaee0;margin-bottom:8px;">第 <b id="quizNo" style="color:#ffd479;">1</b>/10 题 · 已得星 <b id="quizStars" style="color:#ffd479;">0</b> ★</div>
+      <div id="quizQ" style="font-size:16px;font-weight:700;line-height:1.6;margin-bottom:10px;"></div>
+      <div id="quizOpts" style="display:grid;gap:8px;"></div>
+      <div id="quizFeed" style="font-size:14px;margin-top:10px;min-height:20px;"></div>
+    </div>
+    <div id="quizResult" class="hidden" style="text-align:center;"></div>
+  </div>
+
   <div class="card">
     <h2>① 选择你的星座</h2>
     <div class="grid" id="signGrid"></div>
@@ -126,7 +141,7 @@
   <div class="card">
     <h2>② 抽取今日运势</h2>
     <div class="btnrow">
-      <button class="btn" id="drawBtn">🔮 开始抽签</button>
+      <button class="btn" id="drawBtn" disabled>🔮 开始抽签（先答题解锁）</button>
       <button class="btn pink" id="reBtn">♻️ 重抽一次</button>
       <button class="btn ghost" id="startBtn">🏁 重新开始</button>
     </div>
@@ -150,7 +165,8 @@
     <h2>🎮 操作说明</h2>
     <div class="tips" style="text-align:left">
       ·<b>选星座</b>：点击星座卡片选择，或用输入框手动输入名称后按「确认」。<br>
-      · <b>抽签</b>：点「开始抽签」查看今日运势；同一星座可无限<b>重抽</b>，每次结果不同。<br>
+      · <b>答题解锁</b>：先完成星座问答，集满 5 颗星解锁抽签；答对 8 题以上解锁时自带高星开局。<br>
+      · <b>抽签</b>：解锁后点「开始抽签」查看今日运势；同一星座可无限<b>重抽</b>，每次结果不同。<br>
       · <b>重新开始</b>：清空全部记录与计数，回到初始状态。<br>
       · 手机可直接触摸所有按钮；键盘用户可用 Tab 选择、回车确认。
     </div>
@@ -400,6 +416,84 @@
   });
   $("clearBtn").addEventListener("click",function(){
     history=[]; renderHistory(); flash("记录已清空");
+  });
+
+  /* ---------- 星座问答（集星解锁运势） ---------- */
+  var QUIZ=[
+    {q:"3月21日—4月19日是哪个星座？",o:["白羊座","金牛座","双子座","巨蟹座"],a:0},
+    {q:"哪个星座的日期是 7月23日—8月22日？",o:["处女座","狮子座","天秤座","射手座"],a:1},
+    {q:"双鱼座属于什么象星座？",o:["火象","土象","风象","水象"],a:3},
+    {q:"12月22日—1月19日是哪个星座？",o:["射手座","摩羯座","水瓶座","双鱼座"],a:1},
+    {q:"天秤座的符号是哪一个？",o:["♎","♏","♐","♑"],a:0},
+    {q:"5月21日—6月21日是哪个星座？",o:["金牛座","双子座","巨蟹座","狮子座"],a:1},
+    {q:"白羊座、金牛座之后，接下来是哪个星座？",o:["双子座","巨蟹座","狮子座","处女座"],a:0},
+    {q:"哪个星座是土象星座？",o:["白羊座","双子座","金牛座","天秤座"],a:2},
+    {q:"10月24日—11月22日是哪个星座？",o:["天秤座","天蝎座","射手座","摩羯座"],a:1},
+    {q:"水瓶座的日期是哪一段？",o:["12.22-1.19","1.20-2.18","2.19-3.20","3.21-4.19"],a:1}
+  ];
+  var quizIdx=0, quizStars=0, quizUnlocked=false, quizAnswered=false;
+  function quizStart(){
+    quizIdx=0;quizStars=0;quizAnswered=false;
+    $("quizArea").classList.add("hidden");
+    $("quizResult").classList.add("hidden");
+    $("quizPlay").classList.remove("hidden");
+    renderQuizQ();
+  }
+  function renderQuizQ(){
+    var item=QUIZ[quizIdx];quizAnswered=false;
+    $("quizNo").textContent=quizIdx+1;
+    $("quizStars").textContent=quizStars;
+    $("quizQ").textContent=item.q;
+    $("quizFeed").textContent="";
+    var box=$("quizOpts");box.innerHTML="";
+    item.o.forEach(function(opt,i){
+      var b=document.createElement("button");
+      b.className="btn ghost";b.style.textAlign="left";b.textContent=opt;
+      b.addEventListener("click",function(){answerQuiz(i,b);});
+      box.appendChild(b);
+    });
+  }
+  function answerQuiz(i,btn){
+    if(quizAnswered)return;quizAnswered=true;
+    var item=QUIZ[quizIdx], ok=i===item.a;
+    if(ok){quizStars++;$("quizStars").textContent=quizStars;btn.style.background="linear-gradient(135deg,#8bf5b0,#2a9d8f)";btn.style.color="#06281f";$("quizFeed").textContent="✅ 答对了！+1 ★";}
+    else{btn.style.background="linear-gradient(135deg,#ff9f9f,#e63946)";$("quizFeed").textContent="❌ 答错了，正确答案是「"+item.o[item.a]+"」";}
+    setTimeout(function(){
+      quizIdx++;
+      if(quizIdx<QUIZ.length)renderQuizQ();else quizFinish();
+    },900);
+  }
+  function quizFinish(){
+    $("quizPlay").classList.add("hidden");
+    var res=$("quizResult");res.classList.remove("hidden");
+    var stars="★".repeat(quizStars)+"☆".repeat(10-quizStars);
+    if(quizStars>=5){
+      quizUnlocked=true;
+      $("drawBtn").disabled=false;$("drawBtn").textContent="🔮 开始抽签";
+      res.innerHTML='<div style="font-size:28px;letter-spacing:4px;color:#ffd479;">'+stars+'</div>'+
+        '<p style="margin:8px 0;">答对 <b style="color:#ffd479;">'+quizStars+'/10</b> 题，集满 5 星，运势已解锁！🎉</p>'+
+        '<p style="font-size:13px;color:#bcaee0;">先选星座，再点「开始抽签」领取你的今日运势。</p>';
+    }else{
+      res.innerHTML='<div style="font-size:28px;letter-spacing:4px;color:#ffd479;">'+stars+'</div>'+
+        '<p style="margin:8px 0;">答对 <b style="color:#ffd479;">'+quizStars+'/10</b> 题，还差 '+(5-quizStars)+' 颗星才能解锁运势。</p>'+
+        '<div class="btnrow" style="margin-top:10px;"><button class="btn" id="quizRetryBtn">再答一次</button></div>';
+    var rb=document.getElementById('quizRetryBtn');if(rb)rb.addEventListener('click',quizStart);
+    }
+  }
+  $("quizStartBtn").addEventListener("click",quizStart);
+  // 未解锁时拦截抽签
+  var _doDraw=doDraw;
+  doDraw=function(isRe){
+    if(!quizUnlocked){flash("先完成上方的星座问答，集满 5 颗星再来抽签哦 ✨");return;}
+    _doDraw(isRe);
+  };
+  // 重新开始时同时重置解锁状态
+  var _startBtn=$("startBtn");
+  _startBtn.addEventListener("click",function(){
+    quizUnlocked=false;quizStars=0;quizIdx=0;
+    $("drawBtn").disabled=true;$("drawBtn").textContent="🔮 开始抽签（先答题解锁）";
+    $("quizPlay").classList.add("hidden");$("quizResult").classList.add("hidden");
+    $("quizArea").classList.remove("hidden");
   });
 
   renderHistory();

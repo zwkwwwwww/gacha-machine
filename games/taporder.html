@@ -57,12 +57,6 @@
   }
   @keyframes pop { from { transform:scale(.3); opacity:0 } to { transform:scale(1); opacity:1 } }
   .num:hover { filter:brightness(1.18); }
-  .num.next {
-    background:linear-gradient(160deg,#ffd76e,#ff9d3c);
-    color:#3a2400; border-color:#fff3c4;
-    box-shadow:0 0 18px rgba(255,196,80,.75), 0 4px 10px rgba(0,0,0,.35);
-    transform:scale(1.14); z-index:5;
-  }
   .num.done {
     opacity:.16; transform:scale(.62); pointer-events:none; filter:grayscale(1);
   }
@@ -139,10 +133,9 @@
   <h2>玩法说明</h2>
   <ul>
     <li>数字 1～20 随机散布在方框里，请按 <b>从小到大</b> 的顺序依次点击。</li>
-    <li>每点中一个会变暗消失；点错会闪烁提示，但不会扣时。</li>
+    <li>每点中一个会变暗消失；点错会闪烁提示，并 <b>+2 秒</b>。</li>
     <li>全部点完即完成，系统会记录你的<b>最快用时</b>（纪录保存在本机）。</li>
-    <li>键盘：按 <b>空格</b> / <b>回车</b> 也能点中最新的正确数字。</li>
-    <li>手机：右下角有 <b>▶</b> 按钮可代替点击当前应点的数字。</li>
+    <li>键盘：按 <b>空格</b> / <b>回车</b> 开始游戏，按 <b>R</b> 重新开始。</li>
   </ul>
   <div style="display:flex; gap:10px; align-items:center; margin-top:8px; flex-wrap:wrap;">
     <button class="btn" id="startBtn">开始游戏</button>
@@ -152,7 +145,6 @@
 </div>
 
 <div id="pad">
-  <button class="pk" id="padHit">▶</button>
   <button class="pk" id="padReset">↻</button>
 </div>
 
@@ -253,7 +245,6 @@
     if (!state.running) { start(); return; }
     if (n === state.target){
       el.classList.add('hit');
-      el.classList.remove('next');
       setTimeout(function(){ el.classList.add('done'); }, 240);
       state.target++;
       updateHud();
@@ -263,13 +254,8 @@
       void el.offsetWidth;
       el.classList.add('wrong');
       setTimeout(function(){ el.classList.remove('wrong'); }, 320);
-    }
-  }
-
-  function highlight(){
-    for (var k in state.cells) state.cells[k].classList.remove('next');
-    if (state.running && state.target <= N && state.cells[state.target]){
-      state.cells[state.target].classList.add('next');
+      state.startTime -= 2000; // 点错 +2 秒
+      updateTime();
     }
   }
 
@@ -293,7 +279,6 @@
     state.startTime = Date.now();
     timeEl.textContent = '0.0s';
     updateHud();
-    highlight();
     clearInterval(state.timer);
     state.timer = setInterval(updateTime, 100);
     overlay.classList.add('hidden');
@@ -304,7 +289,6 @@
     clearInterval(state.timer);
     state.elapsed = (Date.now() - state.startTime) / 1000;
     timeEl.textContent = state.elapsed.toFixed(1) + 's';
-    highlight();
     var isNew = false;
     if (state.best === null || state.elapsed < state.best){
       state.best = state.elapsed;
@@ -341,16 +325,10 @@
   document.getElementById('padReset').addEventListener('click', function(){
     if (state.running) start(); else { start(); }
   });
-  document.getElementById('padHit').addEventListener('click', function(){
-    if (!state.running) { start(); return; }
-    if (state.target <= N && state.cells[state.target]) state.cells[state.target].click();
-  });
-
   document.addEventListener('keydown', function(e){
     if (e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter'){
       e.preventDefault();
       if (!state.running) { start(); return; }
-      if (state.target <= N && state.cells[state.target]) state.cells[state.target].click();
     }
     if (e.code === 'KeyR'){ start(); }
   });

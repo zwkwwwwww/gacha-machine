@@ -138,15 +138,14 @@ function gameOver(){
 
 function update(dt){
   if(state!=='playing' || !current) return;
-  current.x += current.dir*speed;
+  current.x += current.dir*speed*dt;
   if(current.x + current.w > W){ current.x=W-current.w; current.dir=-1; }
   if(current.x < 0){ current.x=0; current.dir=1; }
   // camera follow top block
   const topY=current.y;
   const target=topY - H*0.35;
-  if(target < cameraY) cameraY += (target-cameraY)*0.12; // smooth up
-  if(cameraY<0) cameraY=0;
-  // also ensure not too high offset? 
+  if(target < cameraY) cameraY += (target-cameraY)*0.12; // smooth up (cameraY may go negative as the tower grows)
+
 }
 
 let lastT=0;

@@ -18,6 +18,7 @@ button{padding:6px 12px;border:none;border-radius:6px;background:#4caf50;color:#
 button.secondary{background:#2196f3}
 button.warn{background:#ff9800}
 button.danger{background:#f44336}
+.hidden{display:none}
 button:active{transform:scale(.95)}
 .canvas-wrap{flex:1;position:relative;overflow:hidden;background:#fff;margin:8px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.1)}
 canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
@@ -36,9 +37,12 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
   <button class="secondary" id="undo">撤销</button>
   <button class="warn" id="clear">清空</button>
   <button id="save">保存图片</button>
+  <button class="secondary" id="traceBtn">描摹挑战</button>
+  <button class="secondary hidden" id="scoreBtn">提交评分</button>
   <button class="secondary" id="start">开始</button>
   <button class="danger" id="restart">重开</button>
 </div>
+<div id="challengeBar" class="hidden" style="padding:6px 10px;background:#fff3cd;font-size:13px;text-align:center;">描摹目标：<b id="traceTarget">—</b> · 剩余 <b id="traceTime">60</b> 秒 · 描摹分：<b id="traceScore">—</b> · 最高分：<b id="traceBest">0</b></div>
 <div class="canvas-wrap"><canvas id="canvas"></canvas></div>
 <div class="status">
   <span>笔画数：<b id="strokes">0</b></span>
@@ -53,8 +57,10 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
 const canvas=document.getElementById('canvas');
 const ctx=canvas.getContext('2d');
 let dpr=window.devicePixelRatio||1;
+let savedImg=null; // resize 前的画面快照（dataURL）
 function resize(){
   const rect=canvas.parentElement.getBoundingClientRect();
+  if(canvas.width>1&&canvas.height>1){try{savedImg=canvas.toDataURL();}catch(e){savedImg=null;}}
   canvas.width=Math.max(1,rect.width*dpr);
   canvas.height=Math.max(1,rect.height*dpr);
   canvas.style.width=rect.width+'px';
@@ -64,6 +70,11 @@ function resize(){
   ctx.lineJoin='round';
   ctx.fillStyle='#fff';
   ctx.fillRect(0,0,rect.width,rect.height);
+  if(savedImg){
+    const img=new Image();
+    img.onload=()=>{ctx.drawImage(img,0,0,rect.width,rect.height);if(traceActive)drawGuide();};
+    img.src=savedImg;
+  } else if(traceActive){drawGuide();}
 }
 window.addEventListener('resize',resize);
 resize();
@@ -93,7 +104,7 @@ document.getElementById('undo').addEventListener('click',()=>{
   img.onload=()=>{ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width/dpr,canvas.height/dpr);ctx.drawImage(img,0,0,canvas.width/dpr,canvas.height/dpr);};
   img.src=history.pop();
 });
-document.getElementById('clear').addEventListener('click',()=>{clearCanvas();snapshot();});
+document.getElementById('clear').addEventListener('click',()=>{snapshot();clearCanvas();if(traceActive)drawGuide();});
 function clearCanvas(){ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width/dpr,canvas.height/dpr);strokes=0;document.getElementById('strokes').textContent=strokes;}
 
 document.getElementById('save').addEventListener('click',()=>{
@@ -137,6 +148,74 @@ canvas.addEventListener('pointermove',e=>{
 });
 canvas.addEventListener('pointerup',()=>{drawing=false;ctx.beginPath();ctx.globalCompositeOperation='source-over';});
 canvas.addEventListener('pointercancel',()=>{drawing=false;ctx.beginPath();ctx.globalCompositeOperation='source-over';});
+
+/* ---------- 描摹挑战 ---------- */
+const TRACE_BEST_KEY='paint_trace_best_v1';
+let traceBest=0; try{traceBest=+localStorage.getItem(TRACE_BEST_KEY)||0;}catch(e){}
+document.getElementById('traceBest').textContent=traceBest;
+let traceActive=false, traceShape=null, tracePoints=[], traceTimer=null, traceLeft=60, traceScored=false;
+const SHAPES=[
+ {name:'圆形 ⭕', pts:(w,h)=>{const cx=w/2,cy=h/2,r=Math.min(w,h)*0.32,pts=[];for(let i=0;i<120;i++){const a=i/120*Math.PI*2;pts.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r]);}return pts;}},
+ {name:'三角形 🔺', pts:(w,h)=>{const cx=w/2,cy=h/2,s=Math.min(w,h)*0.3,vs=[[cx,cy-s],[cx+s,cy+s*0.7],[cx-s,cy+s*0.7]];return edgePoints(vs);}},
+ {name:'星星 ⭐', pts:(w,h)=>{const cx=w/2,cy=h/2,R=Math.min(w,h)*0.32,r=R*0.45,vs=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r:R;vs.push([cx+Math.cos(a)*rr,cy+Math.sin(a)*rr]);}vs.push(vs[0]);return edgePoints(vs);}},
+ {name:'爱心 ❤️', pts:(w,h)=>{const cx=w/2,cy=h/2+Math.min(w,h)*0.05,k=Math.min(w,h)*0.016,pts=[];for(let i=0;i<140;i++){const t=i/140*Math.PI*2;pts.push([cx+16*Math.pow(Math.sin(t),3)*k,cy-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))*k]);}return pts;}},
+ {name:'房子 🏠', pts:(w,h)=>{const cx=w/2,cy=h/2,s=Math.min(w,h)*0.28;const vs=[[cx-s,cy],[cx,cy-s],[cx+s,cy],[cx+s,cy+s],[cx-s,cy+s],[cx-s,cy]];return edgePoints(vs);}}
+];
+function edgePoints(vs){const pts=[];for(let i=0;i<vs.length-1;i++){const [x1,y1]=vs[i],[x2,y2]=vs[i+1];const n=40;for(let j=0;j<n;j++)pts.push([x1+(x2-x1)*j/n,y1+(y2-y1)*j/n]);}return pts;}
+function drawGuide(){
+  if(!traceShape)return;
+  const w=canvas.width/dpr,h=canvas.height/dpr;
+  tracePoints=traceShape.pts(w,h);
+  ctx.save();ctx.strokeStyle='#d8d8d8';ctx.lineWidth=3;ctx.setLineDash([8,6]);ctx.beginPath();
+  tracePoints.forEach((pt,i)=>{if(i===0)ctx.moveTo(pt[0],pt[1]);else ctx.lineTo(pt[0],pt[1]);});
+  ctx.closePath();ctx.stroke();ctx.setLineDash([]);ctx.restore();
+}
+function startTrace(){
+  if(traceTimer)clearInterval(traceTimer);
+  clearCanvas();history=[];
+  traceShape=SHAPES[Math.floor(Math.random()*SHAPES.length)];
+  traceActive=true;traceScored=false;traceLeft=60;
+  document.getElementById('traceTarget').textContent=traceShape.name;
+  document.getElementById('traceTime').textContent=traceLeft;
+  document.getElementById('traceScore').textContent='—';
+  document.getElementById('challengeBar').classList.remove('hidden');
+  document.getElementById('scoreBtn').classList.remove('hidden');
+  document.getElementById('traceBtn').textContent='换个图形';
+  drawGuide();snapshot();
+  traceTimer=setInterval(()=>{
+    traceLeft--;document.getElementById('traceTime').textContent=Math.max(0,traceLeft);
+    if(traceLeft<=0){clearInterval(traceTimer);traceTimer=null;scoreTrace();}
+  },1000);
+}
+function scoreTrace(){
+  if(!traceActive||traceScored||!tracePoints.length)return;
+  traceScored=true;if(traceTimer){clearInterval(traceTimer);traceTimer=null;}
+  const w=canvas.width/dpr,h=canvas.height/dpr;
+  let img;try{img=ctx.getImageData(0,0,w,h);}catch(e){img=null;}
+  let hit=0;
+  if(img){
+    const d=img.data;
+    const isDrawn=(x,y)=>{if(x<0||y<0||x>=w||y>=h)return false;const i=(Math.floor(y)*w+Math.floor(x))*4;return d[i]<200||d[i+1]<200||d[i+2]<200;};
+    tracePoints.forEach(pt=>{
+      let ok=false;
+      for(let dx=-7;dx<=7&&!ok;dx+=3)for(let dy=-7;dy<=7;dy+=3){if(isDrawn(pt[0]+dx,pt[1]+dy)){ok=true;break;}}
+      if(ok)hit++;
+    });
+  }
+  const score=Math.round(hit/tracePoints.length*100);
+  document.getElementById('traceScore').textContent=score+' 分';
+  if(score>traceBest){traceBest=score;try{localStorage.setItem(TRACE_BEST_KEY,String(traceBest));}catch(e){}document.getElementById('traceBest').textContent=traceBest;}
+  alert('描摹完成！覆盖率 '+score+' 分'+(score>=80?' 🎉 太像了！':score>=50?' 👍 不错，继续练！':' 💪 再描一遍试试！'));
+}
+document.getElementById('traceBtn').addEventListener('click',startTrace);
+document.getElementById('scoreBtn').addEventListener('click',scoreTrace);
+// 自由涂鸦时点画布不影响挑战；回到自由模式：重开即退出挑战
+document.getElementById('restart').addEventListener('click',()=>{
+  traceActive=false;traceScored=false;if(traceTimer){clearInterval(traceTimer);traceTimer=null;}
+  document.getElementById('challengeBar').classList.add('hidden');
+  document.getElementById('scoreBtn').classList.add('hidden');
+  document.getElementById('traceBtn').textContent='描摹挑战';
+});
 
 snapshot();
 </script>

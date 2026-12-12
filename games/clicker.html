@@ -35,14 +35,27 @@ header{width:100%;max-width:480px;padding:12px 16px;text-align:center}
 .help{max-width:480px;width:100%;padding:0 16px 26px;font-size:13px;color:#b39b76;line-height:1.9}
 .help b{color:#ffd98a}
 footer{padding:0 0 24px}
+#milestones{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;max-width:480px;width:100%;padding:0 14px 10px;font-size:13px}
+#milestones span{background:rgba(255,255,255,.08);border-radius:8px;padding:4px 10px;color:#b39b76}
+#milestones span.done{background:rgba(111,214,111,.25);color:#8bf5b0}
+#endOverlay{position:fixed;inset:0;background:rgba(15,10,5,.92);z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center}
+#endOverlay h1{font-size:32px;margin:0 0 6px;color:#ffcf7d}
+#endOverlay p{max-width:420px;line-height:1.8;font-size:15px;color:#e8d5b0;margin:8px 0 20px}
 </style>
 </head>
 <body>
 
+<div id="endOverlay">
+  <div class="cookieBig" id="endEmoji">🏆</div>
+  <h1 id="endTitle">挑战成功！</h1>
+  <p id="endText"></p>
+  <button class="btn" id="againBtn">再玩一次</button>
+</div>
+
 <div id="overlay">
   <div class="cookieBig">🍪</div>
   <h1>饼干点点乐</h1>
-  <p>点击大饼干获得金币！用金币购买<b>自动点击器</b>（每台每秒自动产出）和<b>加倍升级</b>（全部产量翻倍）。买得越多，赚得越快。进度自动保存在本地，下次打开继续玩。</p>
+  <p>🎯 目标：<b>10 分钟内赚到 10,000 金币</b>！点击大饼干获得金币，用金币购买<b>自动点击器</b>（每台每秒自动产出）和<b>加倍升级</b>（全部产量翻倍）。买得越多，赚得越快。途中还有 100 / 1,000 / 5,000 金币里程碑。时间一到还没攒够就失败了！</p>
   <button class="btn" id="startBtn">开始游戏</button>
   <button class="btn ghost" id="resetBtn">清除存档并重开</button>
 </div>
@@ -52,6 +65,14 @@ footer{padding:0 0 24px}
     <div class="stat">金币<br><b id="coins">0</b></div>
     <div class="stat">每次点击<br><b id="perClick">+1</b></div>
     <div class="stat">每秒产出<br><b id="cps">0</b></div>
+    <div class="stat">⏱ 剩余时间<br><b id="timer">10:00</b></div>
+    <div class="stat">🎯 目标<br><b>10,000</b></div>
+  </div>
+  <div id="milestones">
+    <span id="ms100">🏆 100 金币</span>
+    <span id="ms1000">🏆 1,000 金币</span>
+    <span id="ms5000">🏆 5,000 金币</span>
+    <span id="ms10000">🏆 10,000 金币</span>
   </div>
 </header>
 
@@ -69,7 +90,7 @@ footer{padding:0 0 24px}
 </div>
 
 <div class="help">
-  <b>玩法说明：</b>点击（触屏点按）中间的大饼干即可获得金币；金币足够时点击右侧购买按钮升级；页面下方可随时重新开始。<br>
+  <b>玩法说明：</b>点击（触屏点按）中间的大饼干即可获得金币；金币足够时点击右侧购买按钮升级；<b>10 分钟倒计时</b>内金币达到 10,000 即胜利，时间到未达到即失败。里程碑按累计赚取计算，买东西花掉金币不影响里程碑。页面下方可随时重新开始。<br>
   当前累计点击 <span id="clickTimes">0</span> 次 · 累计赚取 <span id="totalEarn">0</span> 金币
 </div>
 
@@ -98,8 +119,54 @@ function fmt(n){
   return ''+n;
 }
 
+var GOAL=10000, TIME_LIMIT=600; // 10 分钟
+var timeLeft=TIME_LIMIT, timerId=null, gameOver=false, gameStarted=false;
+var milestonesHit={100:false,1000:false,5000:false,10000:false};
+function fmtTime(t){var m=Math.floor(t/60),ss=t%60;return m+':'+(ss<10?'0':'')+ss;}
+function updateTimer(){el('timer').textContent=fmtTime(Math.max(0,timeLeft));}
+function checkMilestones(){
+  [[100,'ms100'],[1000,'ms1000'],[5000,'ms5000'],[10000,'ms10000']].forEach(function(pair){
+    var th=pair[0],id=pair[1];
+    if(!milestonesHit[th]&&s.total>=th){
+      milestonesHit[th]=true;
+      var node=el(id);if(node)node.classList.add('done');
+      if(th<GOAL)pop(window.innerWidth/2,window.innerHeight/2,'🏆 里程碑：'+th.toLocaleString()+' 金币！');
+    }
+  });
+}
+function showEnd(win){
+  if(gameOver)return;gameOver=true;
+  if(timerId){clearInterval(timerId);timerId=null;}
+  save();
+  el('endEmoji').textContent=win?'🏆':'⏰';
+  el('endTitle').textContent=win?'挑战成功！':'时间到，挑战失败';
+  el('endText').textContent=win?
+    ('🎉 你在 '+fmtTime(TIME_LIMIT-timeLeft)+' 内赚到了 '+fmt(s.total)+' 金币，达成 10,000 目标！点击 '+fmt(s.clicks)+' 次，买了 '+s.clickers+' 台自动点击器，倍率 ×'+Math.pow(2,s.multLv)+'。'):
+    ('还差 '+fmt(GOAL-Math.floor(s.coins))+' 金币就到 10,000 了。本局累计赚取 '+fmt(s.total)+' 金币。再试一次，记得早点买自动点击器！');
+  el('endOverlay').style.display='flex';
+}
+function startTimer(){
+  if(timerId)return;
+  timerId=setInterval(function(){
+    if(gameOver||!gameStarted)return;
+    timeLeft--;
+    updateTimer();
+    if(timeLeft<=0){updateTimer();showEnd(false);}
+  },1000);
+}
+function resetRun(){
+  timeLeft=TIME_LIMIT;gameOver=false;gameStarted=false;
+  milestonesHit={100:false,1000:false,5000:false,10000:false};
+  ['ms100','ms1000','ms5000','ms10000'].forEach(function(id){var n=el(id);if(n)n.classList.remove('done');});
+  if(timerId){clearInterval(timerId);timerId=null;}
+  el('endOverlay').style.display='none';
+  updateTimer();
+}
+
 var el=function(id){return document.getElementById(id);};
 function refresh(){
+  checkMilestones();
+  if(gameStarted&&!gameOver&&s.coins>=GOAL){showEnd(true);}
   el('coins').textContent=fmt(s.coins);
   el('perClick').textContent='+'+fmt(perClick());
   el('cps').textContent=fmt(cps());
@@ -141,7 +208,7 @@ el('buyM').addEventListener('click',function(){
 
 function resetGame(){
   if(!confirm('确定要重新开始吗？所有金币和升级都会被清空！'))return;
-  s=fresh();save();refresh();
+  s=fresh();save();resetRun();refresh();
   document.getElementById('overlay').style.display='flex';
   el('startBtn').textContent='开始游戏';
 }
@@ -150,7 +217,14 @@ el('resetBtn2').addEventListener('click',resetGame);
 
 el('startBtn').addEventListener('click',function(){
   document.getElementById('overlay').style.display='none';
+  if(!gameStarted){gameStarted=true;gameOver=false;timeLeft=TIME_LIMIT;updateTimer();}
+  startTimer();
   refresh();
+});
+el('againBtn').addEventListener('click',function(){
+  s=fresh();save();resetRun();refresh();
+  document.getElementById('overlay').style.display='flex';
+  el('startBtn').textContent='开始游戏';
 });
 
 if(load())el('startBtn').textContent='继续游戏';
@@ -164,6 +238,7 @@ setInterval(function(){
 },100);
 setInterval(save,3000);
 window.addEventListener('beforeunload',save);
+updateTimer();
 refresh();
 })();
 </script>

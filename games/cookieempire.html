@@ -34,7 +34,7 @@ button:disabled{opacity:.5;pointer-events:none;}
 </head>
 <body>
 <h1>饼干帝国 🏭</h1>
-<div class="desc">从一块饼干起家：点饼干攒钱，买烤箱、店铺、工厂，让饼干自己生饼干！累计赚到 100 万块饼干，帝国就建成了。离开后工厂还会继续生产（最多结算 8 小时）。</div>
+<div class="desc">从一块饼干起家：点饼干攒钱，买烤箱、店铺、工厂，让饼干自己生饼干！累计赚到 5 万块饼干，帝国就建成了（约 30 分钟积极游玩可达）。离开后工厂还会继续生产（最多结算 8 小时）。</div>
 <div class="hud" id="hud"></div>
 <div class="status" id="status">点一点大饼干，开始你的帝国！</div>
 <button class="bigcookie" id="cookieBtn" aria-label="点饼干">🍪</button>
@@ -57,7 +57,7 @@ var BUILDINGS=[
 var UPGRADES=[
  {id:"finger",name:"金手指",emoji:"👆",desc:"每次点击 ×2",price:100},
  {id:"glove",name:"糖霜手套",emoji:"🧤",desc:"每次点击 ×2",price:5000},
- {id:"tray",name:"黄金烤盘",emoji:"🥇",desc:"每次点击 ×2",price:100000}
+ {id:"tray",name:"黄金烤盘",emoji:"🥇",desc:"每次点击 ×2",price:20000}
 ];
 var ACHS=[
  {id:"first",name:"第一块饼干",desc:"点一下大饼干",check:function(){return S.totalClicks>=1;}},
@@ -66,12 +66,12 @@ var ACHS=[
  {id:"b10",name:"小作坊",desc:"拥有 10 座建筑",check:function(){return totalBuildings()>=10;}},
  {id:"b50",name:"工业巨头",desc:"拥有 50 座建筑",check:function(){return totalBuildings()>=50;}},
  {id:"cps100",name:"全自动",desc:"每秒产量达到 100",check:function(){return cps()>=100;}},
- {id:"empire",name:"饼干帝国",desc:"累计赚取 1,000,000 块饼干",check:function(){return S.totalEarned>=1000000;}}
+ {id:"empire",name:"饼干帝国",desc:"累计赚取 50,000 块饼干",check:function(){return S.totalEarned>=WIN_TARGET;}}
 ];
 var SAVE_KEY="cookieempire_save_v1";
-var WIN_TARGET=1000000;
+var WIN_TARGET=50000;
 var OFFLINE_CAP=8*3600;
-function freshState(){return {cookies:0,totalEarned:0,totalClicks:0,buildings:{},upgrades:[],achs:[],won:false,savedAt:Date.now()}; }
+function freshState(){return {cookies:0,totalEarned:0,totalClicks:0,buildings:{},upgrades:[],achs:[],won:false,savedAt:Date.now(),dipUntil:0}; }
 var S=freshState();
 function el(id){return document.getElementById(id);}
 function setStatus(t){var e=el("status");if(e)e.textContent=t;}
@@ -85,7 +85,7 @@ function fmt(n){
 function owned(id){return S.buildings[id]||0;}
 function totalBuildings(){var t=0;for(var k in S.buildings)t+=S.buildings[k];return t;}
 function costOf(b){return Math.floor(b.base*Math.pow(1.15,owned(b.id)));}
-function cps(){var t=0;for(var i=0;i<BUILDINGS.length;i++)t+=BUILDINGS[i].cps*owned(BUILDINGS[i].id);return t;}
+function cps(){var t=0;for(var i=0;i<BUILDINGS.length;i++)t+=BUILDINGS[i].cps*owned(BUILDINGS[i].id);if(S.dipUntil&&Date.now()<S.dipUntil)t*=0.5;return t;}
 function clickVal(){var v=1;for(var i=0;i<S.upgrades.length;i++)v*=2;return v;}
 function earn(n){S.cookies+=n;S.totalEarned+=n;}
 function clickCookie(){S.totalClicks++;earn(clickVal());checkAch();render();}
@@ -136,7 +136,7 @@ function load(){
 }
 function render(){
  var hud=el("hud");
- if(hud)hud.innerHTML="<span>🍪 "+fmt(S.cookies)+"</span><span>👆 点击 +"+fmt(clickVal())+"</span><span>⚙️ 每秒 +"+fmt(cps())+"</span><span>🏆 "+S.achs.length+"/"+ACHS.length+"</span>";
+ if(hud)hud.innerHTML="<span>🍪 "+fmt(S.cookies)+"</span><span>👆 点击 +"+fmt(clickVal())+"</span><span>⚙️ 每秒 +"+fmt(cps())+"</span><span>🏆 "+S.achs.length+"/"+ACHS.length+"</span>"+(S.dipUntil&&Date.now()<S.dipUntil?"<span>📉 市场低迷中</span>":"")+"<span>🎯 目标 "+fmt(WIN_TARGET)+"</span>";
  var tip=el("clickTip");if(tip)tip.textContent="每次点击 +"+fmt(clickVal())+" 🍪";
  var sl=el("shopList");
  if(sl){
@@ -173,6 +173,20 @@ function render(){
  var best=el("best");if(best)best.textContent="累计赚取 "+fmt(S.totalEarned)+" 🍪 · 点击 "+S.totalClicks+" 次 · 建筑 "+totalBuildings()+" 座";
  if(S.won){var w=el("winBox");if(w)w.classList.add("show");}
 }
+
+// 随机事件：每 60-90 秒触发一次（金色饼干奖励 / 市场低迷产量减半 30 秒）
+function triggerEvent(){
+  if(Math.random()<0.5){
+    var bonus=Math.max(1000,Math.round(cps()*60));
+    earn(bonus);
+    setStatus("✨ 金色饼干！天上掉下 "+fmt(bonus)+" 🍪！");
+  }else{
+    S.dipUntil=Date.now()+30000;
+    setStatus("📉 市场低迷！未来 30 秒产量减半，快点饼干撑过去！");
+  }
+  checkAch();render();
+}
+function scheduleEvent(){setTimeout(function(){triggerEvent();scheduleEvent();},60000+Math.random()*30000);}
 function tick(){var g=cps()/10;if(g>0){earn(g);checkAch();render();}}
 function resetGame(){S=freshState();try{localStorage.removeItem(SAVE_KEY);}catch(e){}var w=el("winBox");if(w)w.classList.remove("show");setStatus("新帝国开张！点一点大饼干，开始你的帝国！");render();}
 function init(){
@@ -183,6 +197,7 @@ function init(){
  var ab=el("againBtn");if(ab)ab.addEventListener("click",function(){var w=el("winBox");if(w)w.classList.remove("show");});
  setInterval(tick,100);
  setInterval(save,5000);
+ scheduleEvent();
 }
 if(typeof document!=="undefined"&&document.getElementById("cookieBtn"))init();
 window.__test={state:function(){return S;},clickCookie:clickCookie,buyBuilding:buyBuilding,buyUpgrade:buyUpgrade,cps:cps,clickVal:clickVal,totalBuildings:totalBuildings,earn:earn,checkAch:checkAch,offlineGain:offlineGain,save:save,load:load,resetGame:resetGame,fmt:fmt,WIN_TARGET:WIN_TARGET};

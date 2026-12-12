@@ -178,7 +178,7 @@
   var state = 'idle';   // idle | waiting | ready | done
   var timer = null;
   var greenAt = 0;
-  var best  = readNum(KEY_BEST, 0);
+  var best  = readNum(KEY_BEST, null); // null = 还没有成绩，显示 '--' 而非 '0 ms'
   var count = readNum(KEY_COUNT, 0);
   var hist  = readList(KEY_HIST);
 
@@ -270,7 +270,7 @@
       msg.innerHTML =
         '<div class="ms">' + ms + '<small>ms</small></div>' +
         '<div class="grade" style="color:' + g.c + '">' + g.t + '</div>' +
-        (ms <= best ? '<div class="small" style="color:#ffd166">★ 新纪录！刷新了最好成绩</div>' : '<div class="small">历史最佳 ' + best + ' ms</div>');
+        (best && ms <= best ? '<div class="small" style="color:#ffd166">★ 新纪录！刷新了最好成绩</div>' : '<div class="small">历史最佳 ' + (best ? best + ' ms' : '--') + '</div>');
 
       count++; writeNum(KEY_COUNT, count);
       hist.push(ms); if (hist.length > 20) hist.shift();
@@ -291,8 +291,9 @@
 
   btn.addEventListener('click', function(e){ e.stopPropagation(); start(); });
   btnAgain.addEventListener('click', function(e){ e.stopPropagation(); start(); });
-  stage.addEventListener('click', handleTap);
-  stage.addEventListener('touchstart', function(e){ e.preventDefault(); handleTap(); }, {passive:false});
+  // 移动端只用 pointerdown：click + touchstart 会各调一次 handleTap，
+  // 点一下先计分、又立刻开新一局
+  stage.addEventListener('pointerdown', function(e){ e.preventDefault(); handleTap(); });
 
   // 键盘：空格/回车 开始或点击
   document.addEventListener('keydown', function(e){

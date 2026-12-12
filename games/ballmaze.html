@@ -106,7 +106,7 @@ function collide(){
         const l=b.x-R.x,rt=R.x+R.w-b.x,tp=b.y-R.y,bt=R.y+R.h-b.y;
         const m=Math.min(l,rt,tp,bt);
         if(m===l){nx=-1;ny=0;pen=b.r+l;}else if(m===rt){nx=1;ny=0;pen=b.r+rt;}
-        else if(m===tp){nx=0;ny=-1;pen=b.r+top}else{nx=0;ny=1;pen=b.r+bt;}
+        else if(m===tp){nx=0;ny=-1;pen=b.r+tp}else{nx=0;ny=1;pen=b.r+bt;}
       }
       b.x+=nx*pen;b.y+=ny*pen;
       const vn=b.vx*nx+b.vy*ny;

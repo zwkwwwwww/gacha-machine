@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-sivalent=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>单位换算王 · 单位换算挑战</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
@@ -343,7 +343,8 @@ function makeQuiz(){
   const cats = shuffle(CAT_KEYS.slice());
   // 每类至少 3 题
   const plan = [cats[0],cats[0],cats[0],cats[1],cats[1],cats[1],cats[2],cats[2],cats[2],cats[0]];
-  // 第 4、8题为填空  const fillIdx = new Set([3,7]);
+  // 第 4、8题为填空
+  const fillIdx = new Set([3,7]);
   plan.forEach((ck,i)=>{
     if(fillIdx.has(i)) quiz.push(makeFill(ck));
     else quiz.push(makeChoice(ck));

@@ -123,7 +123,7 @@ function shuffleBoard(board){
 }
 function removePair(board,a,b){board[a.r][a.c]=0;board[b.r][b.c]=0;}
 
-var board=generateBoard(), selected=null, score=0, best=0, hints=3, shuffles=3;
+var board=generateBoard(), selected=null, score=0, best=0, hints=3, shuffles=3, hintPair=null, pathCells=null;
 var timeLeft=TIME_LIMIT, timer=null, over=false, started=false;
 try{var saved=JSON.parse(localStorage.getItem('mahjonglink_best')||'null');if(saved)best=saved;}catch(e){}
 function saveBest(){try{localStorage.setItem('mahjonglink_best',JSON.stringify(best));}catch(e){}}
@@ -140,6 +140,8 @@ function render(){
     btn.className='tile';btn.textContent=board[r][c]?TILES[board[r][c]-1]:'';
     btn.disabled=!board[r][c]||over;
     if(selected&&selected.r===r&&selected.c===c)btn.classList.add('sel');
+    if(hintPair&&board[r][c]&&((hintPair[0].r===r&&hintPair[0].c===c)||(hintPair[1].r===r&&hintPair[1].c===c)))btn.classList.add('hint');
+    if(pathCells)for(var pi=0;pi<pathCells.length;pi++)if(pathCells[pi].r===r&&pathCells[pi].c===c)btn.classList.add('path');
     (function(rr,cc){btn.onclick=function(){onTile(rr,cc);};})(r,c);
     boardEl.appendChild(btn);
   }
@@ -150,12 +152,9 @@ function render(){
   shuffleBtn.disabled=!started||over||shuffles<=0;
 }
 function flashPath(path,cb){
-  var cells=boardEl.children,i;
-  for(i=0;i<path.length;i++){
-    var idx=path[i].r*COLS+path[i].c;
-    if(cells[idx])cells[idx].classList.add('path');
-  }
-  setTimeout(cb,280);
+  pathCells=path;
+  render(); // render() re-applies .path from pathCells, so the highlight survives the rebuild
+  setTimeout(function(){ pathCells=null; cb(); },280);
 }
 function onTile(r,c){
   if(!started||over||!board[r][c])return;
@@ -187,7 +186,7 @@ function startTimer(){
 }
 function stopTimer(){if(timer){clearInterval(timer);timer=null;}}
 function newGame(){
-  board=generateBoard();selected=null;score=0;hints=3;shuffles=3;
+  board=generateBoard();selected=null;score=0;hints=3;shuffles=3;hintPair=null;pathCells=null;
   timeLeft=TIME_LIMIT;over=false;started=true;
   status.textContent='开始！找一对相同的牌点掉它们';
   startTimer();render();
@@ -209,10 +208,10 @@ hintBtn.onclick=function(){
   if(hints<=0)return;
   var p=findPair(board);if(!p){status.textContent='没有可消除的对子，先洗牌吧';return;}
   hints--;status.textContent='提示：这两张可以消';
-  var cells=boardEl.children;
-  cells[p[0].r*COLS+p[0].c].classList.add('hint');
-  cells[p[1].r*COLS+p[1].c].classList.add('hint');
-  setTimeout(render,900);render();
+  hintPair=p;
+  hintBtn.textContent='提示（'+hints+'）';
+  render(); // hint classes are applied by render() from hintPair, AFTER the rebuild
+  setTimeout(function(){ hintPair=null; render(); },900);
 };
 shuffleBtn.onclick=function(){
   if(shuffles<=0)return;

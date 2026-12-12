@@ -73,6 +73,7 @@ var EVENTS=[
 ];
 var ACTIONS=[
  {id:"farm",name:"🌾 建农田",desc:"粮食日产 +12",price:60,apply:function(){S.farms++;}},
+ {id:"buyfood",name:"🛒 买粮",desc:"花 30 金买 50 粮",price:30,apply:function(){S.food+=50;}},
  {id:"market",name:"🏪 建市集",desc:"税收每天 +20 金",price:80,apply:function(){S.markets++;}},
  {id:"barrack",name:"🛡️ 建兵营",desc:"防御 +10，士兵上限提升",price:100,apply:function(){S.barracks++;}},
  {id:"recruit",name:"⚔️ 招募士兵",desc:"士兵 +5（每天每人 1 金军饷）",price:20,apply:function(){S.soldiers+=5;}},
@@ -80,7 +81,7 @@ var ACTIONS=[
  {id:"extratax",name:"💰 加征税款",desc:"立刻 +30 金，民心 -8",price:0,apply:function(){S.gold+=30;S.morale-=8;}}
 ];
 var SAVE_KEY="kingdom_save_v1";
-function freshState(){return {day:1,gold:100,food:50,pop:100,morale:70,farms:1,barracks:0,markets:1,soldiers:0,over:false,win:false,score:0,event:null,log:[]}; }
+function freshState(){return {day:1,gold:100,food:50,pop:100,morale:70,farms:4,barracks:0,markets:1,soldiers:0,over:false,win:false,score:0,event:null,log:[]}; }
 var S=freshState();
 function el(id){return document.getElementById(id);}
 function setStatus(t){var e=el("status");if(e)e.textContent=t;}
@@ -88,7 +89,7 @@ function clamp(v,lo,hi){return Math.max(lo,Math.min(hi,v));}
 function defense(){return S.barracks*10+S.soldiers;}
 function taxIncome(){return S.pop*1+S.markets*20;}
 function foodMade(){return S.farms*12;}
-function foodEaten(){return S.pop;}
+function foodEaten(){return Math.ceil(S.pop/2);}
 function upkeep(){return S.soldiers*1;}
 function log(t){S.log.unshift("第"+S.day+"天："+t);if(S.log.length>6)S.log.length=6;}
 function applyFx(fx){

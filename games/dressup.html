@@ -39,8 +39,8 @@ button:active{transform:scale(.97)}
 <div id="startOverlay" class="overlay">
   <div class="card">
     <h2>欢迎来到换装小屋</h2>
-    <p>为小角色选择发型、上衣、裙子、鞋子和配饰。</p>
-    <p>操作：点击各类别选项切换样式；点击「保存截图」生成展示图。</p>
+    <p>主题搭配挑战：每轮给出一个主题（如海边 / 派对 / 雪天）和 3 个搭配要求，按要求选对得高分，共 5 轮。</p>
+    <p>操作：点击各类别选项切换样式，满意后点「提交搭配」评分；也可以随时切到「自由换装」随便搭。</p>
     <p>手机触屏可直接点选，所有按钮均为触屏友好。</p>
     <button onclick="startGame()">开始游戏</button>
   </div>
@@ -50,16 +50,37 @@ button:active{transform:scale(.97)}
   <div class="wrap">
     <div class="canvas-box">
       <canvas id="c" width="300" height="420"></canvas>
+      <div id="themeBar" style="background:#fff3f8;border:2px dashed #d63384;border-radius:12px;padding:8px;margin-bottom:8px;font-size:14px;line-height:1.6;text-align:left;">
+        <div>🎯 主题：<b id="themeName">—</b>　第 <b id="roundNo">1</b>/5 轮</div>
+        <div>要求：<span id="themeReq">—</span></div>
+        <div id="roundFeedback" style="color:#d63384;font-weight:bold;"></div>
+      </div>
       <div class="status">
-        <span id="complete">完整度: 0/5</span>
-        <span id="score">美丽度: 0分</span>
+        <span id="complete">第 1/5 轮</span>
+        <span id="score">本轮：未评分</span>
+        <span id="totalScore">总分：0</span>
+        <span id="bestScore">最高：0</span>
       </div>
       <div class="btns">
+        <button onclick="submitRound()" id="submitBtn">✅ 提交搭配</button>
+        <button onclick="nextRound()" id="nextBtn" class="secondary" disabled>下一轮 ▶</button>
         <button onclick="saveShot()">📸 保存截图</button>
+        <button class="secondary" onclick="toggleFree()">👗 自由换装</button>
         <button class="secondary" onclick="resetAll()">🔄 重开</button>
       </div>
     </div>
     <div class="panel" id="panel"></div>
+  </div>
+</div>
+
+<div id="endOverlay" class="overlay hidden">
+  <div class="card">
+    <h2>🎉 挑战完成！</h2>
+    <p id="endText"></p>
+    <div class="btns" style="justify-content:center">
+      <button onclick="startGame()">再玩一次</button>
+      <button class="secondary" onclick="document.getElementById('endOverlay').classList.add('hidden')">看看搭配</button>
+    </div>
   </div>
 </div>
 
@@ -117,16 +138,108 @@ categories.forEach(c=> state[c.key]=0);
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
 
+// 主题搭配挑战：每主题 3 个必备元素（类别+款式），答对 1 个得 33 分
+const THEMES=[
+ {name:'🏖️ 海边度假', req:[{cat:'top',label:'T恤'},{cat:'skirt',label:'短裙'},{cat:'shoes',label:'凉鞋'}]},
+ {name:'🎉 派对之夜', req:[{cat:'top',label:'衬衫'},{cat:'skirt',label:'蓬蓬裙'},{cat:'acc',label:'项链'}]},
+ {name:'❄️ 雪天出门', req:[{cat:'top',label:'毛衣'},{cat:'skirt',label:'长裙'},{cat:'shoes',label:'靴子'}]},
+ {name:'🏃 运动日', req:[{cat:'top',label:'卫衣'},{cat:'skirt',label:'短裙'},{cat:'shoes',label:'运动鞋'}]},
+ {name:'🎓 校园风', req:[{cat:'top',label:'衬衫'},{cat:'skirt',label:'百褶裙'},{cat:'shoes',label:'皮鞋'}]},
+ {name:'🌸 春日约会', req:[{cat:'hair',label:'卷发'},{cat:'top',label:'T恤'},{cat:'skirt',label:'长裙'}]},
+ {name:'🎃 万圣节派对', req:[{cat:'hair',label:'双马尾'},{cat:'top',label:'卫衣'},{cat:'acc',label:'眼镜'}]}
+];
+const BEST_KEY='dressup_theme_best_v1';
+let gameMode='game'; // game | free
+let roundNo=1, totalScore=0, roundScored=false, roundOrder=[], bestScore=0;
+try{bestScore=+localStorage.getItem(BEST_KEY)||0;}catch(e){}
+function catName(k){const c=categories.find(c=>c.key===k);return c?c.name:k;}
+function optLabel(k,idx){return categories.find(c=>c.key===k).opts[idx].label;}
+function currentTheme(){return roundOrder[roundNo-1];}
+function showTheme(){
+  const t=currentTheme();if(!t)return;
+  document.getElementById('themeName').textContent=t.name;
+  document.getElementById('roundNo').textContent=roundNo;
+  document.getElementById('themeReq').textContent=t.req.map(r=>catName(r.cat)+'：'+r.label).join('、');
+  document.getElementById('roundFeedback').textContent='';
+}
+function submitRound(){
+  if(gameMode!=='game'||roundScored)return;
+  const t=currentTheme();let hits=0;const missed=[];
+  t.req.forEach(r=>{
+    const cat=categories.find(c=>c.key===r.cat);
+    const picked=cat.opts[state[r.cat]].label;
+    if(picked===r.label)hits++;else missed.push(catName(r.cat)+'要'+r.label+'（你选了'+picked+'）');
+  });
+  const score=Math.round(hits/3*100);
+  totalScore+=score;roundScored=true;
+  document.getElementById('roundFeedback').textContent=
+    (hits===3?'🌟 完美！':hits===2?'👍 不错！':hits===1?'🙂 差一点':'😢 都没对上')+
+    ' 本轮 '+score+' 分（对中 '+hits+'/3）'+(missed.length?'：'+missed.join('；'):'');
+  document.getElementById('submitBtn').disabled=true;
+  document.getElementById('nextBtn').disabled=false;
+  updateStatus();
+  if(roundNo===5){
+    document.getElementById('nextBtn').textContent='查看总分 🏆';
+    if(totalScore>bestScore){bestScore=totalScore;try{localStorage.setItem(BEST_KEY,String(bestScore));}catch(e){}}
+  }
+}
+function nextRound(){
+  if(!roundScored)return;
+  if(roundNo===5){
+    document.getElementById('endText').textContent='5 轮总分 '+totalScore+' / 500 分，历史最高 '+bestScore+' 分！'+(totalScore>=400?' 👑 搭配大师！':totalScore>=250?' 🎀 很有品味！':' 💪 再练练，下次更高！');
+    document.getElementById('endOverlay').classList.remove('hidden');
+    return;
+  }
+  roundNo++;roundScored=false;
+  document.getElementById('submitBtn').disabled=false;
+  document.getElementById('nextBtn').disabled=true;
+  showTheme();updateStatus();
+}
+function toggleFree(){
+  if(gameMode==='game'){
+    gameMode='free';
+    document.getElementById('themeBar').style.display='none';
+    document.getElementById('submitBtn').style.display='none';
+    document.getElementById('nextBtn').style.display='none';
+    document.querySelector('[onclick="toggleFree()"]').textContent='🎯 回挑战模式';
+    document.getElementById('score').textContent='自由搭配中';
+  }else{
+    gameMode='game';
+    document.getElementById('themeBar').style.display='';
+    document.getElementById('submitBtn').style.display='';
+    document.getElementById('nextBtn').style.display='';
+    document.querySelector('[onclick="toggleFree()"]').textContent='👗 自由换装';
+    showTheme();updateStatus();
+  }
+}
 function startGame(){
   document.getElementById('startOverlay').classList.add('hidden');
+  document.getElementById('endOverlay').classList.add('hidden');
   document.getElementById('game').classList.remove('hidden');
+  // 洗牌抽 5 个不同主题
+  roundOrder=THEMES.slice().sort(()=>Math.random()-0.5).slice(0,5);
+  roundNo=1;totalScore=0;roundScored=false;gameMode='game';
+  document.getElementById('themeBar').style.display='';
+  document.getElementById('submitBtn').style.display='';
+  document.getElementById('nextBtn').style.display='';
+  document.getElementById('submitBtn').disabled=false;
+  document.getElementById('nextBtn').disabled=true;
+  document.getElementById('nextBtn').textContent='下一轮 ▶';
+  document.querySelector('[onclick="toggleFree()"]').textContent='👗 自由换装';
   buildPanel();
   draw();
+  showTheme();
   updateStatus();
 }
 
 function resetAll(){
   categories.forEach(c=> state[c.key]=0);
+  if(gameMode==='game'){roundNo=1;totalScore=0;roundScored=false;
+    roundOrder=THEMES.slice().sort(()=>Math.random()-0.5).slice(0,5);
+    document.getElementById('submitBtn').disabled=false;
+    document.getElementById('nextBtn').disabled=true;
+    document.getElementById('nextBtn').textContent='下一轮 ▶';
+    showTheme();}
   buildPanel();
   draw();
   updateStatus();
@@ -156,26 +269,15 @@ function buildPanel(){
 }
 
 function updateStatus(){
-  const selected = categories.filter(c=> state[c.key]!==0 || c.key==='acc'? true : state[c.key]!==0).length;
-  // completeness: acc '无' counts as not selected? We'll count non-zero except acc where 0 is '无' -> not selected
-  let cnt=0;
-  categories.forEach(c=>{
-    if(c.key==='acc'){ if(state[c.key]!==0) cnt++; }
-    else { cnt++; } // others always have a selection (default 0 counts as chosen style)
-  });
-  // Actually all non-acc categories always chosen; completeness based on having picked (always true). Use count of distinct? Let's do: selected items = categories with state != default? Simpler: progress = number of categories where user actively selected (all 5 always have value) -> show 5/5 always. Instead show "已选 N 件配饰"? 
-  // We'll define completeness as number of categories with a non-default OR acc chosen. For others default still a valid outfit, count them.
-  let complete = 0;
-  categories.forEach(c=>{ complete++; });
-  document.getElementById('complete').textContent = '完整度: '+complete+'/'+categories.length;
-  // beauty score: base 60 + 8 per category + bonus if acc chosen
-  let score = 60 + categories.length*8;
-  if(state.acc!==0) score += 4;
-  // color harmony bonus random-ish based on sum of char codes
-  const harmony = (state.hair+state.top+state.skirt+state.shoes) % 5;
-  score += harmony*2;
-  if(score>100) score=100;
-  document.getElementById('score').textContent = '美丽度: '+score+'分';
+  // 挑战模式：分数只来自提交后的本轮得分（0/33/67/100），不提交就是未评分；自由模式不显示假分数
+  document.getElementById('complete').textContent='第 '+roundNo+'/5 轮';
+  document.getElementById('totalScore').textContent='总分：'+totalScore;
+  document.getElementById('bestScore').textContent='最高：'+bestScore;
+  if(gameMode==='free'){document.getElementById('score').textContent='自由搭配中';return;}
+  if(!roundScored){document.getElementById('score').textContent='本轮：未评分';return;}
+  const t=currentTheme();let hits=0;
+  t.req.forEach(r=>{const cat=categories.find(c=>c.key===r.cat);if(cat.opts[state[r.cat]].label===r.label)hits++;});
+  document.getElementById('score').textContent='本轮：'+Math.round(hits/3*100)+'分（'+hits+'/3）';
 }
 
 function draw(){

@@ -3,26 +3,36 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>🍊 小游戏扭蛋机</title>
+<title>🎄 圣诞扭蛋机 · Christmas Gacha Machine</title>
+<meta name="description" content="Christmas Gacha Machine: pull a capsule, unlock one of 100 mini-games, and share challenge links with friends. 圣诞扭蛋机：扭一颗蛋，解锁 100 款小游戏，还能发挑战链接给朋友。">
+<meta property="og:title" content="🎄 Christmas Gacha Machine · 圣诞扭蛋机">
+<meta property="og:description" content="Pull a capsule, unlock one of 100 mini-games, and challenge your friends to beat your score. 扭一颗蛋，解锁 100 款小游戏，向朋友发起挑战！">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://zwkwwwwww.github.io/gacha-machine/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="🎄 Christmas Gacha Machine · 圣诞扭蛋机">
+<meta name="twitter:description" content="Pull a capsule, unlock one of 100 mini-games, and challenge your friends to beat your score.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎄</text></svg>">
+<script data-goatcounter="https://zwkwww.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: #1d1030; color: #fff7ea; font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+  body { background: #0b2e1f; color: #fff7ea; font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
          display: flex; flex-direction: column; align-items: center; padding: 16px 10px 40px;
-         background-image: radial-gradient(#34205a 1.5px, transparent 1.5px); background-size: 22px 22px; }
-  h1 { font-size: 26px; color: #ffb347; text-shadow: 2px 2px 0 #b3541e; letter-spacing: 2px; }
-  .sub { color: #d9c7ff; font-size: 13px; margin: 6px 0 4px; }
+         background-image: radial-gradient(#1d5c3a 1.5px, transparent 1.5px); background-size: 22px 22px; }
+  h1 { font-size: 26px; color: #ffd23e; text-shadow: 2px 2px 0 #b91c1c; letter-spacing: 2px; }
+  .sub { color: #bbf7d0; font-size: 13px; margin: 6px 0 4px; }
   .stats { font-size: 13px; color: #ffd98a; margin-bottom: 10px; }
   /* ===== machine ===== */
   .machine { width: 320px; margin-top: 6px; }
-  .dome { height: 190px; border: 6px solid #ff8c42; border-bottom: none; border-radius: 160px 160px 12px 12px;
+  .dome { height: 190px; border: 6px solid #dc2626; border-bottom: none; border-radius: 160px 160px 12px 12px;
           background: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.05));
           position: relative; overflow: hidden; }
   .ball { position: absolute; width: 34px; height: 34px; border-radius: 50%; font-size: 19px;
           display: flex; align-items: center; justify-content: center;
           box-shadow: inset -5px -6px 0 rgba(0,0,0,.18), 0 2px 3px rgba(0,0,0,.35); }
-  .body-m { background: linear-gradient(180deg, #ff7847, #e8532f); border: 6px solid #ff8c42; border-radius: 14px;
+  .body-m { background: linear-gradient(180deg, #dc2626, #991b1b); border: 6px solid #f59e0b; border-radius: 14px;
             padding: 14px 12px; text-align: center; }
-  .slot { background: #571f10; border-radius: 10px; height: 64px; margin: 0 auto 12px; width: 150px;
+  .slot { background: #14532d; border-radius: 10px; height: 64px; margin: 0 auto 12px; width: 150px;
           display: flex; align-items: center; justify-content: center; font-size: 34px;
           box-shadow: inset 0 4px 10px #000; overflow: hidden; }
   .slot .drop { animation: drop .55s ease-in; }
@@ -37,7 +47,7 @@
   #reveal { display: none; margin-top: 18px; width: 320px; text-align: center; }
   .capsule { font-size: 74px; cursor: pointer; animation: shake .5s ease-in-out 2; display: inline-block; }
   @keyframes shake { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-13deg); } 75% { transform: rotate(13deg); } }
-  .card { border-radius: 14px; padding: 16px 12px; margin-top: 8px; background: #2a1850; border: 3px solid #888; }
+  .card { border-radius: 14px; padding: 16px 12px; margin-top: 8px; background: #123f2a; border: 3px solid #888; }
   .card .emoji { font-size: 52px; }
   .card .title { font-size: 21px; font-weight: bold; margin: 4px 0; }
   .rarity { font-size: 12px; padding: 3px 12px; border-radius: 999px; display: inline-block; font-weight: bold; }
@@ -48,11 +58,11 @@
   .playBtn { margin-top: 10px; background: #59c135; color: #083600; border: none; border-bottom: 4px solid #2f7a17;
              font-size: 16px; font-weight: bold; padding: 9px 26px; border-radius: 999px; cursor: pointer; }
   /* ===== shelf ===== */
-  h2 { margin: 26px 0 10px; font-size: 18px; color: #ffb347; letter-spacing: 2px; }
+  h2 { margin: 26px 0 10px; font-size: 18px; color: #ffd23e; letter-spacing: 2px; }
   #shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px;
            width: min(680px, 94vw); }
-  .cell { border-radius: 12px; padding: 12px 6px 10px; text-align: center; background: #2a1850;
-          border: 3px solid #4a3580; position: relative; }
+  .cell { border-radius: 12px; padding: 12px 6px 10px; text-align: center; background: #123f2a;
+          border: 3px solid #2f6b4f; position: relative; }
   .cell.owned { cursor: pointer; }
   .cell.owned:hover { transform: translateY(-2px); }
   .cell .emoji { font-size: 32px; }
@@ -68,12 +78,25 @@
   #playerTitle { font-size: 17px; font-weight: bold; color: #ffd98a; }
   #closePlayer { background: #ff5b4d; color: #fff; border: none; padding: 6px 16px; border-radius: 999px;
                  font-weight: bold; cursor: pointer; }
-  #playerFrame { width: 100%; height: 520px; border: 4px solid #ff8c42; border-radius: 12px; background: #fff; }
+  #playerFrame { width: 100%; height: 520px; border: 4px solid #dc2626; border-radius: 12px; background: #fff; }
+  #snow { position: fixed; inset: 0; pointer-events: none; z-index: 60; }
+  #langBtn { position: fixed; top: 12px; right: 12px; z-index: 70; background: #14532d; color: #ffd23e;
+             border: 2px solid #ffd23e; border-radius: 999px; padding: 5px 14px; font-weight: bold; cursor: pointer; }
+  .snowball { position: absolute; background: #fff; border-radius: 50%; opacity: .9;
+              box-shadow: inset -2px -3px 0 rgba(0,0,0,.12); }
+  .flake { position: absolute; color: #fff; opacity: .85; }
+  #challengeBanner { display: none; background: linear-gradient(90deg,#b91c1c,#dc2626); color: #fff7ea;
+                     border: 2px solid #ffd23e; border-radius: 12px; padding: 10px 14px; margin-bottom: 10px;
+                     font-weight: bold; font-size: 15px; }
+  #shareBtn { background: #ffd23e; color: #7a2d00; border: none; padding: 6px 16px; border-radius: 999px;
+              font-weight: bold; cursor: pointer; margin-right: 8px; }
 </style>
 </head>
 <body>
-  <h1>🍊 小游戏扭蛋机</h1>
-  <div class="sub">班底量产 · 抽到什么全看手气 · 集齐 100 款成就不凡</div>
+  <canvas id="snow"></canvas>
+  <button id="langBtn">EN</button>
+  <h1 id="mainTitle">🎄 圣诞扭蛋机</h1>
+  <div class="sub" id="subTitle">圣诞限定 · 抽到什么全看手气 · 集齐 100 款成就不凡</div>
   <div class="stats" id="stats"></div>
 
   <div class="machine">
@@ -90,11 +113,12 @@
     <div id="revealCard"></div>
   </div>
 
-  <h2>📚 我的图鉴</h2>
+  <h2 id="shelfTitle">📚 我的图鉴</h2>
   <div id="shelf"></div>
 
   <div id="playerWrap">
-    <div id="playerBar"><span id="playerTitle"></span><button id="closePlayer">✖ 关闭游戏</button></div>
+    <div id="challengeBanner"></div>
+    <div id="playerBar"><span id="playerTitle"></span><span><button id="shareBtn">🔗 分享挑战</button><button id="closePlayer">✖ 关闭游戏</button></span></div>
     <iframe id="playerFrame" sandbox="allow-scripts allow-same-origin"></iframe>
   </div>
 
@@ -111,6 +135,35 @@ const games = (window.GACHA_GAMES || []);
 let collection = JSON.parse(localStorage.getItem('gacha_collection') || '[]');
 let cookies = parseInt(localStorage.getItem('gacha_cookies') || '0');
 let pending = null;
+let currentGame = null;
+let challenge = null; // {game, score|null}
+const I18N = {
+  zh: { title:'🎄 圣诞扭蛋机', docTitle:'🎄 圣诞扭蛋机 · Christmas Gacha Machine',
+    sub:'圣诞限定 · 抽到什么全看手气 · 集齐 100 款成就不凡', pull:'扭 一 颗',
+    hint0:'点按钮，掉一颗蛋出来！', shelf:'📚 我的图鉴', close:'✖ 关闭游戏', share:'🔗 分享挑战',
+    copied:'✅ 挑战链接已复制，发给朋友吧！', capsule:'点我开蛋', stock:'生产中', unknown:'？？？',
+    stats:(t,c,k)=>`已上架 ${t} 款 · 已收集 ${c}/${t} · 🍪 饼干币 ${k}`,
+    rarity:{common:'普通',rare:'稀有',epic:'史诗',legendary:'传说'},
+    empty:'货架还空着——班底正在赶工，第一批游戏马上到！', dropping:'咕噜咕噜……掉出来啦！点紫球开蛋 👇',
+    isNew:'🎉 新游戏加入图鉴！', dup:'重复啦，补偿 🍪+1', play:'▶ 开始玩',
+    hintNew:'好手气！继续扭，集齐图鉴！', hintRetry:'再接再厉，传说款在等你！',
+    challengeScore:(t,sc)=>`🏆 有人在《${t}》拿了 ${sc} 分，你能超过吗？`,
+    challengePlain:t=>`🏆 有人挑战你玩《${t}》，来试试！`, langBtn:'EN' },
+  en: { title:'🎄 Christmas Gacha Machine', docTitle:'🎄 Christmas Gacha Machine · 圣诞扭蛋机',
+    sub:'Christmas edition · 100 mini-games to collect · luck decides your pull', pull:'Pull!',
+    hint0:'Tap the button and a capsule drops!', shelf:'📚 My Collection', close:'✖ Close', share:'🔗 Share challenge',
+    copied:'✅ Challenge link copied — send it to a friend!', capsule:'Tap to open', stock:'Coming soon', unknown:'???',
+    stats:(t,c,k)=>`${t} games · Collected ${c}/${t} · 🍪 Cookies ${k}`,
+    rarity:{common:'Common',rare:'Rare',epic:'Epic',legendary:'Legendary'},
+    empty:'The shelf is empty — first games coming soon!', dropping:'Rumble rumble… it dropped! Tap the capsule 👇',
+    isNew:'🎉 New game added to your collection!', dup:'Duplicate! 🍪+1 compensation', play:'▶ Play',
+    hintNew:'Great luck! Keep pulling to complete the collection!', hintRetry:'Keep going — a Legendary awaits!',
+    challengeScore:(t,sc)=>`🏆 Someone scored ${sc} in "${t}". Can you beat it?`,
+    challengePlain:t=>`🏆 Someone challenged you to play "${t}". Give it a try!`, langBtn:'中文' },
+};
+let lang = localStorage.getItem('gacha_lang') || ((navigator.language||'').toLowerCase().startsWith('en') ? 'en' : 'zh');
+if (lang !== 'en' && lang !== 'zh') lang = 'zh';
+const T = () => I18N[lang];
 
 const $ = id => document.getElementById(id);
 
@@ -122,6 +175,14 @@ function shelfGames() { return games.filter(g => g.ready); }
 
 function renderDome() {
   const dome = $('dome'); dome.innerHTML = '';
+  [[18,150,22],[70,162,16],[250,152,24],[282,164,15],[150,168,18]].forEach(([x,y,d])=>{
+    const w=document.createElement('div'); w.className='snowball';
+    w.style.left=x+'px'; w.style.top=y+'px'; w.style.width=d+'px'; w.style.height=d+'px'; dome.appendChild(w);
+  });
+  [[30,18],[120,8],[210,22],[268,10]].forEach(([x,y])=>{
+    const f=document.createElement('div'); f.className='flake'; f.textContent='❄️';
+    f.style.left=x+'px'; f.style.top=y+'px'; f.style.fontSize='16px'; dome.appendChild(f);
+  });
   shelfGames().forEach((g, i) => {
     const b = document.createElement('div');
     b.className = 'ball';
@@ -134,7 +195,7 @@ function renderDome() {
 }
 function renderStats() {
   const total = shelfGames().length;
-  $('stats').textContent = `已上架 ${total} 款 · 已收集 ${collection.length}/${total} · 🍪 饼干币 ${cookies}`;
+  $('stats').textContent = T().stats(total, collection.length, cookies);
 }
 function renderShelf() {
   const shelf = $('shelf'); shelf.innerHTML = '';
@@ -143,9 +204,9 @@ function renderShelf() {
     const cell = document.createElement('div');
     cell.className = 'cell b-' + g.rarity + (owned ? ' owned' : ' locked');
     let inner = `<div class="emoji">${owned || g.ready ? g.emoji : '❔'}</div>`;
-    if (!g.ready) inner += `<div class="stock">生产中</div>`;
-    inner += `<div class="name">${owned ? g.title : (g.ready ? '？？？' : g.title)}</div>`;
-    inner += `<div class="tag rarity r-${g.rarity}">${RARITY[g.rarity].label}</div>`;
+    if (!g.ready) inner += `<div class="stock">${T().stock}</div>`;
+    inner += `<div class="name">${owned ? g.title : (g.ready ? T().unknown : g.title)}</div>`;
+    inner += `<div class="tag rarity r-${g.rarity}">${T().rarity[g.rarity]}</div>`;
     if (owned && !g._seen) inner += '';
     cell.innerHTML = inner;
     if (owned && g.ready) cell.onclick = () => playGame(g);
@@ -170,11 +231,11 @@ function drawGame() {
 
 $('pullBtn').onclick = () => {
   const g = drawGame();
-  if (!g) { $('hint').textContent = '货架还空着——班底正在赶工，第一批游戏马上到！'; return; }
+  if (!g) { $('hint').textContent = T().empty; return; }
   pending = g;
   $('pullBtn').disabled = true;
   $('reveal').style.display = 'none';
-  $('hint').textContent = '咕噜咕噜……掉出来啦！点紫球开蛋 👇';
+  $('hint').textContent = T().dropping;
   const slot = $('slot');
   slot.innerHTML = '';
   const d = document.createElement('div');
@@ -194,25 +255,96 @@ $('capsuleBall').onclick = () => {
     `<div class="card b-${g.rarity}">
        <div class="emoji">${g.emoji}</div>
        <div class="title">${g.title}</div>
-       <span class="rarity r-${g.rarity}">${RARITY[g.rarity].label}</span>
-       <div style="margin-top:8px;font-size:13px;color:#ffd98a">${isNew ? '🎉 新游戏加入图鉴！' : '重复啦，补偿 🍪+1'}</div>
-       <button class="playBtn" onclick="playGameById('${g.id}')">▶ 开始玩</button>
+       <span class="rarity r-${g.rarity}">${T().rarity[g.rarity]}</span>
+       <div style="margin-top:8px;font-size:13px;color:#ffd98a">${isNew ? T().isNew : T().dup}</div>
+       <button class="playBtn" onclick="playGameById('${g.id}')">${T().play}</button>
      </div>`;
-  $('hint').textContent = isNew ? '好手气！继续扭，集齐图鉴！' : '再接再厉，传说款在等你！';
+  $('hint').textContent = isNew ? T().hintNew : T().hintRetry;
   $('pullBtn').disabled = false;
   renderAll();
 };
 
 function playGameById(id) { const g = games.find(x => x.id === id); if (g) playGame(g); }
 function playGame(g) {
+  currentGame = g;
   $('playerTitle').textContent = g.emoji + ' ' + g.title;
   $('playerFrame').src = g.file;
   $('playerWrap').style.display = 'block';
   $('playerWrap').scrollIntoView({ behavior: 'smooth' });
 }
-$('closePlayer').onclick = () => { $('playerWrap').style.display = 'none'; $('playerFrame').src = 'about:blank'; };
+$('closePlayer').onclick = () => { $('playerWrap').style.display = 'none'; $('playerFrame').src = 'about:blank';
+  $('challengeBanner').style.display = 'none'; challenge = null; currentGame = null; };
+
+function renderChallenge() {
+  const b = $('challengeBanner');
+  if (!challenge) { b.style.display = 'none'; return; }
+  b.textContent = challenge.score != null
+    ? T().challengeScore(challenge.game.title, challenge.score)
+    : T().challengePlain(challenge.game.title);
+  b.style.display = 'block';
+}
+$('shareBtn').onclick = async () => {
+  if (!currentGame) return;
+  const best = parseInt(localStorage.getItem('gacha_best_' + currentGame.id) || '', 10);
+  let url = location.origin + location.pathname + '?game=' + encodeURIComponent(currentGame.id);
+  if (Number.isFinite(best)) url += '&score=' + best;
+  try { await navigator.clipboard.writeText(url); $('hint').textContent = T().copied; }
+  catch (e) { window.prompt(T().share, url); }
+};
+
+function applyLang() {
+  document.documentElement.lang = lang === 'en' ? 'en' : 'zh';
+  document.title = T().docTitle;
+  $('mainTitle').textContent = T().title;
+  $('subTitle').textContent = T().sub;
+  $('pullBtn').textContent = T().pull;
+  $('hint').textContent = T().hint0;
+  $('shelfTitle').textContent = T().shelf;
+  $('closePlayer').textContent = T().close;
+  $('shareBtn').textContent = T().share;
+  $('capsuleBall').title = T().capsule;
+  $('langBtn').textContent = T().langBtn;
+  renderStats(); renderShelf(); renderChallenge();
+}
+$('langBtn').onclick = () => {
+  lang = lang === 'en' ? 'zh' : 'en';
+  localStorage.setItem('gacha_lang', lang);
+  applyLang();
+};
+
+// falling snow (decorative only)
+(function snow() {
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cv = $('snow'), ctx = cv.getContext && cv.getContext('2d');
+  if (!ctx) return;
+  let W, H, flakes = [];
+  function resize() { W = cv.width = innerWidth; H = cv.height = innerHeight; }
+  resize(); addEventListener('resize', resize);
+  for (let i = 0; i < 60; i++) flakes.push({x:Math.random()*innerWidth, y:Math.random()*innerHeight,
+    r:1+Math.random()*2.5, v:.4+Math.random()*.9, ph:Math.random()*6.28});
+  (function tick(t) {
+    ctx.clearRect(0,0,W,H); ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath();
+    flakes.forEach(f => { f.y += f.v; f.x += Math.sin(t/900 + f.ph) * .35;
+      if (f.y > H + 4) { f.y = -4; f.x = Math.random()*W; }
+      ctx.moveTo(f.x + f.r, f.y); ctx.arc(f.x, f.y, f.r, 0, 6.29); });
+    ctx.fill(); requestAnimationFrame(tick);
+  })(0);
+})();
 
 renderAll();
+applyLang();
+(function challengeParam() {
+  const q = new URLSearchParams(location.search);
+  const id = q.get('game');
+  if (!id) return;
+  const g = games.find(x => x.id === id && x.ready);
+  if (!g) return; // invalid id: ignore params, normal home
+  const raw = q.get('score');
+  const sc = raw == null ? NaN : Number(raw);
+  challenge = { game: g, score: (Number.isFinite(sc) && sc >= 0) ? Math.floor(sc) : null };
+  renderChallenge();
+  playGame(g);
+})();
 </script>
 </body>
 </html>

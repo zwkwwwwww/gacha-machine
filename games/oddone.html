@@ -32,7 +32,7 @@ h1{font-size:28px;margin-bottom:6px;color:#f9ca24}
 <body>
 <div class="wrap">
   <h1>🎲 奇偶猜猜乐</h1>
-  <p class="desc">骰子滚动前猜点数奇偶。猜中加分，连对提高倍率。3 条命，猜错扣命，命尽结束。</p>
+  <p class="desc">先猜奇偶，骰子开始快速翻面；看准你要的奇偶面，按「停」定格——按得准不准，全看时机。猜中加分，连对提高倍率。3 条命，猜错扣命，命尽结束。</p>
   <div class="dice" id="dice"></div>
   <div class="stats">
     <div class="stat">分数<b id="score">0</b></div>
@@ -46,10 +46,11 @@ h1{font-size:28px;margin-bottom:6px;color:#f9ca24}
   </div>
   <div class="meta">
     <button id="start">开始</button>
+    <button id="stopBtn" disabled style="background:#e17055">⏹ 停！</button>
     <button id="restart">重开</button>
   </div>
   <div id="msg">点击「开始」开始游戏</div>
-  <div class="help">操作说明：点击按钮或键盘 ← 猜奇 / → 猜偶。手机可直接触屏点按钮。</div>
+  <div class="help">操作说明：点「猜奇 / 猜偶」后骰子快速翻面（奇偶面交替出现），在你要的面出现前一点按「停」（或按空格）——反应有延迟，提前按才是技术。手机可直接触屏点按钮。</div>
 </div>
 <script>
 const dots=[];const dice=document.getElementById('dice');
@@ -66,6 +67,8 @@ const livesEl=document.getElementById('lives');
 const msgEl=document.getElementById('msg');
 const oddBtn=document.getElementById('odd');
 const evenBtn=document.getElementById('even');
+const stopBtn=document.getElementById('stopBtn');
+let rollIv=null, curFace=1, guessChoice=null, rollTicks=0;
 
 function updateUI(){
   scoreEl.textContent=score;
@@ -74,9 +77,11 @@ function updateUI(){
   livesEl.textContent='❤️'.repeat(Math.max(0,lives)) || '—';
   oddBtn.disabled=!running||rolling;
   evenBtn.disabled=!running||rolling;
+  stopBtn.disabled=!rolling;
 }
 
 function resetGame(){
+  if(rollIv){clearInterval(rollIv);rollIv=null;}
   score=0;combo=0;mult=1;lives=3;running=true;rolling=false;
   renderDice(1);
   msgEl.textContent='游戏开始！猜奇还是偶？';
@@ -109,24 +114,35 @@ function finishRound(choice,result){
 
 function guess(choice){
   if(!running||rolling) return;
-  rolling=true;updateUI();
-  const result=1+Math.floor(Math.random()*6);
-  let ticks=0;
-  const iv=setInterval(()=>{
-    renderDice(1+Math.floor(Math.random()*6));
-    ticks++;
-    if(ticks>=10){
-      clearInterval(iv);
-      renderDice(result);
-      finishRound(choice,result);
-    }
-  },80);
+  rolling=true;guessChoice=choice;rollTicks=0;
+  // 骰面按 1→6 顺序快速翻动，奇偶交替：看到要的面再按已经晚了，要提前预判按停
+  curFace=1+Math.floor(Math.random()*6);
+  renderDice(curFace);
+  msgEl.textContent='骰子翻动中…看准'+(choice==='odd'?'奇数':'偶数')+'面，提前一点按「停」！';
+  updateUI();
+  rollIv=setInterval(()=>{
+    curFace=curFace%6+1;
+    renderDice(curFace);
+    rollTicks++;
+    if(rollTicks>=55){ stopRoll(); } // 6 秒没按自动停，防止一直转
+  },110);
 }
+
+function stopRoll(){
+  if(!rolling) return;
+  if(rollIv){clearInterval(rollIv);rollIv=null;}
+  const choice=guessChoice, result=curFace;
+  renderDice(result);
+  finishRound(choice,result);
+}
+
+stopBtn.addEventListener('click',stopRoll);
 
 oddBtn.addEventListener('click',()=>guess('odd'));
 evenBtn.addEventListener('click',()=>guess('even'));
 
 document.addEventListener('keydown',e=>{
+  if(rolling&&(e.key===' '||e.key==='Enter')){e.preventDefault();stopRoll();return;}
   if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A'||e.key==='j'||e.key==='J') guess('odd');
   if(e.key==='ArrowRight'||e.key==='d'||e.key==='D'||e.key==='k'||e.key==='K') guess('even');
 });

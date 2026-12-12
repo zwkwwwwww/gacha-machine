@@ -358,9 +358,20 @@ function toast(msg){
   t._t = setTimeout(()=>t.classList.remove('show'), 1600);
 }
 
+/* 休止自动跳过：' - ' 不需要按键，直接前进；否则跟弹会在
+   小星星第 7 个音后的休止处卡死（curStep 再也不前进） */
+function skipRests(){
+  const s = SONGS[songIndex];
+  while(curStep < s.notes.length && s.notes[curStep] === '-'){ curStep++; }
+  markGuide();
+}
+
 /* 用户输入音符时的逻辑 */
 function onUserNote(midi){
   if(mode === 'free'){
+    // 自由模式没有目标音，唯一可定义的“错音”是无效 MIDI；
+    // 正常琴键照常计分、累计连击
+    if(!Number.isFinite(midi)){ combo = 0; updateHUD(); return; }
     noteCount++;
     combo++;
     bestCombo = Math.max(bestCombo, combo);
@@ -371,11 +382,14 @@ function onUserNote(midi){
   // 跟弹模式
   const s = SONGS[songIndex];
   if(songEnded) return;
-  const target = s.notes[curStep];
-  if(target === '-'){
-    // 休止：必须等待，不算分
+  skipRests();
+  if(curStep >= s.notes.length){
+    songEnded = true;
+    updateHUD();
+    setTimeout(showFinish, 500);
     return;
   }
+  const target = s.notes[curStep];
   const tm = noteToMidi(target);
   if(tm === midi){
     combo++;
@@ -383,6 +397,7 @@ function onUserNote(midi){
     const perfect = combo%5===0;
     score += 100 + Math.min(combo,30)*10 + (perfect?50:0);
     curStep++;
+    skipRests();
     markGuide();
     updateHUD();
     if(curStep >= s.notes.length){

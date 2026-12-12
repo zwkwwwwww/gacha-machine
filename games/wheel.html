@@ -32,12 +32,32 @@ canvas{touch-action:manipulation;border-radius:50%;box-shadow:0 4px 12px rgba(0,
 .history div:last-child{border-bottom:none}
 .controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px}
 .note{font-size:12px;color:#888;text-align:center;margin-top:8px;line-height:1.5}
+.guess-panel{background:#fff7e6;border:2px dashed #ffa94d;border-radius:12px;padding:10px;margin:8px 0;text-align:center}
+.guess-panel .gq{font-size:15px;font-weight:700;color:#8a5a00;margin-bottom:8px}
+.guess-chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.guess-chip{padding:8px 14px;border:2px solid #ffa94d;border-radius:16px;background:#fff;font-size:14px;cursor:pointer}
+.guess-chip:active{transform:scale(.95)}
+.guess-chip.picked{border-color:#40c057;background:#d3f9d8;font-weight:700}
+.guess-chip:disabled{opacity:.5;cursor:not-allowed}
+.mode-row{display:flex;gap:8px;justify-content:center;margin-bottom:10px}
+.mode-btn{padding:8px 16px;border-radius:12px;background:#e9ecef;color:#333;font-size:14px;font-weight:700}
+.mode-btn.on{background:#667eea;color:#fff}
 </style>
 </head>
 <body>
 <div class="container">
   <h1>🎯 决定大转盘</h1>
-  <div class="desc">输入几个候选选项，转动转盘随机帮你做决定。至少需要 2 个选项。</div>
+  <div class="desc">工具模式：输入几个候选选项，转动转盘随机帮你做决定。竞猜模式：转盘转起来后 1.5 秒内猜它停在哪，猜对 +10 分，10 次定胜负。</div>
+
+  <div class="mode-row">
+    <button class="mode-btn on" id="toolModeBtn">🛠 工具模式</button>
+    <button class="mode-btn" id="guessModeBtn">🎲 竞猜模式</button>
+  </div>
+  <div class="guess-panel" id="guessPanel" style="display:none;">
+    <div class="gq" id="guessQ">竞猜：转盘停下前，猜它会停在哪个选项上！猜对 +10 分，共 10 次。</div>
+    <div class="guess-chips" id="guessChips"></div>
+    <div style="font-size:13px;color:#8a5a00;margin-top:8px;">竞猜得分：<b id="guessScore">0</b> 分 · 剩余 <b id="guessLeft">10</b> 次 · 最高分：<b id="guessBest">0</b> 分</div>
+  </div>
 
   <div class="section">
     <div class="label">添加选项</div>
@@ -71,7 +91,7 @@ canvas{touch-action:manipulation;border-radius:50%;box-shadow:0 4px 12px rgba(0,
 
   <div class="note">
     操作说明：在输入框输入选项后点「添加」；至少 2 个选项后点「开始转动」或点击转盘；转盘停止后显示决定结果。「重新开始」清空选项与记录。<br>
-    手机可直接触屏操作按钮与转盘。
+    竞猜模式自带 6 个默认选项（吃火锅/烧烤/日料/川菜/面条/快餐），也可自己加。手机可直接触屏操作按钮与转盘。
   </div>
 </div>
 
@@ -96,6 +116,55 @@ canvas{touch-action:manipulation;border-radius:50%;box-shadow:0 4px 12px rgba(0,
   let spinning = false;
   let spinCount = 0;
   let history = [];
+  // 竞猜模式
+  const GUESS_BEST_KEY='wheel_guess_best_v1';
+  let mode = 'tool'; // tool | guess
+  let guessScore = 0, guessLeft = 10, guessBest = 0, guessPick = null, guessLockTimer = null;
+  try{guessBest=+localStorage.getItem(GUESS_BEST_KEY)||0;}catch(e){}
+  const guessPanel=document.getElementById('guessPanel');
+  const guessChipsEl=document.getElementById('guessChips');
+  function guessSetText(){
+    document.getElementById('guessScore').textContent=guessScore;
+    document.getElementById('guessLeft').textContent=guessLeft;
+    document.getElementById('guessBest').textContent=guessBest;
+  }
+  function renderGuessChips(){
+    guessChipsEl.innerHTML='';
+    options.forEach(o=>{
+      const b=document.createElement('button');
+      b.className='guess-chip'+(guessPick===o?' picked':'');
+      b.textContent=o;
+      b.disabled=spinning&&guessPick!==null;
+      b.addEventListener('click',()=>{
+        if(!spinning||guessPick!==null)return;
+        guessPick=o;renderGuessChips();
+        document.getElementById('guessQ').textContent='已锁定你的猜测：「'+o+'」，等转盘停下！';
+      });
+      guessChipsEl.appendChild(b);
+    });
+  }
+  function setMode(m){
+    if(spinning)return;
+    mode=m;
+    document.getElementById('toolModeBtn').classList.toggle('on',m==='tool');
+    document.getElementById('guessModeBtn').classList.toggle('on',m==='guess');
+    guessPanel.style.display=m==='guess'?'':'none';
+    spinBtn.textContent=m==='guess'?'🎲 开始竞猜转动':'🎲 开始转动';
+    if(m==='guess'){
+      if(options.length<2){
+        options=['吃火锅','吃烧烤','吃日料','吃川菜','吃面条','吃快餐'];
+        renderOptions();draw();
+      }
+      guessScore=0;guessLeft=10;guessPick=null;guessSetText();renderGuessChips();
+      document.getElementById('guessQ').textContent='竞猜：转盘停下前，猜它会停在哪个选项上！猜对 +10 分，共 10 次。';
+      resultEl.textContent='竞猜模式：点「开始竞猜转动」，转起来后 1.5 秒内点一个选项下注。';
+    }else{
+      resultEl.textContent='等待转动…';
+    }
+  }
+  document.getElementById('toolModeBtn').addEventListener('click',()=>setMode('tool'));
+  document.getElementById('guessModeBtn').addEventListener('click',()=>setMode('guess'));
+  guessSetText();
 
   function renderOptions(){
     optionList.innerHTML = '';
@@ -223,6 +292,16 @@ canvas{touch-action:manipulation;border-radius:50%;box-shadow:0 4px 12px rgba(0,
 
   function spin(){
     if(spinning || options.length < 2) return;
+    if(mode==='guess'){
+      if(guessLeft<=0){resultEl.textContent='本局 10 次已用完，点「重新开始」再玩一局！';return;}
+      guessPick=null;renderGuessChips();
+      document.getElementById('guessQ').textContent='⚡ 快猜！1.5 秒内点一个选项，转盘停下前锁定！';
+      // 1.5 秒后锁定猜测，防止看着减速再猜
+      guessLockTimer=setTimeout(()=>{
+        document.querySelectorAll('.guess-chip').forEach(c=>c.disabled=true);
+        if(!guessPick)document.getElementById('guessQ').textContent='⏰ 猜测时间到，你这轮没下注。';
+      },1500);
+    }
     spinning = true;
     spinBtn.disabled = true;
     resultEl.textContent = '转动中…';
@@ -258,6 +337,23 @@ canvas{touch-action:manipulation;border-radius:50%;box-shadow:0 4px 12px rgba(0,
         spinCount++;
         spinCountEl.textContent = spinCount;
         resultEl.textContent = '🎉 决定：' + chosen;
+        if(mode==='guess'){
+          clearTimeout(guessLockTimer);
+          guessLeft--;
+          let msg;
+          if(guessPick===null){msg='这轮没下注，不得分。';}
+          else if(guessPick===chosen){guessScore+=10;msg='🎉 猜对了！+10 分！';}
+          else{msg='😢 猜错了，你猜「'+guessPick+'」，实际是「'+chosen+'」。';}
+          if(guessScore>guessBest){guessBest=guessScore;try{localStorage.setItem(GUESS_BEST_KEY,String(guessBest));}catch(e){}}
+          guessSetText();
+          if(guessLeft<=0){
+            resultEl.textContent='🏆 10 次竞猜结束！总分 '+guessScore+'/100 分，历史最高 '+guessBest+' 分。'+(guessScore>=70?'猜盘大师！':guessScore>=40?'运气不错！':'下次手气会更好！');
+            document.getElementById('guessQ').textContent='本局结束！点「重新开始」再玩一局。';
+          }else{
+            document.getElementById('guessQ').textContent=msg+' 剩余 '+guessLeft+' 次，点「开始竞猜转动」继续。';
+          }
+          guessPick=null;renderGuessChips();
+        }
         history.unshift('第'+spinCount+'次：'+chosen);
         if(history.length > 10) history.pop();
         renderHistory();
@@ -283,6 +379,8 @@ canvas{touch-action:manipulation;border-radius:50%;box-shadow:0 4px 12px rgba(0,
     angle = 0;
     spinCount = 0;
     history = [];
+    guessScore=0;guessLeft=10;guessPick=null;guessSetText();renderGuessChips();
+    if(mode==='guess')document.getElementById('guessQ').textContent='竞猜：转盘停下前，猜它会停在哪个选项上！猜对 +10 分，共 10 次。';
     spinCountEl.textContent = '0';
     resultEl.textContent = '等待转动…';
     renderOptions();

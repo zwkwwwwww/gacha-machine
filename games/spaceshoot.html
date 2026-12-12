@@ -21,7 +21,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 @keyframes p{50%{box-shadow:0 0 34px #0cf}}
 #ctrls{position:absolute;bottom:0;left:0;right:0;height:120px;pointer-events:none}
 .cbtn{position:absolute;bottom:18px;width:64px;height:64px;border-radius:50%;background:rgba(0,180,255,.25);border:2px solid rgba(0,200,255,.5);pointer-events:auto;display:flex;align-items:center;justify-content:center;color:#9ef;font-size:26px;font-weight:bold}
-#bL{left:16px}#bR{left:96px}#bU{left:56px;bottom:92px}#bD{left:56px;bottom:-40px}
+#bL{left:8px}#bR{left:152px}#bU{left:80px;bottom:92px}#bD{left:80px;bottom:18px}
 #tips{position:absolute;bottom:130px;left:0;right:0;text-align:center;color:#7ad;font-size:12px;pointer-events:none}
 </style>
 </head>
@@ -93,7 +93,7 @@ function update(dt){move(dt);fire(dt);spawn();const s=G.ship;
   G.stars.forEach(st=>{st.y+=st.v*dt;if(st.y>H)st.y=0;});
   G.pb.forEach(b=>{b.x+=b.vx*dt;b.y+=b.vy*dt;});G.pb=G.pb.filter(b=>b.y>-20&&b.x>-20&&b.x<W+20);
   G.eb.forEach(b=>{b.x+=b.vx*dt;b.y+=b.vy*dt;});G.eb=G.eb.filter(b=>b.y<H+20&&b.y>-40&&b.x>-40&&b.x<W+40);
-  G.ps.forEach(p=>{p.y+=120*dt;});G.ps=G.ps.filter(p=>p.y<H+20&&!hit(p,s,22)&&(p.y<H+20));
+  G.ps.forEach(p=>{p.y+=120*dt;});G.ps=G.ps.filter(p=>p.y<H+20);
   function hit(a,b,r){return (a.x-b.x)**2+(a.y-b.y)**2<r*r;}
   G.es.forEach(e=>{e.x+=e.vx*dt;e.y+=e.vy*dt;e.ph+=dt*3;if(e.x<25||e.x>W-25)e.vx*=-1;e.ft-=dt;
     if(e.ft<=0&&e.y>0){e.ft=rnd(1.2,2.4)-G.stage*.08;G.eb.push({x:e.x,y:e.y+14,vx:0,vy:220+G.stage*12,r:5});}});

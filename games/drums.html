@@ -49,6 +49,10 @@ h1{text-align:center;font-size:24px;margin-bottom:6px;color:#ffd166}
 }
 .pad:active{transform:scale(0.94);filter:brightness(1.3)}
 .pad.active{filter:brightness(1.6);transform:scale(0.96)}
+.pad.target{outline:4px solid #ffd166;outline-offset:2px;filter:brightness(1.4);animation:targetPulse .3s infinite alternate}
+@keyframes targetPulse{from{box-shadow:0 0 0 0 rgba(255,209,102,.7)}to{box-shadow:0 0 18px 6px rgba(255,209,102,.7)}}
+.pad.hit{outline:4px solid #2a9d8f}
+.pad.miss{outline:4px solid #e63946}
 .p1{background:#e63946}
 .p2{background:#f4a261}
 .p3{background:#2a9d8f}
@@ -103,8 +107,21 @@ h1{text-align:center;font-size:24px;margin-bottom:6px;color:#ffd166}
   <h1>🥁 节奏小鼓手</h1>
   <p class="help">
     操作说明：点击或触碰鼓垫发出鼓声；按「开始录制」记录节奏，按「停止录制」结束；
-    按「回放」重新播放录制的节奏；按「重开」清空并重新开始。手机触屏可玩。
+    按「回放」重新播放录制的节奏；按「重开」清空并重新开始。点「跟节奏挑战」进入 3 轮跟打模式：先听 16 拍演示，再跟着亮起的鼓垫打，打对 +10 分。手机触屏可玩。
   </p>
+
+  <div class="controls" style="grid-template-columns:repeat(2,1fr);">
+    <button class="btn" id="btnRhythm">🎵 跟节奏挑战</button>
+    <button class="btn reset" id="btnFree">🥁 自由演奏</button>
+  </div>
+  <div id="rhythmPanel" class="status" style="display:none;">
+    <div>🎵 跟节奏挑战：第 <b id="rhRound">1</b>/3 轮 · 速度 <b id="rhTempo">100</b> BPM · 本轮 <b id="rhRoundScore">0</b> 分 · 总分 <b id="rhTotal">0</b> 分 · 最高 <b id="rhBest">0</b> 分</div>
+    <div id="rhHint">点「开始第 1 轮」，先听一遍节奏，再跟着亮起的鼓垫打，16 拍，打对 +10 分。</div>
+    <div style="margin-top:8px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+      <button class="btn play" id="btnRhStart" style="flex:1;">▶ 开始第 1 轮</button>
+      <button class="btn reset" id="btnRhNext" style="flex:1;display:none;">下一轮 ▶</button>
+    </div>
+  </div>
 
   <div class="pads">
     <button class="pad p1" data-drum="kick">底鼓</button>
@@ -257,6 +274,7 @@ h1{text-align:center;font-size:24px;margin-bottom:6px;color:#ffd166}
     ensureAudio();
     playDrum(type);
     if(el) flashPad(el);
+    if(rhMode && typeof window.__rhTap==='function') window.__rhTap(type);
     if(recording){
       events.push({t:performance.now()-recordStart, drum:type});
       updateStatus();
@@ -348,6 +366,110 @@ h1{text-align:center;font-size:24px;margin-bottom:6px;color:#ffd166}
     btnPlay.disabled=true;
     updateStatus();
   });
+
+  /* ---------- 跟节奏挑战 ---------- */
+  const RH_BEST_KEY='drums_rhythm_best_v1';
+  const DRUMS=['kick','snare','hihat','tom','cymbal'];
+  const DRUM_NAMES={kick:'底鼓',snare:'军鼓',hihat:'踩镲',tom:'桶鼓',cymbal:'吊镲'};
+  const TEMPOS=[100,130,160]; // 3 轮递增
+  let rhMode=false, rhRound=1, rhTotal=0, rhRoundScore=0, rhBest=0;
+  let rhPattern=[], rhBeat=0, rhExpected=null, rhBeatHit=false, rhTimers=[], rhPlaying=false, rhFinished=false;
+  try{rhBest=+localStorage.getItem(RH_BEST_KEY)||0;}catch(e){}
+  const rhPanel=document.getElementById('rhythmPanel');
+  const btnRhythm=document.getElementById('btnRhythm');
+  const btnFree=document.getElementById('btnFree');
+  const btnRhStart=document.getElementById('btnRhStart');
+  const btnRhNext=document.getElementById('btnRhNext');
+  function rhSetText(){
+    document.getElementById('rhRound').textContent=rhRound;
+    document.getElementById('rhTempo').textContent=TEMPOS[rhRound-1];
+    document.getElementById('rhRoundScore').textContent=rhRoundScore;
+    document.getElementById('rhTotal').textContent=rhTotal;
+    document.getElementById('rhBest').textContent=rhBest;
+  }
+  function rhHint(t){document.getElementById('rhHint').textContent=t;}
+  function rhClearTimers(){rhTimers.forEach(t=>clearTimeout(t));rhTimers=[];}
+  function rhClearTarget(){document.querySelectorAll('.pad').forEach(p=>p.classList.remove('target','hit','miss'));}
+  function rhStartRound(){
+    rhClearTimers();rhClearTarget();
+    rhRoundScore=0;rhBeat=0;rhExpected=null;rhPlaying=true;
+    btnRhStart.disabled=true;btnRhNext.style.display='none';
+    // 生成 16 拍随机节奏（底鼓/军鼓为主，偶尔镲）
+    rhPattern=[];
+    for(let i=0;i<16;i++){const r=Math.random();rhPattern.push(r<0.35?'kick':r<0.65?'snare':r<0.8?'hihat':r<0.92?'tom':'cymbal');}
+    const interval=60000/TEMPOS[rhRound-1];
+    rhHint('第 '+rhRound+' 轮开始！看亮起的鼓垫，跟着打，16 拍。');
+    rhSetText();
+    // 先演示一遍节奏（只亮灯+发声，不计分）
+    rhPattern.forEach((d,i)=>{
+      rhTimers.push(setTimeout(()=>{playDrum(d);const pad=document.querySelector('.pad[data-drum="'+d+'"]');if(pad)flashPad(pad);}, i*interval));
+    });
+    // 演示结束后开始跟打
+    rhTimers.push(setTimeout(()=>{rhHint('演示结束，轮到你了！亮起哪个就打哪个。');rhBeat=0;rhNextBeat(interval);}, 16*interval+400));
+    function rhNextBeat(iv){
+      if(rhBeat>=16){rhEndRound();return;}
+      rhExpected=rhPattern[rhBeat];rhBeatHit=false;
+      const pad=document.querySelector('.pad[data-drum="'+rhExpected+'"]');
+      rhClearTarget();
+      if(pad)pad.classList.add('target');
+      playDrum(rhExpected); // 节拍提示音
+      rhHint('第 '+(rhBeat+1)+'/16 拍：打「'+DRUM_NAMES[rhExpected]+'」！');
+      rhTimers.push(setTimeout(()=>{ // 本拍超时未打中 = miss
+        if(!rhBeatHit){if(pad)pad.classList.add('miss');rhHint('第 '+(rhBeat+1)+'/16 拍：没打中（应打「'+DRUM_NAMES[rhExpected]+'」）');}
+        rhBeat++;
+        rhTimers.push(setTimeout(()=>rhNextBeat(iv),120));
+      }, iv));
+    }
+  }
+  function rhEndRound(){
+    rhPlaying=false;rhClearTarget();rhExpected=null;
+    rhTotal+=rhRoundScore;
+    if(rhTotal>rhBest){rhBest=rhTotal;try{localStorage.setItem(RH_BEST_KEY,String(rhBest));}catch(e){}}
+    rhSetText();
+    if(rhRound<3){
+      rhHint('第 '+rhRound+' 轮结束，本轮 '+rhRoundScore+'/160 分，总分 '+rhTotal+' 分。下一轮更快！');
+      btnRhNext.style.display='';btnRhNext.textContent='下一轮 ▶（'+TEMPOS[rhRound]+' BPM）';
+    }else{
+      rhHint('🏆 挑战完成！总分 '+rhTotal+'/480 分，历史最高 '+rhBest+' 分。'+(rhTotal>=400?'节奏大师！':rhTotal>=250?'打得不错！':'多练几遍，节奏感会越来越好！'));
+      btnRhStart.disabled=false;btnRhStart.textContent='再挑战一次';
+      rhFinished=true;
+    }
+    rhSetText();
+  }
+  function rhTap(type){
+    if(!rhPlaying||!rhExpected||rhBeatHit)return;
+    if(type===rhExpected){
+      rhBeatHit=true;rhRoundScore+=10;
+      const pad=document.querySelector('.pad[data-drum="'+type+'"]');
+      if(pad){pad.classList.remove('target');pad.classList.add('hit');}
+      rhHint('第 '+(rhBeat+1)+'/16 拍：打中了！+10 分');
+      rhSetText();
+    }else{
+      // 打错鼓：本拍判 miss，提示但不额外扣分
+      rhBeatHit=true;
+      const pad=document.querySelector('.pad[data-drum="'+type+'"]');
+      if(pad)pad.classList.add('miss');
+      rhHint('第 '+(rhBeat+1)+'/16 拍：打错了，应打「'+DRUM_NAMES[rhExpected]+'」，你打了「'+DRUM_NAMES[type]+'」');
+    }
+  }
+  btnRhythm.addEventListener('click',()=>{
+    rhMode=true;rhPanel.style.display='';
+    if(recording){recording=false;btnRec.disabled=false;btnStop.disabled=true;}
+    clearPlayback();
+    rhRound=1;rhTotal=0;rhRoundScore=0;
+    btnRhStart.disabled=false;btnRhStart.textContent='▶ 开始第 1 轮';btnRhNext.style.display='none';
+    rhHint('点「开始第 1 轮」，先听一遍节奏，再跟着亮起的鼓垫打，16 拍，打对 +10 分。');
+    rhSetText();
+  });
+  btnFree.addEventListener('click',()=>{
+    rhMode=false;rhPanel.style.display='none';
+    rhPlaying=false;rhClearTimers();rhClearTarget();rhExpected=null;
+    btnRhStart.disabled=false;
+  });
+  btnRhStart.addEventListener('click',()=>{ensureAudio();if(rhFinished){rhFinished=false;rhRound=1;rhTotal=0;rhRoundScore=0;btnRhStart.textContent='▶ 开始第 1 轮';} rhStartRound();});
+  btnRhNext.addEventListener('click',()=>{rhRound++;rhStartRound();});
+  // 供下方 hitDrum 调用：挑战模式下每次敲鼓都判一次
+  window.__rhTap=rhTap;
 
   // initial
   updateStatus();

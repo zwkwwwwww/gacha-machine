@@ -18,10 +18,10 @@ button{margin-top:1rem;padding:.8rem 2.2rem;font-size:1.1rem;border:none;border-
 </head>
 <body>
 <canvas id="c"></canvas>
-<div class="hud"><span id="score">环数：0</span><span id="left">剩余：10</span></div>
+<div class="hud"><span id="score">环数：0</span><span id="best">最高：0</span><span id="left">剩余：10</span></div>
 <div id="menu" class="overlay">
   <h1>神射手</h1>
-  <p>按住屏幕向后下方拖动拉弓，瞄准移动靶子，松手射箭。共10箭，按环数计分。</p>
+  <p>按住屏幕向后下方拖动拉弓，瞄准移动靶子，松手射箭。共10箭，按环数计分。满分100，<b>≥70环获胜</b>。每射3箭靶子更快更小！</p>
   <button id="start">开始游戏</button>
 </div>
 <div id="over" class="overlay hidden">
@@ -38,13 +38,14 @@ const bow={x:60,y:0};
 function resize(){W=window.innerWidth;H=window.innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0);bow.x=60;bow.y=H-60;}
 window.addEventListener('resize',resize);resize();
 
-let state='menu',score=0,arrowsLeft=10,arrowFlying=false,t=0;
+let state='menu',score=0,arrowsLeft=10,arrowFlying=false,t=0,shotsFired=0;
+let best=0;try{best=parseInt(localStorage.getItem('archery_best')||'0',10)||0;}catch(e){}
 let target={x:0,y:0,r:0};
 let arrow=null,aiming=false,drag={x:0,y:0};
 
-function updateHud(){document.getElementById('score').textContent='环数：'+score;document.getElementById('left').textContent='剩余：'+arrowsLeft;}
+function updateHud(){document.getElementById('score').textContent='环数：'+score;document.getElementById('best').textContent='最高：'+best;document.getElementById('left').textContent='剩余：'+arrowsLeft;}
 
-function startGame(){score=0;arrowsLeft=10;arrowFlying=false;arrow=null;aiming=false;t=0;state='playing';updateHud();document.getElementById('menu').classList.add('hidden');document.getElementById('over').classList.add('hidden');}
+function startGame(){score=0;arrowsLeft=10;arrowFlying=false;arrow=null;aiming=false;t=0;shotsFired=0;state='playing';updateHud();document.getElementById('menu').classList.add('hidden');document.getElementById('over').classList.add('hidden');}
 
 function fire(px,py){
   if(state!=='playing'||arrowFlying||arrowsLeft<=0)return;
@@ -65,21 +66,29 @@ canvas.addEventListener('pointercancel',()=>{aiming=false;});
 function update(dt){
   if(state!=='playing')return;
   t+=dt;
-  target.r=Math.min(W,H)*0.08;
-  target.x=W*0.75+Math.sin(t*0.8)*40;
-  target.y=H/2+Math.sin(t*1.6)*(H*0.28);
+  // 难度递增：每射3箭，靶子更快、更小
+  const lvl=Math.floor(shotsFired/3);
+  const speedF=1+lvl*0.35;
+  target.r=Math.min(W,H)*0.08*Math.max(0.55,1-lvl*0.12);
+  target.x=W*0.75+Math.sin(t*0.8*speedF)*40;
+  target.y=H/2+Math.sin(t*1.6*speedF)*(H*0.28);
   if(arrow&&arrow.active){
     arrow.x+=arrow.vx*dt;arrow.y+=arrow.vy*dt;arrow.vy+=1200*dt;
     const d=Math.hypot(arrow.x-target.x,arrow.y-target.y);
     if(d<=target.r){
       const ratio=d/target.r;let ring=10-Math.floor(ratio*10);if(ring<1)ring=1;
-      score+=ring;arrow.active=false;arrowFlying=false;arrowsLeft--;updateHud();
+      score+=ring;arrow.active=false;arrowFlying=false;arrowsLeft--;shotsFired++;updateHud();
     }else if(arrow.y>H+60||arrow.x>W+60||arrow.x<-60||arrow.y<-60){
-      arrow.active=false;arrowFlying=false;arrowsLeft--;updateHud();
+      arrow.active=false;arrowFlying=false;arrowsLeft--;shotsFired++;updateHud();
     }
   }
   if(!arrowFlying&&arrowsLeft<=0){
-    state='over';document.getElementById('final').textContent='总环数：'+score+' / 100';document.getElementById('over').classList.remove('hidden');
+    state='over';
+    if(score>best){best=score;try{localStorage.setItem('archery_best',String(best));}catch(e){}}
+    updateHud();
+    const win=score>=70;
+    document.getElementById('final').textContent=(win?'🎉 获胜！':'😢 未达标（需70环）')+' 总环数：'+score+' / 100，最高：'+best;
+    document.getElementById('over').classList.remove('hidden');
   }
 }
 
@@ -119,6 +128,7 @@ function draw(){
 
 document.getElementById('start').addEventListener('click',startGame);
 document.getElementById('restart').addEventListener('click',startGame);
+updateHud();
 
 let last=performance.now();
 function loop(now){const dt=Math.min((now-last)/1000,0.05);last=now;update(dt);draw();requestAnimationFrame(loop);}

@@ -56,7 +56,8 @@ h1{text-align:center;font-size:26px;margin-bottom:6px}
     <h1>✊ 石头剪刀布 ✋</h1>
     <div class="subtitle">和电脑猜拳，先赢 5 局获胜</div>
     <div class="rules">
-      <b>规则：</b>点击下方按钮出拳。石头胜剪刀，剪刀胜布，布胜石头。平局不计分。先获得 5 局胜利即获胜。连胜统计连续获胜次数。手机可直接点按按钮，键盘也可用 R/S/P。
+      <b>规则：</b>点击下方按钮出拳。石头胜剪刀，剪刀胜布，布胜石头。平局不计分。先获得 5 局胜利即获胜。连胜统计连续获胜次数。手机可直接点按按钮，键盘也可用 R/S/P。<br>
+      <b>注意：</b>电脑会记你的出拳习惯（爱连出同一招、或石头后总接剪刀，都会被它学到），约 70% 的时候它会针对你最可能出的招出克制牌——想赢就多变招，别被它摸透。
     </div>
     <div class="scoreboard">
       <div class="stat"><div class="label">玩家</div><div class="value" id="playerScore">0</div></div>
@@ -75,6 +76,7 @@ h1{text-align:center;font-size:26px;margin-bottom:6px}
       </div>
     </div>
     <div class="result" id="result">点击「开始游戏」开始</div>
+    <div id="aiNote" style="text-align:center;font-size:12px;color:#8fa3bf;min-height:18px;margin-bottom:10px">🤖 AI 正在学习你的出拳习惯…</div>
     <div class="controls">
       <button class="btn rock" id="btnRock" disabled>✊ 石头</button>
       <button class="btn scissors" id="btnScissors" disabled>✌ 剪刀</button>
@@ -101,7 +103,11 @@ const state = {
   playerScore:0, computerScore:0,
   streak:0, bestStreak:0,
   total:0, wins:0, draws:0, losses:0,
-  history:[]
+  history:[],
+  // 自适应 AI：记玩家出拳频率 + 上一手→下一手的转移
+  prevMove:null, freq:{rock:0,scissors:0,paper:0},
+  trans:{rock:{rock:0,scissors:0,paper:0},scissors:{rock:0,scissors:0,paper:0},paper:{rock:0,scissors:0,paper:0}},
+  aiCorrect:0, aiPredicted:0
 };
 
 const els = {
@@ -117,6 +123,7 @@ const els = {
   startBtn:document.getElementById('startBtn'),
   resetBtn:document.getElementById('resetBtn'),
   history:document.getElementById('history'),
+  aiNote:document.getElementById('aiNote'),
   total:document.getElementById('total'),
   wins:document.getElementById('wins'),
   draws:document.getElementById('draws'),
@@ -148,6 +155,51 @@ function renderHistory(){
   els.history.innerHTML = state.history.slice(-8).reverse().map(h=>`<div>${h}</div>`).join('');
 }
 
+function argmaxMove(counts){
+  let best=null, bestN=-1;
+  for(const id of ['rock','scissors','paper']){
+    if(counts[id]>bestN){bestN=counts[id];best=id;}
+  }
+  return bestN>0 ? best : null;
+}
+
+function predictPlayerMove(){
+  // 优先用马尔可夫转移：上一手之后玩家最常出什么（样本>=2 才信）
+  if(state.prevMove){
+    const t=state.trans[state.prevMove];
+    const total=t.rock+t.scissors+t.paper;
+    if(total>=2) return argmaxMove(t);
+  }
+  // 否则用总体频率（样本>=3 才信）
+  const total=state.freq.rock+state.freq.scissors+state.freq.paper;
+  if(total>=3) return argmaxMove(state.freq);
+  return null;
+}
+
+function counterOf(id){ return choices.find(c=>c.beats===id); }
+
+function aiMove(){
+  const predicted=predictPlayerMove();
+  if(predicted && Math.random()<0.7){
+    return {move:counterOf(predicted), predicted};
+  }
+  return {move:choices[Math.floor(Math.random()*choices.length)], predicted};
+}
+
+function recordPlayerMove(id){
+  if(state.prevMove) state.trans[state.prevMove][id]++;
+  state.freq[id]++;
+  state.prevMove=id;
+}
+
+function resetAi(){
+  state.prevMove=null;
+  state.freq={rock:0,scissors:0,paper:0};
+  state.trans={rock:{rock:0,scissors:0,paper:0},scissors:{rock:0,scissors:0,paper:0},paper:{rock:0,scissors:0,paper:0}};
+  state.aiCorrect=0; state.aiPredicted=0;
+  els.aiNote.textContent='🤖 AI 正在学习你的出拳习惯…';
+}
+
 function startGame(){
   state.playing = true;
   state.locked = false;
@@ -156,6 +208,7 @@ function startGame(){
   state.streak = 0;
   state.total = 0; state.wins=0; state.draws=0; state.losses=0;
   state.history = [];
+  resetAi();
   els.playerChoice.textContent = '❓';
   els.computerChoice.textContent = '❓';
   setResult('游戏开始，出拳吧！','draw');
@@ -189,7 +242,17 @@ function play(id){
   setResult('电脑正在出拳...','');
 
   setTimeout(()=>{
-    const comp = choices[Math.floor(Math.random()*choices.length)];
+    const ai = aiMove();
+    const comp = ai.move;
+    const predictedRight = ai.predicted && ai.predicted===id;
+    if(ai.predicted){
+      state.aiPredicted++;
+      if(predictedRight) state.aiCorrect++;
+      els.aiNote.textContent = predictedRight
+        ? '💡 AI 猜中了你会出'+byId[ai.predicted].name+'！已猜中 '+state.aiCorrect+'/'+state.aiPredicted+' 次'
+        : '🤖 AI 以为你会出'+byId[ai.predicted].name+'，猜错了（猜中 '+state.aiCorrect+'/'+state.aiPredicted+'）';
+    }
+    recordPlayerMove(id);
     els.computerChoice.textContent = comp.emoji;
     els.computerChoice.classList.add('pop');
     setTimeout(()=>els.computerChoice.classList.remove('pop'),200);
@@ -200,20 +263,20 @@ function play(id){
       outcome='draw';
       state.draws++;
       state.streak = 0;
-      setResult('平局！','draw');
+      setResult('平局！'+(predictedRight?' 💡AI猜中了你！':''),'draw');
     } else if(comp.id === player.beats){
       outcome='win';
       state.wins++;
       state.playerScore++;
       state.streak++;
       if(state.streak > state.bestStreak) state.bestStreak = state.streak;
-      setResult(`你赢了！${player.name} 胜 ${comp.name}`,'win');
+      setResult(`你赢了！${player.name} 胜 ${comp.name}`+(predictedRight?' 💡AI猜中了你，你还赢了！':''),'win');
     } else {
       outcome='lose';
       state.losses++;
       state.computerScore++;
       state.streak = 0;
-      setResult(`你输了！${comp.name} 胜 ${player.name}`,'lose');
+      setResult(`你输了！${comp.name} 胜 ${player.name}`+(predictedRight?' 💡AI猜中了你！':''),'lose');
     }
     state.history.unshift(`${player.emoji} vs ${comp.emoji} · ${outcome==='win'?'胜':outcome==='lose'?'负':'平'}`);
     renderHistory();
@@ -240,6 +303,7 @@ els.resetBtn.addEventListener('click',()=>{
   state.playerScore=0;state.computerScore=0;state.streak=0;
   state.total=0;state.wins=0;state.draws=0;state.losses=0;
   state.history=[];
+  resetAi();
   els.playerChoice.textContent='❓';
   els.computerChoice.textContent='❓';
   setResult('已重置，点击「开始游戏」','draw');

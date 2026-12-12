@@ -163,6 +163,12 @@
 
   <div class="msg" id="msg">点击下方「掷骰子」开始！</div>
 
+  <div class="btns" id="decideRow" style="display:none;margin-bottom:12px">
+    <button class="btn ghost" id="reroll0Btn" style="font-size:14px">↻ 重掷左骰</button>
+    <button class="btn ghost" id="reroll1Btn" style="font-size:14px">↻ 重掷右骰</button>
+    <button class="btn" id="keepBtn" style="font-size:14px">✓ 保留</button>
+  </div>
+
   <div class="btns">
     <button class="btn" id="rollBtn">🎲 掷骰子</button>
     <button class="btn ghost" id="resetBtn">↻ 重开</button>
@@ -174,6 +180,7 @@
     <h3>📖 操作说明</h3>
     · 点击 <kbd>掷骰子</kbd> 或按键盘 <kbd>空格</kbd> / <kbd>回车</kbd> 掷骰。<br>
     · 每回合你与电脑各掷两颗骰子，<b>两颗点数之和</b>大者得分（相等则双方不得分）。<br>
+    · <b>决策：</b>掷完后能看到电脑的点数，你可重掷自己其中一颗骰子一次（每回合限一次），或直接保留；重掷后才比大小结算。<br>
     · 先到 <b>10 分</b>者获胜。手机触屏直接点按钮即可。<br>
     · 点击 <kbd>重开</kbd> 随时清零重新开始。
   </div>
@@ -201,6 +208,7 @@
   };
 
   var pScore=0, cScore=0, round=1, busy=false, finished=false;
+  var curP=[1,1], curC=[1,1], deciding=false;
   var elMsg=document.getElementById('msg');
   var elLog=document.getElementById('log');
   var elOv=document.getElementById('overlay');
@@ -269,8 +277,74 @@
     elOv.classList.add('show');
   }
 
+  function showDecide(show){
+    el('decideRow').style.display = show ? 'flex' : 'none';
+    el('rollBtn').disabled = show;
+  }
+
+  function resolveRound(){
+    deciding = false;
+    showDecide(false);
+    var p1=curP[0], p2=curP[1];
+    var c1=curC[0], c2=curC[1];
+    var pv=p1+p2, cv=c1+c2;
+    markResult(pv,cv);
+
+    var txt='';
+    if(pv>cv){
+      pScore++;
+      txt='🎉 <span class="hl">你赢了这一回合！</span> 你的点数 <span class="hl">'+pv+'</span> ，电脑 '+cv+' ，得分 +1';
+      addLog('第'+round+'回合：你 '+p1+'+'+p2+'='+pv+' vs 电脑 '+c1+'+'+c2+'='+cv+' → 你得分');
+    }else if(cv>pv){
+      cScore++;
+      txt='😢 <span class="hl">电脑赢了这一回合！</span> 你的点数 '+pv+' ，电脑 <span class="hl">'+cv+'</span> ，电脑得分 +1';
+      addLog('第'+round+'回合：你 '+p1+'+'+p2+'='+pv+' vs 电脑 '+c1+'+'+c2+'='+cv+' → 电脑得分');
+    }else{
+      txt='🤝 <span class="hl">平局！</span> 两边都是 '+pv+' 点，本回合双方均不得分';
+      addLog('第'+round+'回合：你 '+p1+'+'+p2+'='+pv+' vs 电脑 '+c1+'+'+c2+'='+cv+' → 平局');
+    }
+    elMsg.innerHTML=txt;
+    updateScores();
+
+    if(pScore>=10||cScore>=10){
+      finished=true;
+      busy=false;
+      el('rollBtn').textContent='🎲 掷骰子';
+      if(pScore>=10&&cScore>=10){
+        elMsg.innerHTML='🏆 <span class="hl">双方同时到达 10 分，平局！</span>';
+        showOverlay('🤝 平局！','双方同时到达 10 分，来一场真正的对决吧！');
+      }else if(pScore>=10){
+        elMsg.innerHTML='🏆 <span class="hl">恭喜！你先到达 10 分，胜利！</span>';
+        showOverlay('🎉 你赢了！','你以 '+pScore+' : '+cScore+' 击败了电脑！');
+      }else{
+        elMsg.innerHTML='💀 <span class="hl">电脑先到达 10 分，你输了！</span>';
+        showOverlay('😢 电脑获胜','电脑以 '+cScore+' : '+pScore+' 击败了你，再来一次吧！');
+      }
+      return;
+    }
+
+    round++;
+    updateScores();
+    busy=false;
+    el('rollBtn').textContent='🎲 掷骰子';
+    setTimeout(function(){
+      if(!finished) elMsg.innerHTML=txt+'<br><span style="font-size:13px;color:#a79ec6">再点一次继续第 '+round+' 回合</span>';
+    },1400);
+  }
+
+  function rerollDie(idx){
+    if(!deciding || busy) return;
+    // 每回合只重掷一次：点完即结算
+    curP[idx]=randomDie();
+    setDie(idx===0?'pd0':'pd1', curP[idx]);
+    addLog('第'+round+'回合：你重掷了'+(idx===0?'左':'右')+'骰 → '+curP[idx]);
+    elMsg.innerHTML='🎲 你重掷了'+(idx===0?'左':'右')+'骰，变成 <span class="hl">'+curP[idx]+'</span> 点，总和 '+ (curP[0]+curP[1]) +' vs 电脑 '+(curC[0]+curC[1]);
+    setTimeout(resolveRound, 450);
+    deciding=false;
+  }
+
   function doRoll(){
-    if(busy||finished)return;
+    if(busy||finished||deciding)return;
     busy=true;
     el('rollBtn').textContent='掷骰中…';
     elMsg.innerHTML='🎲 骰子滚动中…';
@@ -281,58 +355,24 @@
     rollAnimation();
 
     setTimeout(function(){
-      var p1=randomDie(), p2=randomDie();
-      var c1=randomDie(), c2=randomDie();
-      setDie('pd0',p1); setDie('pd1',p2);
-      setDie('cd0',c1); setDie('cd1',c2);
-      var pv=p1+p2, cv=c1+c2;
-      markResult(pv,cv);
-
-      var txt='';
-      if(pv>cv){
-        pScore++;
-        txt='🎉 <span class="hl">你赢了这一回合！</span> 你的点数 <span class="hl">'+pv+'</span> ，电脑 '+cv+' ，得分 +1';
-        addLog('第'+round+'回合：你 '+p1+'+'+p2+'='+pv+' vs 电脑 '+c1+'+'+c2+'='+cv+' → 你得分');
-      }else if(cv>pv){
-        cScore++;
-        txt='😢 <span class="hl">电脑赢了这一回合！</span> 你的点数 '+pv+' ，电脑 <span class="hl">'+cv+'</span> ，电脑得分 +1';
-        addLog('第'+round+'回合：你 '+p1+'+'+p2+'='+pv+' vs 电脑 '+c1+'+'+c2+'='+cv+' → 电脑得分');
-      }else{
-        txt='🤝 <span class="hl">平局！</span> 两边都是 '+pv+' 点，本回合双方均不得分';
-        addLog('第'+round+'回合：你 '+p1+'+'+p2+'='+pv+' vs 电脑 '+c1+'+'+c2+'='+cv+' → 平局');
-      }
-      elMsg.innerHTML=txt;
-      updateScores();
-
-      if(pScore>=10||cScore>=10){
-        finished=true;
-        busy=false;
-        el('rollBtn').textContent='🎲 掷骰子';
-        if(pScore>=10&&cScore>=10){
-          elMsg.innerHTML='🏆 <span class="hl">双方同时到达 10 分，平局！</span>';
-          showOverlay('🤝 平局！','双方同时到达 10 分，来一场真正的对决吧！');
-        }else if(pScore>=10){
-          elMsg.innerHTML='🏆 <span class="hl">恭喜！你先到达 10 分，胜利！</span>';
-          showOverlay('🎉 你赢了！','你以 '+pScore+' : '+cScore+' 击败了电脑！');
-        }else{
-          elMsg.innerHTML='💀 <span class="hl">电脑先到达 10 分，你输了！</span>';
-          showOverlay('😢 电脑获胜','电脑以 '+cScore+' : '+pScore+' 击败了你，再来一次吧！');
-        }
-        return;
-      }
-
-      round++;
-      updateScores();
+      curP=[randomDie(), randomDie()];
+      curC=[randomDie(), randomDie()];
+      setDie('pd0',curP[0]); setDie('pd1',curP[1]);
+      setDie('cd0',curC[0]); setDie('cd1',curC[1]);
+      var pv=curP[0]+curP[1], cv=curC[0]+curC[1];
+      // 先亮牌再决策：看到电脑点数后，决定重掷哪颗（或保留）
+      elMsg.innerHTML='🎲 你 '+pv+' 点 vs 电脑 <span class="hl">'+cv+'</span> 点<br><span style="font-size:13px;color:#a79ec6">可重掷自己一颗骰子一次：落后时赌一把，领先时直接保留</span>';
       busy=false;
       el('rollBtn').textContent='🎲 掷骰子';
-      setTimeout(function(){
-        if(!finished) elMsg.innerHTML=txt+'<br><span style="font-size:13px;color:#a79ec6">再点一次继续第 '+round+' 回合</span>';
-      },1400);
+      deciding=true;
+      showDecide(true);
     },640);
   }
 
   function resetGame(){
     pScore=0;cScore=0;round=1;busy=false;finished=false;logs=[];
+    deciding=false; showDecide(false);
+    curP=[1,1]; curC=[1,1];
     elLog.innerHTML='';
     elOv.classList.remove('show');
     el('rollBtn').textContent='🎲 掷骰子';
@@ -345,10 +385,19 @@
   }
 
   el('rollBtn').addEventListener('click',doRoll);
+  el('reroll0Btn').addEventListener('click',function(){ rerollDie(0); });
+  el('reroll1Btn').addEventListener('click',function(){ rerollDie(1); });
+  el('keepBtn').addEventListener('click',function(){ if(deciding) resolveRound(); });
   el('resetBtn').addEventListener('click',resetGame);
   el('againBtn').addEventListener('click',resetGame);
 
   document.addEventListener('keydown',function(e){
+    if(deciding){
+      if(e.key==='1') rerollDie(0);
+      else if(e.key==='2') rerollDie(1);
+      else if(e.key==='3') resolveRound();
+      return;
+    }
     if(e.code==='Space'||e.code==='Enter'||e.key===' '){
       if(elOv.classList.contains('show')){ resetGame(); }
       else { e.preventDefault(); doRoll(); }

@@ -28,6 +28,7 @@
   .card.grass{background:linear-gradient(#dff5d8,#9fe89a)}
   .card.hidden{background:#3a3a5c;color:#888;box-shadow:0 6px 18px rgba(0,0,0,.5)}
   .card.win{transform:scale(1.12) rotate(-2deg);box-shadow:0 0 22px 6px #ffd166}
+  .card.sel{outline:3px solid #ffd166;outline-offset:2px;transform:scale(1.06)}
   .vs{font-size:26px;font-weight:bold;color:#ffd166}
   .msg{min-height:48px;text-align:center;font-size:15px;line-height:1.6;margin:6px 0;color:#e8eef7}
   .msg .bonus{color:#ffd166;font-weight:bold}
@@ -49,7 +50,8 @@
 <body>
 <h1>⚔️ 卡牌对决 ⚔️</h1>
 <div class="help">
-  【玩法】每回合从手牌中打出一张卡，与电脑随机出的牌比拼。<br>
+  【玩法】开局先从固定 6 张卡里挑 3 张组手牌（高点数多是火系，全元素覆盖更稳，自己权衡），再开始 10 回合对决。<br>
+  每回合从手牌中打出一张卡，与电脑随机出的牌比拼；打出的牌会补一张随机新牌。<br>
   卡牌点数 <b>1~9</b>；元素克制：🔥火 克 🌿草，🌿草 克 💧水，💧水 克 🔥火，<br>
   <b>克制方战力 +3</b>。战力高者赢下本回合，共 <b>10 回合</b>，赢回合多者获胜！
 </div>
@@ -73,18 +75,30 @@
 const ELS=['fire','water','grass'];
 const EL_INFO={fire:{name:'火',icon:'🔥'},water:{name:'水',icon:'💧'},grass:{name:'草',icon:'🌿'}};
 const BEATS={fire:'grass',grass:'water',water:'fire'};
-let myScore=0,cpuScore=0,round=1,playing=false,hand=[],log=[];
+// 固定卡池：火系点数高但只有火，混搭点数低但全元素覆盖 —— 纯火拼不过水，纯高分没覆盖也吃亏
+const POOL=[{el:'fire',num:9},{el:'fire',num:8},{el:'water',num:7},{el:'grass',num:7},{el:'water',num:4},{el:'grass',num:4}];
+let myScore=0,cpuScore=0,round=1,playing=false,hand=[],log=[],picking=false,pool=[],picked=[];
 const $=id=>document.getElementById(id);
 
 function drawCard(){return{el:ELS[Math.floor(Math.random()*3)],num:Math.floor(Math.random()*9)+1};}
 
 function cardHtml(c,extra){
   return `<div class="card ${c.el} ${extra||''}"><span class="el">${EL_INFO[c.el].icon}</span>
-    <span class="num">${c.num}</span><span class="lbl">${EL_INFO[c.el].属性||''}${EL_INFO[c.el].name}</span></div>`;
+    <span class="num">${c.num}</span><span class="lbl">${EL_INFO[c.el].name}</span></div>`;
 }
 
 function renderHand(){
   const h=$('hand');h.innerHTML='';
+  if(picking){
+    pool.forEach((c,i)=>{
+      const d=document.createElement('div');
+      d.innerHTML=cardHtml(c, picked.includes(i)?'sel':'');
+      const el=d.firstChild;
+      el.onclick=()=>togglePick(i);
+      h.appendChild(el);
+    });
+    return;
+  }
   hand.forEach((c,i)=>{
     const d=document.createElement('div');
     d.innerHTML=cardHtml(c);
@@ -94,18 +108,45 @@ function renderHand(){
   });
 }
 
+function togglePick(i){
+  if(!picking) return;
+  const p=picked.indexOf(i);
+  if(p>=0) picked.splice(p,1);
+  else if(picked.length<3) picked.push(i);
+  updatePickBtn();
+  renderHand();
+}
+
+function updatePickBtn(){
+  $('startBtn').textContent='确认手牌（已选 '+picked.length+'/3）';
+  $('startBtn').classList.toggle('disabled', picked.length!==3);
+}
+
+function confirmPick(){
+  if(!picking || picked.length!==3) return;
+  hand=picked.map(i=>({el:pool[i].el,num:pool[i].num}));
+  picking=false;
+  playing=true;
+  $('startBtn').classList.add('disabled');
+  $('startBtn').textContent='开始游戏';
+  $('msg').innerHTML='手牌已定！请从下方手牌中选择一张打出！';
+  renderHand();
+}
+
 function power(c,opp){return c.num+(BEATS[c.el]===opp.el?3:0);}
 
 function startGame(){
-  myScore=0;cpuScore=0;round=1;playing=true;log=[];
-  hand=[drawCard(),drawCard(),drawCard()];
-  $('startBtn').classList.add('disabled');
+  myScore=0;cpuScore=0;round=1;playing=false;picking=true;log=[];
+  pool=POOL.map(c=>({el:c.el,num:c.num}));
+  picked=[];
+  hand=[];
   $('myScore').textContent=0;$('cpuScore').textContent=0;
   updateRound();
   $('cpuCard').className='card hidden';$('cpuCard').innerHTML='<span class="el">❓</span><span class="lbl">电脑</span>';
   $('myCard').className='card hidden';$('myCard').innerHTML='<span class="el">❓</span><span class="lbl">我方</span>';
-  $('msg').innerHTML='请从下方手牌中选择一张打出！';
+  $('msg').innerHTML='先组手牌：从下方 6 张卡里选 3 张！高点火系强攻，还是三系全覆盖？';
   $('log').textContent='';
+  updatePickBtn();
   renderHand();
 }
 
@@ -169,7 +210,7 @@ function endGame(){
   $('startBtn').classList.remove('disabled');
 }
 
-$('startBtn').onclick=()=>{if(!$('startBtn').classList.contains('disabled'))startGame();};
+$('startBtn').onclick=()=>{if($('startBtn').classList.contains('disabled'))return; if(picking)confirmPick(); else startGame();};
 </script>
 </body>
 </html>

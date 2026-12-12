@@ -31,7 +31,9 @@ button:active{transform:scale(.98)}
   <div class="sub">把打乱的字母重新拼成正确的英文单词</div>
   <div class="bar">
     <span>分数：<b id="score">0</b></span>
-    <span>题号：<b id="qnum">0</b></span>
+    <span>题号：<b id="qnum">0</b>/10</span>
+    <span>⏱ <b id="time">60</b>秒</span>
+    <span>❤️ <b id="lives">3</b></span>
     <span>连对：<b id="streak">0</b></span>
   </div>
   <div class="card">
@@ -44,85 +46,94 @@ button:active{transform:scale(.98)}
     <button id="start" class="secondary">开始/重开</button>
   </div>
   <div class="msg" id="msg"></div>
-  <div class="rules">操作说明：点击「开始/重开」出题，根据打乱字母在输入框拼出原单词，按「提交」或回车确认。答对得分并进入下一题，答错可重试。手机可直接点击输入框弹出键盘。</div>
+  <div class="rules">操作说明：60 秒内拼出 10 个单词（前 5 个简单、后 5 个中等），答对得分并进入下一题，答错扣 1 条命（共 3 条），命用完或时间到即结束。手机可直接点击输入框弹出键盘。</div>
 </div>
 <script>
-const words = ["apple","banana","orange","grape","melon","peach","cherry","mango","lemon","berry","happy","smile","light","music","dream","cloud","river","ocean","forest","garden","school","friend","family","travel","rocket","planet","star","moon","sun","rain","snow","wind","fire","earth","water","flower","tree","bird","fish","horse","tiger","lion","eagle","shark","whale","panda","koala","rabbit","turtle","dolphin","butterfly","rainbow","mountain","island","castle","bridge","window","door","table","chair","phone","computer","keyboard","mouse","screen","paper","pencil","book","story","movie","game","sport","ball","team","player","winner","loser","score","level","point","time","clock","watch","ring","necklace","bracelet","diamond","gold","silver","copper","iron","steel","wood","stone","glass","plastic","paper","cloth","silk","cotton","wool","leather","rubber","metal","concrete","brick","cement","sand","dust","mud","clay","soil","grass","leaf","root","branch","trunk","bark","seed","fruit","vegetable","meat","bread","rice","noodle","soup","salad","pizza","burger","cheese","butter","milk","juice","coffee","tea","water","soda","beer","wine","cake","cookie","candy","chocolate","ice","cream","sugar","salt","pepper","spice","herb","oil","vinegar","sauce","ketchup","mustard","mayo","honey","syrup","jam","jelly","peanut","almond","cashew","walnut","pecan","hazelnut","pistachio","coconut","pineapple","strawberry","blueberry","raspberry","blackberry","cranberry","watermelon","cantaloupe","honeydew","kiwi","papaya","guava","lychee","mango","passion","dragon","jackfruit","durian","rambutan","mangosteen","longan","persimmon","pomegranate","fig","date","prune","apricot","nectarine","plum","cherry","olive","avocado","tomato","potato","carrot","onion","garlic","ginger","pepper","cucumber","lettuce","cabbage","spinach","broccoli","cauliflower","asparagus","artichoke","eggplant","zucchini","pumpkin","squash","radish","turnip","beet","parsnip","celery","fennel","leek","shallot","scallion","chive","parsley","basil","mint","cilantro","dill","thyme","rosemary","sage","oregano","bay","cumin","coriander","cardamom","cinnamon","nutmeg","clove","anise","star","fennel","saffron","turmeric","paprika","chili","cayenne","wasabi","horseradish","mustard","ketchup","mayonnaise","relish","chutney","salsa","guacamole","hummus","tzatziki","pesto","marinara","alfredo","bolognese","carbonara","primavera","puttanesca","arrabbiata","amatriciana","cacio","pepe","aglio","olio","vongole","frutti","mare","diavola","margherita","napoletana","romana","capricciosa","quattro","formaggi","prosciutto","funghi","verdure","calzone","stromboli","focaccia","ciabatta","bruschetta","crostini","panini","panino","tramezzino","piadina","gnocchi","ravioli","tortellini","lasagna","spaghetti","fettuccine","linguine","penne","rigatoni","farfalle","fusilli","rotini","macaroni","orzo","couscous","quinoa","bulgur","farro","barley","oats","wheat","rye","corn","maize","sorghum","millet","rice","wild","basmati","jasmine","arborio","carnaroli","vialone","nano","risotto","paella","biryani","pilaf","fried","boiled","steamed","baked","roasted","grilled","fried","sauteed","braised","stewed","poached","simmered","blanched","parboiled","deep","shallow","pan","stir","wok","skillet","griddle","broiler","oven","microwave","toaster","blender","mixer","processor","juicer","grinder","slicer","peeler","corer","zester","grater","whisk","spatula","tongs","ladle","scoop","strainer","colander","sieve","funnel","measuring","cup","spoon","scale","thermometer","timer","clock","watch","alarm","calendar","diary","notebook","journal","planner","organizer","folder","binder","clip","stapler","hole","punch","scissors","tape","glue","paste","eraser","sharpener","ruler","compass","protractor","calculator","abacus","computer","laptop","tablet","phone","smartphone","watch","camera","video","audio","speaker","headphone","earbud","microphone","keyboard","mouse","trackpad","monitor","screen","display","projector","printer","scanner","copier","fax","modem","router","switch","hub","cable","wire","charger","battery","powerbank","adapter","plug","socket","outlet","extension","surge","protector","ups","inverter","generator","solar","panel","wind","turbine","hydro","geothermal","nuclear","coal","oil","gas","petroleum","diesel","gasoline","petrol","kerosene","propane","butane","methane","ethane","ethanol","methanol","isopropanol","glycerin","acetone","benzene","toluene","xylene","phenol","aniline","amide","amine","acid","base","salt","oxide","hydroxide","carbonate","sulfate","nitrate","phosphate","chloride","bromide","iodide","fluoride","sulfide","carbide","nitride","boride","silicide","phosphide","arsenide","antimonide","bismuthide","telluride","selenide","polonide","astatide","radonide","francium","radium","actinium","thorium","protactinium","uranium","neptunium","plutonium","americium","curium","berkelium","californium","einsteinium","fermium","mendelevium","nobelium","lawrencium","rutherfordium","dubnium","seaborgium","bohrium","hassium","meitnerium","darmstadtium","roentgenium","copernicium","nihonium","flerovium","moscovium","livermorium","tennessine","oganesson"];
-let current="",scrambled="",score=0,qnum=0,streak=0,playing=false;
+// 词库已清理：去重、去掉生僻词（元素名、意面/酱料专有名词等），只留常见词
+// 简单 = 3-5 字母，中等 = 6-10 字母
+const EASY=["apple","ball","berry","bird","book","bread","cake","candy","chair","clock","cloud","door","dream","eagle","earth","fire","fish","game","glass","gold","grape","happy","honey","horse","juice","kiwi","koala","lemon","light","lion","mango","melon","milk","moon","movie","music","ocean","onion","panda","peach","phone","pizza","rain","rice","ring","river","salad","salt","shark","smile","snow","soup","sport","star","stone","story","sugar","sun","table","team","tiger","train","tree","watch","water","whale","wind","wood"];
+const MEDIUM=["airplane","backpack","banana","bathroom","bedroom","bicycle","birthday","blueberry","bracelet","breakfast","bridge","broccoli","butter","butterfly","carrot","castle","cheese","cherry","chocolate","coffee","computer","cookie","cucumber","diamond","doctor","dolphin","elephant","evening","family","farmer","flower","forest","friend","garden","garlic","ginger","giraffe","holiday","island","keyboard","kitchen","library","monkey","morning","mountain","necklace","octopus","orange","peanut","pencil","penguin","pineapple","planet","popcorn","potato","pumpkin","rabbit","rainbow","rocket","sandwich","school","silver","spinach","strawberry","student","teacher","tomato","travel","turtle","umbrella","watermelon","weekend","window","winner"];
+const WORDS=[...new Set([...EASY,...MEDIUM])];
+const TOTAL=10, TIME_LIMIT=60, MAX_LIVES=3;
+let deck=[], current="", scrambled="", score=0, qnum=0, streak=0, playing=false, lives=MAX_LIVES, timeLeft=TIME_LIMIT, timer=null;
+let best=0; try{best=parseInt(localStorage.getItem('anagram_best')||'0',10)||0;}catch(e){}
+function shuffle(a){a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a;}
+function buildDeck(){
+  // 前5简单、后5中等，每局随机抽
+  return [...shuffle(EASY).slice(0,5), ...shuffle(MEDIUM).slice(0,5)];
+}
 function scramble(w){
   let a=w.split("");
-  // Fisher-Yates
   for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
   let s=a.join("");
-  if(s===w && w.length>1){ // avoid identical
-    // swap first two
-    s=w[1]+w[0]+w.slice(2);
-  }
+  if(s===w && w.length>1) s=w[1]+w[0]+w.slice(2);
   return s;
 }
+function updateBar(){
+  document.getElementById("score").textContent=score;
+  document.getElementById("qnum").textContent=Math.min(qnum,TOTAL);
+  document.getElementById("streak").textContent=streak;
+  document.getElementById("time").textContent=timeLeft;
+  document.getElementById("lives").textContent=lives;
+}
+function setMsg(txt,cls){ const m=document.getElementById("msg"); m.textContent=txt; m.className="msg "+(cls||""); }
 function nextWord(){
-  current=words[Math.floor(Math.random()*words.length)];
+  if(!playing) return;
+  if(qnum>=TOTAL){ endGame(true); return; }
+  current=deck[qnum];
   scrambled=scramble(current);
   qnum++;
   document.getElementById("scramble").textContent=scrambled.toUpperCase();
-  document.getElementById("hint").textContent="提示：单词长度 "+current.length;
+  document.getElementById("hint").textContent="提示：单词长度 "+current.length+"（"+(qnum<=5?"简单":"中等")+"）";
   document.getElementById("answer").value="";
   document.getElementById("answer").disabled=false;
   document.getElementById("answer").focus();
-  document.getElementById("msg").textContent="";
-  document.getElementById("msg").className="msg";
+  setMsg("");
+  updateBar();
+}
+function endGame(finished){
+  playing=false;
+  if(timer){clearInterval(timer); timer=null;}
+  document.getElementById("answer").disabled=true;
+  if(score>best){best=score; try{localStorage.setItem('anagram_best',String(best));}catch(e){}}
+  document.getElementById("scramble").textContent=finished?"🎉 完成！":"游戏结束";
+  setMsg((finished?"10 词全部完成！":(lives<=0?"生命耗尽！":"时间到！"))+" 得分 "+score+"，最高 "+best+"，点「开始/重开」再来一局。", finished?"ok":"bad");
+  updateBar();
+}
+function tick(){
+  timeLeft--;
+  if(timeLeft<0) timeLeft=0;
+  updateBar();
+  if(timeLeft<=0) endGame(false);
 }
 function check(){
   if(!playing) return;
   const val=document.getElementById("answer").value.trim().toLowerCase();
-  if(!val){document.getElementById("msg").textContent="请输入单词";document.getElementById("msg").className="msg bad";return;}
+  if(!val){setMsg("请输入单词","bad"); return;}
   if(val===current){
-    score+=10+streak*2;streak++;document.getElementById("score").textContent=score;
-    document.getElementById("streak").textContent=streak;
-    document.getElementById("msg").textContent="正确！+ "+(10+(streak-1)*2)+" 分";document.getElementById("msg").className="msg ok";
+    score+=10+streak*2; streak++;
+    setMsg("正确！+ "+(10+(streak-1)*2)+" 分","ok");
+    updateBar();
     setTimeout(nextWord,700);
   }else{
-    streak=0;document.getElementById("streak").textContent=0;
-    document.getElementById("msg").textContent="不对，再试试";document.getElementById("msg").className="msg bad";
+    streak=0; lives--;
+    updateBar();
+    if(lives<=0){ setMsg("答错了，正确答案是 "+current.toUpperCase(),"bad"); setTimeout(()=>endGame(false),700); return; }
+    setMsg("不对，正确答案是 "+current.toUpperCase()+"，扣 1 条命，还剩 "+lives+" 条","bad");
+    setTimeout(nextWord,900);
   }
 }
 document.getElementById("submit").addEventListener("click",check);
 document.getElementById("answer").addEventListener("keydown",e=>{if(e.key==="Enter")check();});
 document.getElementById("start").addEventListener("click",()=>{
-  playing=true;score=0;qnum=0;streak=0;
-  document.getElementById("score").textContent=0;
-  document.getElementById("qnum").textContent=0;
-  document.getElementById("streak").textContent=0;
+  playing=true; score=0; qnum=0; streak=0; lives=MAX_LIVES; timeLeft=TIME_LIMIT;
+  deck=buildDeck();
+  if(timer) clearInterval(timer);
+  timer=setInterval(tick,1000);
+  updateBar();
   nextWord();
-  // fix qnum increment display
 });
-// patch qnum display in nextWord? do here
-const _origNext=nextWord;
-// redefine nextWord with qnum update
-function nextWord2(){
-  current=words[Math.floor(Math.random()*words.length)];
-  scrambled=scramble(current);
-  qnum++;
-  document.getElementById("scramble").textContent=scrambled.toUpperCase();
-  document.getElementById("hint").textContent="提示：单词长度 "+current.length;
-  document.getElementById("answer").value="";
-  document.getElementById("answer").disabled=false;
-  document.getElementById("answer").focus();
-  document.getElementById("msg").textContent="";
-  document.getElementById("msg").className="msg";
-  document.getElementById("qnum").textContent=qnum;
-}
-// replace
-nextWord=nextWord2;
-// rebind start uses nextWord already (function hoisting? let). ensure:
-document.getElementById("start").onclick=()=>{
-  playing=true;score=0;qnum=0;streak=0;
-  document.getElementById("score").textContent=0;
-  document.getElementById("qnum").textContent=0;
-  document.getElementById("streak").textContent=0;
-  nextWord();
-};
-// check references nextWord via closure? check calls nextWord variable; redefine check's setTimeout? check uses nextWord global let -> ok
+updateBar();
 </script>
 </body>
 </html>
