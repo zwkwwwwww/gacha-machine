@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>接雪花 · Snow Catch</title>
+<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:linear-gradient(#0b2e1f,#14532d);color:#fff7ea;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:10px}
+h1{color:#ffd23e;font-size:22px;margin:4px}#hud{display:flex;gap:16px;font-size:16px;margin:6px;flex-wrap:wrap;justify-content:center}
+#wrap{position:relative;width:360px;max-width:94vw}canvas{display:block;width:100%;border:3px solid #dc2626;border-radius:12px;background:linear-gradient(#123a5c,#7fb6d9);touch-action:none}
+#overlay{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;background:rgba(0,0,0,.55);border-radius:12px;text-align:center;padding:16px}
+button{background:#ffd23e;color:#7a2d00;border:none;border-bottom:4px solid #d99a06;font-size:17px;font-weight:bold;padding:10px 28px;border-radius:999px;cursor:pointer}
+.desc{max-width:360px;font-size:13px;color:#bbf7d0;text-align:center;margin-top:8px;line-height:1.5}</style></head>
+<body><h1 id="ttl"></h1><div id="hud"></div>
+<div id="wrap"><canvas id="c" width="360" height="480"></canvas>
+<div id="overlay"><div id="msg"></div><button id="startBtn"></button></div></div>
+<div class="desc" id="desc"></div>
+<script>
+const LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().startsWith('en')?'en':'zh'))==='en'?'en':'zh';
+addEventListener('storage',e=>{if(e.key==='gacha_lang')location.reload()});
+const T={zh:{ttl:'❄️ 接雪花',score:'得分',time:'时间',lives:'生命',best:'最高',start:'开始游戏',again:'再来一局',
+ how:'移动篮子接住雪花：普通 ❄️ +10，金色 ✨ +30，躲开煤块 ⚫（碰到扣 1 命）。60 秒内尽量多接！',
+ over:s=>`时间到！得分 ${s}`,dead:s=>`煤块砸满啦！得分 ${s}`,desc:'操作：← → 方向键，或在画面上拖动 / 移动鼠标。'},
+en:{ttl:'❄️ Snow Catch',score:'Score',time:'Time',lives:'Lives',best:'Best',start:'Start',again:'Play again',
+ how:'Move the basket to catch snowflakes: ❄️ +10, golden ✨ +30. Dodge the coal ⚫ (lose a life). Catch as many as you can in 60 seconds!',
+ over:s=>`Time up! Score ${s}`,dead:s=>`Too much coal! Score ${s}`,desc:'Controls: ← → keys, drag, or move your mouse.'}}[LANG];
+document.documentElement.lang=LANG==='en'?'en':'zh';document.title=T.ttl;
+const $=id=>document.getElementById(id);$('ttl').textContent=T.ttl;$('desc').textContent=T.desc;$('msg').textContent=T.how;$('startBtn').textContent=T.start;
+const cv=$('c'),ctx=cv.getContext('2d'),W=360,H=480;
+let basket={x:W/2-35,w:70},items=[],score=0,lives=3,timeLeft=60,running=false,last=0,spawnT=0,keys={};
+let best=parseInt(localStorage.getItem('gacha_best_snowcatch')||'0',10)||0;
+function hud(){$('hud').innerHTML=`<span>${T.score} <b>${score}</b></span><span>${T.time} <b>${Math.ceil(timeLeft)}</b></span><span>${T.lives} <b>${'❤️'.repeat(Math.max(0,lives))}</b></span><span>${T.best} <b>${best}</b></span>`}
+function end(dead){running=false;best=Math.max(best,score);localStorage.setItem('gacha_best_snowcatch',String(best))
+ $('msg').textContent=(dead?T.dead(score):T.over(score))+` · ${T.best} ${best}`;$('startBtn').textContent=T.again;$('overlay').style.display='flex';hud()}
+function start(){score=0;lives=3;timeLeft=60;items=[];spawnT=0;running=true;$('overlay').style.display='none';last=performance.now();hud();requestAnimationFrame(loop)}
+function spawn(){const r=Math.random();items.push({x:20+Math.random()*(W-40),y:-20,vy:90+Math.random()*110+ (60-timeLeft)*1.6,
+ type:r<0.16?'coal':(r<0.28?'gold':'snow'),ph:Math.random()*6.28})}
+function loop(t){if(!running)return;const dt=Math.min(.05,(t-last)/1000);last=t;timeLeft-=dt;
+ if(timeLeft<=0){timeLeft=0;draw();end(false);return}
+ if(keys.ArrowLeft)basket.x-=320*dt;if(keys.ArrowRight)basket.x+=320*dt;
+ basket.x=Math.max(0,Math.min(W-basket.w,basket.x));
+ spawnT-=dt;if(spawnT<=0){spawn();spawnT=Math.max(.28,.62-(60-timeLeft)*.005)}
+ for(const it of items){it.y+=it.vy*dt;it.x+=Math.sin(t/500+it.ph)*22*dt}
+ items=items.filter(it=>{const caught=it.y>H-52&&it.y<H-18&&it.x>basket.x-6&&it.x<basket.x+basket.w+6;
+  if(caught){if(it.type==='coal'){lives--;if(lives<=0){draw();end(true)}}else score+=it.type==='gold'?30:10;hud();return false}
+  return it.y<H+24});
+ draw();hud();if(running)requestAnimationFrame(loop)}
+function draw(){ctx.clearRect(0,0,W,H);
+ ctx.fillStyle='#fff';ctx.fillRect(0,H-16,W,16);
+ for(const it of items){ctx.font='24px serif';ctx.textAlign='center';
+  ctx.fillText(it.type==='coal'?'⚫':it.type==='gold'?'✨':'❄️',it.x,it.y)}
+ ctx.font='40px serif';ctx.textAlign='center';ctx.fillText('🧺',basket.x+basket.w/2,H-14)}
+function moveTo(clientX){const r=cv.getBoundingClientRect();basket.x=(clientX-r.left)/r.width*W-basket.w/2;
+ basket.x=Math.max(0,Math.min(W-basket.w,basket.x));if(!running)draw()}
+cv.addEventListener('pointermove',e=>moveTo(e.clientX));
+cv.addEventListener('pointerdown',e=>moveTo(e.clientX));
+addEventListener('keydown',e=>{keys[e.key]=true;if(['ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault()});
+addEventListener('keyup',e=>keys[e.key]=false);
+$('startBtn').onclick=start;hud();draw();
+</script></body></html>

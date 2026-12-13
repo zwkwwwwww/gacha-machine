@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>🎄 圣诞扭蛋机 · Christmas Gacha Machine</title>
-<meta name="description" content="Christmas Gacha Machine: pull a capsule, unlock one of 100 mini-games, and share challenge links with friends. 圣诞扭蛋机：扭一颗蛋，解锁 100 款小游戏，还能发挑战链接给朋友。">
+<meta name="description" content="Christmas Gacha Machine: pull a capsule, unlock one of 106 mini-games, and share challenge links with friends. 圣诞扭蛋机：扭一颗蛋，解锁 106 款小游戏，还能发挑战链接给朋友。">
 <meta property="og:title" content="🎄 Christmas Gacha Machine · 圣诞扭蛋机">
-<meta property="og:description" content="Pull a capsule, unlock one of 100 mini-games, and challenge your friends to beat your score. 扭一颗蛋，解锁 100 款小游戏，向朋友发起挑战！">
+<meta property="og:description" content="Pull a capsule, unlock one of 106 mini-games, and challenge your friends to beat your score. 扭一颗蛋，解锁 106 款小游戏，向朋友发起挑战！">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://zwkwwwwww.github.io/gacha-machine/">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="🎄 Christmas Gacha Machine · 圣诞扭蛋机">
-<meta name="twitter:description" content="Pull a capsule, unlock one of 100 mini-games, and challenge your friends to beat your score.">
+<meta name="twitter:description" content="Pull a capsule, unlock one of 106 mini-games, and challenge your friends to beat your score.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎄</text></svg>">
 <script data-goatcounter="https://zwkwww.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <style>
@@ -99,7 +99,7 @@
   <canvas id="snow"></canvas>
   <button id="langBtn">EN</button>
   <h1 id="mainTitle">🎄 圣诞扭蛋机</h1>
-  <div class="sub" id="subTitle">圣诞限定 · 抽到什么全看手气 · 集齐 100 款成就不凡</div>
+  <div class="sub" id="subTitle">圣诞限定 · 抽到什么全看手气 · 集齐 106 款成就不凡</div>
   <div class="stats" id="stats"></div>
 
   <div class="machine">
@@ -142,7 +142,7 @@ let currentGame = null;
 let challenge = null; // {game, score|null}
 const I18N = {
   zh: { title:'🎄 圣诞扭蛋机', docTitle:'🎄 圣诞扭蛋机 · Christmas Gacha Machine',
-    sub:'圣诞限定 · 抽到什么全看手气 · 集齐 100 款成就不凡', pull:'扭 一 颗',
+    sub:'圣诞限定 · 抽到什么全看手气 · 集齐 106 款成就不凡', pull:'扭 一 颗',
     hint0:'点按钮，掉一颗蛋出来！', shelf:'📚 我的图鉴', close:'✖ 关闭游戏', share:'🔗 分享挑战',
     copied:'✅ 挑战链接已复制，发给朋友吧！', capsule:'点我开蛋', stock:'生产中', unknown:'？？？',
     stats:(t,c,k)=>`已上架 ${t} 款 · 已收集 ${c}/${t} · 🍪 饼干币 ${k}`,
@@ -153,7 +153,7 @@ const I18N = {
     challengeScore:(t,sc)=>`🏆 有人在《${t}》拿了 ${sc} 分，你能超过吗？`,
     challengePlain:t=>`🏆 有人挑战你玩《${t}》，来试试！`, langBtn:'EN' },
   en: { title:'🎄 Christmas Gacha Machine', docTitle:'🎄 Christmas Gacha Machine · 圣诞扭蛋机',
-    sub:'Christmas edition · 100 mini-games · luck decides your pull', pull:'Pull!',
+    sub:'Christmas edition · 106 mini-games · luck decides your pull', pull:'Pull!',
     hint0:'Tap the button and a capsule drops!', shelf:'📚 My Collection', close:'✖ Close', share:'🔗 Share challenge',
     copied:'✅ Challenge link copied — send it to a friend!', capsule:'Tap to open', stock:'Coming soon', unknown:'???',
     stats:(t,c,k)=>`${t} games · Collected ${c}/${t} · 🍪 Cookies ${k}`,
@@ -167,6 +167,7 @@ const I18N = {
 let lang = localStorage.getItem('gacha_lang') || ((navigator.language||'').toLowerCase().startsWith('en') ? 'en' : 'zh');
 if (lang !== 'en' && lang !== 'zh') lang = 'zh';
 const T = () => I18N[lang];
+const titleOf = g => (lang === 'en' && g.titleEn) ? g.titleEn : g.title;
 
 const $ = id => document.getElementById(id);
 
@@ -208,7 +209,7 @@ function renderShelf() {
     cell.className = 'cell b-' + g.rarity + (owned ? ' owned' : ' locked');
     let inner = `<div class="emoji">${owned || g.ready ? g.emoji : '❔'}</div>`;
     if (!g.ready) inner += `<div class="stock">${T().stock}</div>`;
-    inner += `<div class="name">${owned ? g.title : (g.ready ? T().unknown : g.title)}</div>`;
+    inner += `<div class="name">${owned ? titleOf(g) : (g.ready ? T().unknown : titleOf(g))}</div>`;
     inner += `<div class="tag rarity r-${g.rarity}">${T().rarity[g.rarity]}</div>`;
     if (owned && !g._seen) inner += '';
     cell.innerHTML = inner;
@@ -257,7 +258,7 @@ $('capsuleBall').onclick = () => {
   $('revealCard').innerHTML =
     `<div class="card b-${g.rarity}">
        <div class="emoji">${g.emoji}</div>
-       <div class="title">${g.title}</div>
+       <div class="title">${titleOf(g)}</div>
        <span class="rarity r-${g.rarity}">${T().rarity[g.rarity]}</span>
        <div style="margin-top:8px;font-size:13px;color:#ffd98a">${isNew ? T().isNew : T().dup}</div>
        <button class="playBtn" onclick="playGameById('${g.id}')">${T().play}</button>
@@ -270,7 +271,7 @@ $('capsuleBall').onclick = () => {
 function playGameById(id) { const g = games.find(x => x.id === id); if (g) playGame(g); }
 function playGame(g) {
   currentGame = g;
-  $('playerTitle').textContent = g.emoji + ' ' + g.title;
+  $('playerTitle').textContent = g.emoji + ' ' + titleOf(g);
   $('playerFrame').src = g.file;
   $('playerWrap').style.display = 'block';
   $('playerWrap').scrollIntoView({ behavior: 'smooth' });
@@ -282,8 +283,8 @@ function renderChallenge() {
   const b = $('challengeBanner');
   if (!challenge) { b.style.display = 'none'; return; }
   b.textContent = challenge.score != null
-    ? T().challengeScore(challenge.game.title, challenge.score)
-    : T().challengePlain(challenge.game.title);
+    ? T().challengeScore(titleOf(challenge.game), challenge.score)
+    : T().challengePlain(titleOf(challenge.game));
   b.style.display = 'block';
 }
 $('shareBtn').onclick = async () => {
@@ -308,6 +309,7 @@ function applyLang() {
   $('capsuleBall').title = T().capsule;
   $('langBtn').textContent = T().langBtn;
   renderStats(); renderShelf(); renderChallenge();
+  if (currentGame) $('playerTitle').textContent = currentGame.emoji + ' ' + titleOf(currentGame);
 }
 $('langBtn').onclick = () => {
   lang = lang === 'en' ? 'zh' : 'en';

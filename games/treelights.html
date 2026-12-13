@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>点亮圣诞树 · Tree Lights</title>
+<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:linear-gradient(#0b2e1f,#14532d);color:#fff7ea;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:10px}
+h1{color:#ffd23e;font-size:22px;margin:4px}#hud{display:flex;gap:16px;font-size:16px;margin:6px;flex-wrap:wrap;justify-content:center}
+#wrap{position:relative;width:360px;max-width:94vw}canvas{display:block;width:100%;border:3px solid #dc2626;border-radius:12px;background:linear-gradient(#0e2a4a,#14532d);touch-action:none;cursor:pointer}
+#overlay{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;background:rgba(0,0,0,.55);border-radius:12px;text-align:center;padding:16px}
+button{background:#ffd23e;color:#7a2d00;border:none;border-bottom:4px solid #d99a06;font-size:17px;font-weight:bold;padding:10px 28px;border-radius:999px;cursor:pointer}
+#status{font-size:16px;min-height:22px;color:#ffd98a}.desc{max-width:360px;font-size:13px;color:#bbf7d0;text-align:center;margin-top:8px;line-height:1.5}</style></head>
+<body><h1 id="ttl"></h1><div id="hud"></div><div id="status"></div>
+<div id="wrap"><canvas id="c" width="360" height="440"></canvas>
+<div id="overlay"><div id="msg"></div><button id="startBtn"></button></div></div>
+<div class="desc" id="desc"></div>
+<script>
+const LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().startsWith('en')?'en':'zh'))==='en'?'en':'zh';
+addEventListener('storage',e=>{if(e.key==='gacha_lang')location.reload()});
+const T={zh:{ttl:'🎄 点亮圣诞树',score:'得分',round:'轮次',best:'最高',start:'开始游戏',again:'再来一局',
+ how:'圣诞树上的彩灯会依次亮起，记住顺序，然后按同样的顺序点亮它们。每过一轮多一盏灯，点错就结束！',
+ watch:'👀 看好亮起的顺序…',your:'👆 轮到你啦！',good:'✨ 太棒了，下一轮！',
+ over:(s,r)=>`点错啦！坚持到第 ${r} 轮，得分 ${s}`,desc:'操作：点击 / 轻触彩灯复现顺序。'},
+en:{ttl:'🎄 Tree Lights',score:'Score',round:'Round',best:'Best',start:'Start',again:'Play again',
+ how:'The bulbs on the tree light up in sequence. Memorize the order, then tap them back in the same order. Each round adds one bulb — one mistake ends it!',
+ watch:'👀 Watch the sequence…',your:'👆 Your turn!',good:'✨ Brilliant — next round!',
+ over:(s,r)=>`Wrong bulb! You reached round ${r}, score ${s}`,desc:'Controls: click / tap the bulbs to repeat the sequence.'}}[LANG];
+document.documentElement.lang=LANG==='en'?'en':'zh';document.title=T.ttl;
+const $=id=>document.getElementById(id);$('ttl').textContent=T.ttl;$('desc').textContent=T.desc;$('msg').textContent=T.how;$('startBtn').textContent=T.start;
+const cv=$('c'),ctx=cv.getContext('2d'),W=360,H=440;
+const BULBS=[{x:180,y:70,c:'#ffd23e'},{x:130,y:130,c:'#ff4757'},{x:230,y:130,c:'#2ed573'},
+ {x:95,y:205,c:'#1e90ff'},{x:180,y:195,c:'#ff6b81'},{x:265,y:205,c:'#ffa502'},
+ {x:70,y:290,c:'#eccc68'},{x:145,y:300,c:'#7bed9f'},{x:220,y:300,c:'#70a1ff'},{x:292,y:290,c:'#ff4757'}];
+let seq=[],input=0,score=0,round=0,phase='idle',lit=-1,litT=0;
+let best=parseInt(localStorage.getItem('gacha_best_treelights')||'0',10)||0;
+function hud(){$('hud').innerHTML=`<span>${T.score} <b>${score}</b></span><span>${T.round} <b>${round}</b></span><span>${T.best} <b>${best}</b></span>`}
+function draw(){ctx.clearRect(0,0,W,H);
+ ctx.fillStyle='#0f5132';ctx.beginPath();ctx.moveTo(180,28);ctx.lineTo(300,330);ctx.lineTo(60,330);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#14532d';ctx.beginPath();ctx.moveTo(180,90);ctx.lineTo(320,360);ctx.lineTo(40,360);ctx.closePath();ctx.globalAlpha=.55;ctx.fill();ctx.globalAlpha=1;
+ ctx.fillStyle='#8d6e63';ctx.fillRect(164,356,32,42);
+ ctx.font='34px serif';ctx.textAlign='center';ctx.fillText('⭐',180,52);
+ BULBS.forEach((b,i)=>{const on=i===lit;ctx.beginPath();ctx.arc(b.x,b.y,on?21:16,0,6.29);
+  ctx.fillStyle=b.c;ctx.globalAlpha=on?1:.45;ctx.fill();ctx.globalAlpha=1;
+  if(on){ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke()}
+  ctx.fillStyle='rgba(255,255,255,.85)';ctx.beginPath();ctx.arc(b.x-5,b.y-5,4,0,6.29);ctx.fill()})}
+function flash(i,ms){return new Promise(r=>{lit=i;draw();setTimeout(()=>{lit=-1;draw();setTimeout(r,110)},ms)})}
+async function playSeq(){phase='watch';$('status').textContent=T.watch;await new Promise(r=>setTimeout(r,550));
+ for(const i of seq)await flash(i,Math.max(260,520-round*22));
+ phase='input';input=0;$('status').textContent=T.your}
+function nextRound(){round++;seq.push(Math.floor(Math.random()*BULBS.length));hud();playSeq()}
+function start(){seq=[];score=0;round=0;$('overlay').style.display='none';hud();nextRound()}
+async function tap(i){if(phase!=='input')return;await flash(i,180);
+ if(i!==seq[input]){phase='idle';best=Math.max(best,score);localStorage.setItem('gacha_best_treelights',String(best))
+  $('msg').textContent=T.over(score,round)+` · ${T.best} ${best}`;$('startBtn').textContent=T.again;
+  $('overlay').style.display='flex';$('status').textContent='';hud();return}
+ input++;score+=10;hud();
+ if(input>=seq.length){score+=round*5;phase='wait';$('status').textContent=T.good;hud();
+  setTimeout(nextRound,750)}}
+cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect();
+ const x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
+ let bi=-1,bd=1e9;BULBS.forEach((b,i)=>{const d=(b.x-x)**2+(b.y-y)**2;if(d<bd){bd=d;bi=i}});
+ if(bd<46*46)tap(bi)});
+$('startBtn').onclick=start;hud();draw();
+</script></body></html>

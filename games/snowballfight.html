@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>雪球大战 · Snowball Fight</title>
+<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:linear-gradient(#0b2e1f,#14532d);color:#fff7ea;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:10px}
+h1{color:#ffd23e;font-size:22px;margin:4px}#hud{display:flex;gap:16px;font-size:16px;margin:6px;flex-wrap:wrap;justify-content:center}
+#wrap{position:relative;width:420px;max-width:96vw}canvas{display:block;width:100%;border:3px solid #dc2626;border-radius:12px;background:linear-gradient(#123a5c,#dff3ff);touch-action:none;cursor:crosshair}
+#overlay{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;background:rgba(0,0,0,.55);border-radius:12px;text-align:center;padding:16px}
+button{background:#ffd23e;color:#7a2d00;border:none;border-bottom:4px solid #d99a06;font-size:17px;font-weight:bold;padding:10px 28px;border-radius:999px;cursor:pointer}
+.desc{max-width:420px;font-size:13px;color:#bbf7d0;text-align:center;margin-top:8px;line-height:1.5}</style></head>
+<body><h1 id="ttl"></h1><div id="hud"></div>
+<div id="wrap"><canvas id="c" width="420" height="440"></canvas>
+<div id="overlay"><div id="msg"></div><button id="startBtn"></button></div></div>
+<div class="desc" id="desc"></div>
+<script>
+const LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().startsWith('en')?'en':'zh'))==='en'?'en':'zh';
+addEventListener('storage',e=>{if(e.key==='gacha_lang')location.reload()});
+const T={zh:{ttl:'☃️ 雪球大战',score:'得分',time:'时间',combo:'连击',best:'最高',start:'开始游戏',again:'再来一局',
+ how:'45 秒雪球大战！点击移动的雪人靶子 ⛄ 命中 +10，连中不失手有连击加成；金色雪人 ✨ +30。打空会断连击，别乱点！',
+ over:s=>`时间到！得分 ${s}`,desc:'操作：点击 / 轻触雪人扔雪球。'},
+en:{ttl:'☃️ Snowball Fight',score:'Score',time:'Time',combo:'Combo',best:'Best',start:'Start',again:'Play again',
+ how:'45 seconds of snowball mayhem! Click the moving snowmen ⛄ for +10, build a combo for bonus points, and snipe the golden snowman ✨ for +30. Misses break your combo!',
+ over:s=>`Time up! Score ${s}`,desc:'Controls: click / tap a snowman to throw.'}}[LANG];
+document.documentElement.lang=LANG==='en'?'en':'zh';document.title=T.ttl;
+const $=id=>document.getElementById(id);$('ttl').textContent=T.ttl;$('desc').textContent=T.desc;$('msg').textContent=T.how;$('startBtn').textContent=T.start;
+const cv=$('c'),ctx=cv.getContext('2d'),W=420,H=440;
+let targets=[],balls=[],splats=[],score=0,combo=0,timeLeft=45,running=false,spawnT=0,last=0;
+let best=parseInt(localStorage.getItem('gacha_best_snowballfight')||'0',10)||0;
+function hud(){$('hud').innerHTML=`<span>${T.score} <b>${score}</b></span><span>${T.time} <b>${Math.ceil(timeLeft)}</b></span><span>${T.combo} <b>×${combo}</b></span><span>${T.best} <b>${best}</b></span>`}
+function start(){targets=[];balls=[];splats=[];score=0;combo=0;timeLeft=45;spawnT=0;running=true;
+ $('overlay').style.display='none';last=performance.now();hud();requestAnimationFrame(loop)}
+function end(){running=false;best=Math.max(best,score);localStorage.setItem('gacha_best_snowballfight',String(best))
+ $('msg').textContent=T.over(score)+` · ${T.best} ${best}`;$('startBtn').textContent=T.again;$('overlay').style.display='flex';hud()}
+function spawn(){const gold=Math.random()<.14;const dir=Math.random()<.5?-1:1;
+ targets.push({x:dir>0?-34:W+34,y:60+Math.random()*(H-170),vx:dir*(55+Math.random()*85+(45-timeLeft)*2.2),
+  r:gold?26:32,gold,ph:Math.random()*6.28})}
+function loop(t){if(!running)return;const dt=Math.min(.05,(t-last)/1000);last=t;timeLeft-=dt;
+ if(timeLeft<=0){timeLeft=0;draw();end();return}
+ spawnT-=dt;if(spawnT<=0&&targets.length<6){spawn();spawnT=Math.max(.35,.85-(45-timeLeft)*.01)}
+ for(const tg of targets){tg.x+=tg.vx*dt;tg.y+=Math.sin(t/420+tg.ph)*26*dt}
+ targets=targets.filter(tg=>tg.x>-60&&tg.x<W+60);
+ for(const b of balls){b.t+=dt*3.2;b.x=b.x0+(b.x1-b.x0)*b.t;b.y=b.y0+(b.y1-b.y0)*b.t-Math.sin(Math.min(1,b.t)*Math.PI)*46}
+ balls=balls.filter(b=>b.t<1);
+ splats=splats.filter(s=>(s.life-=dt)>0);
+ draw();hud();requestAnimationFrame(loop)}
+function draw(){ctx.clearRect(0,0,W,H);ctx.textAlign='center';
+ ctx.font='26px serif';for(let i=0;i<6;i++)ctx.fillText('🌲',36+i*72,H-12);
+ ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(0,H-34,W,34);
+ for(const tg of targets){ctx.font=(tg.r*1.7)+'px serif';ctx.fillText(tg.gold?'✨':'⛄',tg.x,tg.y+tg.r*.62);
+  if(tg.gold){ctx.font='30px serif';ctx.fillText('⛄',tg.x,tg.y+20)}}
+ for(const b of balls){ctx.font='20px serif';ctx.fillText('⚪',b.x,b.y)}
+ for(const s of splats){ctx.font='26px serif';ctx.globalAlpha=Math.max(0,s.life);ctx.fillText(s.txt,s.x,s.y);ctx.globalAlpha=1}
+ ctx.font='40px serif';ctx.fillText('🧤',W/2,H-6)}
+cv.addEventListener('pointerdown',e=>{if(!running)return;const r=cv.getBoundingClientRect();
+ const x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
+ balls.push({x0:W/2,y0:H-30,x1:x,y1:y,x:W/2,y:H-30,t:0});
+ let hit=-1,bd=1e9;targets.forEach((tg,i)=>{const d=Math.hypot(tg.x-x,tg.y-y);if(d<tg.r+8&&d<bd){bd=d;hit=i}});
+ if(hit>=0){const tg=targets.splice(hit,1)[0];combo++;
+  const pts=(tg.gold?30:10)+Math.min(20,(combo-1)*2);score+=pts;
+  splats.push({x:tg.x,y:tg.y-30,txt:'💥+'+pts,life:.9})}
+ else{combo=0;splats.push({x,y:y-14,txt:'💨',life:.6})}
+ hud()});
+$('startBtn').onclick=start;hud();draw();
+</script></body></html>

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>雪橇竞速 · Sleigh Race</title>
+<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:linear-gradient(#0b2e1f,#14532d);color:#fff7ea;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:10px}
+h1{color:#ffd23e;font-size:22px;margin:4px}#hud{display:flex;gap:16px;font-size:16px;margin:6px;flex-wrap:wrap;justify-content:center}
+#wrap{position:relative;width:360px;max-width:94vw}canvas{display:block;width:100%;border:3px solid #dc2626;border-radius:12px;background:linear-gradient(#dff3ff,#ffffff);touch-action:none}
+#overlay{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;background:rgba(0,0,0,.55);border-radius:12px;text-align:center;padding:16px}
+button{background:#ffd23e;color:#7a2d00;border:none;border-bottom:4px solid #d99a06;font-size:17px;font-weight:bold;padding:10px 28px;border-radius:999px;cursor:pointer}
+.desc{max-width:360px;font-size:13px;color:#bbf7d0;text-align:center;margin-top:8px;line-height:1.5}</style></head>
+<body><h1 id="ttl"></h1><div id="hud"></div>
+<div id="wrap"><canvas id="c" width="360" height="480"></canvas>
+<div id="overlay"><div id="msg"></div><button id="startBtn"></button></div></div>
+<div class="desc" id="desc"></div>
+<script>
+const LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().startsWith('en')?'en':'zh'))==='en'?'en':'zh';
+addEventListener('storage',e=>{if(e.key==='gacha_lang')location.reload()});
+const T={zh:{ttl:'🛷 雪橇竞速',score:'得分',lives:'生命',best:'最高',start:'开始游戏',again:'再来一局',
+ how:'驾驶雪橇在三条雪道间穿梭：躲开松树 🌲 和雪堆 ⛄，吃到礼物 🎁 +20 并短暂加速。撞 3 次就结束，跑得越远分越高！',
+ over:s=>`雪橇停下啦！得分 ${s}`,desc:'操作：← → 换道，或点击画面左/右半边。'},
+en:{ttl:'🛷 Sleigh Race',score:'Score',lives:'Lives',best:'Best',start:'Start',again:'Play again',
+ how:'Weave your sleigh between three lanes: dodge pines 🌲 and snowmen ⛄, grab gifts 🎁 for +20 and a speed boost. Three crashes end the ride — go far!',
+ over:s=>`The sleigh stopped! Score ${s}`,desc:'Controls: ← → to change lanes, or tap the left/right half.'}}[LANG];
+document.documentElement.lang=LANG==='en'?'en':'zh';document.title=T.ttl;
+const $=id=>document.getElementById(id);$('ttl').textContent=T.ttl;$('desc').textContent=T.desc;$('msg').textContent=T.how;$('startBtn').textContent=T.start;
+const cv=$('c'),ctx=cv.getContext('2d'),W=360,H=480,LANES=[70,180,290];
+let lane=1,x=LANES[1],items=[],score=0,lives=3,running=false,speed=190,boost=0,spawnT=0,dist=0,invuln=0,last=0;
+let best=parseInt(localStorage.getItem('gacha_best_sleighrace')||'0',10)||0;
+function hud(){$('hud').innerHTML=`<span>${T.score} <b>${Math.floor(score)}</b></span><span>${T.lives} <b>${'❤️'.repeat(Math.max(0,lives))}</b></span><span>${T.best} <b>${best}</b></span>`}
+function start(){lane=1;x=LANES[1];items=[];score=0;lives=3;speed=190;boost=0;spawnT=.5;dist=0;invuln=0;running=true;
+ $('overlay').style.display='none';last=performance.now();hud();requestAnimationFrame(loop)}
+function end(){running=false;score=Math.floor(score);best=Math.max(best,score);localStorage.setItem('gacha_best_sleighrace',String(best))
+ $('msg').textContent=T.over(score)+` · ${T.best} ${best}`;$('startBtn').textContent=T.again;$('overlay').style.display='flex';hud()}
+function spawn(){const gift=Math.random()<.3;items.push({lane:Math.floor(Math.random()*3),y:-40,type:gift?'gift':(Math.random()<.6?'tree':'snow')})}
+function loop(t){if(!running)return;const dt=Math.min(.05,(t-last)/1000);last=t;
+ speed=Math.min(430,190+dist*.012);const v=speed+(boost>0?130:0);if(boost>0)boost-=dt;if(invuln>0)invuln-=dt;
+ dist+=v*dt;score+=v*dt*.06;x+=(LANES[lane]-x)*Math.min(1,dt*10);
+ spawnT-=dt;if(spawnT<=0){spawn();spawnT=Math.max(.42,190/v*.95)}
+ for(const it of items)it.y+=v*dt;
+ items=items.filter(it=>{const hit=Math.abs(it.y-(H-80))<34&&Math.abs(LANES[it.lane]-x)<42;
+  if(hit){if(it.type==='gift'){score+=20;boost=1.6}else if(invuln<=0){lives--;invuln=1.2;if(lives<=0){draw();end()}}hud();return false}
+  return it.y<H+50});
+ draw();hud();if(running)requestAnimationFrame(loop)}
+function draw(){ctx.clearRect(0,0,W,H);
+ ctx.strokeStyle='rgba(70,130,180,.45)';ctx.lineWidth=4;ctx.setLineDash([26,22]);ctx.lineDashOffset=-(dist%48);
+ [125,235].forEach(lx=>{ctx.beginPath();ctx.moveTo(lx,0);ctx.lineTo(lx,H);ctx.stroke()});ctx.setLineDash([]);
+ ctx.textAlign='center';
+ for(const it of items){ctx.font='42px serif';ctx.fillText(it.type==='gift'?'🎁':it.type==='tree'?'🌲':'⛄',LANES[it.lane],it.y)}
+ if(!(invuln>0&&Math.floor(invuln*10)%2===0)){ctx.font='52px serif';ctx.fillText('🛷',x,H-48)}
+ if(boost>0){ctx.font='26px serif';ctx.fillText('💨',x-44,H-40)}}
+function move(d){lane=Math.max(0,Math.min(2,lane+d))}
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){move(-1);e.preventDefault()}if(e.key==='ArrowRight'){move(1);e.preventDefault()}});
+cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect();move((e.clientX-r.left)<r.width/2?-1:1)});
+$('startBtn').onclick=start;hud();draw();
+</script></body></html>

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>姜饼人跑酷 · Gingerbread Run</title>
+<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:linear-gradient(#0b2e1f,#14532d);color:#fff7ea;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:10px}
+h1{color:#ffd23e;font-size:22px;margin:4px}#hud{display:flex;gap:16px;font-size:16px;margin:6px;flex-wrap:wrap;justify-content:center}
+#wrap{position:relative;width:520px;max-width:96vw}canvas{display:block;width:100%;border:3px solid #dc2626;border-radius:12px;background:linear-gradient(#123a5c,#bfe3f5);touch-action:none;cursor:pointer}
+#overlay{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;background:rgba(0,0,0,.55);border-radius:12px;text-align:center;padding:16px}
+button{background:#ffd23e;color:#7a2d00;border:none;border-bottom:4px solid #d99a06;font-size:17px;font-weight:bold;padding:10px 28px;border-radius:999px;cursor:pointer}
+.desc{max-width:520px;font-size:13px;color:#bbf7d0;text-align:center;margin-top:8px;line-height:1.5}</style></head>
+<body><h1 id="ttl"></h1><div id="hud"></div>
+<div id="wrap"><canvas id="c" width="520" height="320"></canvas>
+<div id="overlay"><div id="msg"></div><button id="startBtn"></button></div></div>
+<div class="desc" id="desc"></div>
+<script>
+const LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().startsWith('en')?'en':'zh'))==='en'?'en':'zh';
+addEventListener('storage',e=>{if(e.key==='gacha_lang')location.reload()});
+const T={zh:{ttl:'🍪 姜饼人跑酷',score:'得分',best:'最高',start:'开始游戏',again:'再来一局',
+ how:'姜饼人一路狂奔：跳过雪堆 ⛄ 和礼物盒 🎁，吃到曲奇 🍪 +15。可以二段跳！速度会越来越快，撞上障碍就结束。',
+ over:s=>`撞上啦！得分 ${s}`,desc:'操作：空格 / ↑ / 点击画面跳跃，连按两次二段跳。'},
+en:{ttl:'🍪 Gingerbread Run',score:'Score',best:'Best',start:'Start',again:'Play again',
+ how:'The gingerbread man is on the run: jump snowmen ⛄ and gift boxes 🎁, grab cookies 🍪 for +15. Double jump allowed! It keeps getting faster.',
+ over:s=>`Crash! Score ${s}`,desc:'Controls: Space / ↑ / click to jump; press twice to double jump.'}}[LANG];
+document.documentElement.lang=LANG==='en'?'en':'zh';document.title=T.ttl;
+const $=id=>document.getElementById(id);$('ttl').textContent=T.ttl;$('desc').textContent=T.desc;$('msg').textContent=T.how;$('startBtn').textContent=T.start;
+const cv=$('c'),ctx=cv.getContext('2d'),W=520,H=320,GY=H-46;
+let y=GY,vy=0,jumps=0,items=[],score=0,dist=0,running=false,spawnT=0,last=0,leg=0;
+let best=parseInt(localStorage.getItem('gacha_best_gingerbread')||'0',10)||0;
+function hud(){$('hud').innerHTML=`<span>${T.score} <b>${Math.floor(score)}</b></span><span>${T.best} <b>${best}</b></span>`}
+function start(){y=GY;vy=0;jumps=0;items=[];score=0;dist=0;spawnT=.9;running=true;
+ $('overlay').style.display='none';last=performance.now();hud();requestAnimationFrame(loop)}
+function end(){running=false;score=Math.floor(score);best=Math.max(best,score);localStorage.setItem('gacha_best_gingerbread',String(best))
+ $('msg').textContent=T.over(score)+` · ${T.best} ${best}`;$('startBtn').textContent=T.again;$('overlay').style.display='flex';hud()}
+function jump(){if(!running)return;if(jumps<2){vy=jumps===0?-640:-540;jumps++}}
+function spawn(){const r=Math.random();
+ if(r<.34)items.push({x:W+40,y:GY-70-Math.random()*70,type:'cookie'});
+ else items.push({x:W+40,y:GY,type:Math.random()<.5?'snow':'gift',h:Math.random()<.3?64:44})}
+function loop(t){if(!running)return;const dt=Math.min(.05,(t-last)/1000);last=t;
+ const speed=Math.min(560,250+dist*.03);dist+=speed*dt;score+=speed*dt*.045;leg+=dt*14;
+ vy+=1750*dt;y+=vy*dt;if(y>=GY){y=GY;vy=0;jumps=0}
+ spawnT-=dt;if(spawnT<=0){spawn();spawnT=(0.85+Math.random()*.75)*300/speed}
+ for(const it of items)it.x-=speed*dt;
+ items=items.filter(it=>{if(it.type==='cookie'){
+   if(Math.abs(it.x-86)<34&&Math.abs(it.y-(y-24))<42){score+=15;hud();return false}}
+  else if(it.x>58&&it.x<112&&y>GY-(it.h-14)){draw();end();return false}
+  return it.x>-60});
+ draw();hud();if(running)requestAnimationFrame(loop)}
+function draw(){ctx.clearRect(0,0,W,H);ctx.textAlign='center';
+ ctx.font='24px serif';for(let i=0;i<8;i++)ctx.fillText('🌲',((i*97-(dist*.35)%776)+776)%776-40,GY+4);
+ ctx.fillStyle='#fff';ctx.fillRect(0,GY+8,W,H-GY);
+ ctx.strokeStyle='rgba(70,130,180,.5)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,GY+10);ctx.lineTo(W,GY+10);ctx.stroke();
+ for(const it of items){ctx.font=(it.type==='cookie'?30:(it.h>50?52:42))+'px serif';
+  ctx.fillText(it.type==='cookie'?'🍪':it.type==='snow'?'⛄':'🎁',it.x,it.type==='cookie'?it.y:GY+8)}
+ const bob=y>=GY?Math.abs(Math.sin(leg))*5:0;
+ ctx.font='46px serif';ctx.fillText('🏃',86,y+6-bob);
+ ctx.font='20px serif';ctx.fillText('🍪',86,y-42-bob)}
+addEventListener('keydown',e=>{if(e.key===' '||e.key==='ArrowUp'){e.preventDefault();jump()}});
+cv.addEventListener('pointerdown',jump);
+$('startBtn').onclick=e=>{e.stopPropagation();start()};hud();draw();
+</script></body></html>
