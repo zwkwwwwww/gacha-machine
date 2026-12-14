@@ -566,5 +566,75 @@ h1{text-align:center;font-size:24px;margin-bottom:6px;color:#ffd166}
   setInterval(()=>{ if(recording) updateStatus(); },200);
 })();
 </script>
+<script>/*gacha-clear-v1*/
+(function(){
+  var m = location.pathname.match(/([a-z0-9_-]+)\.html$/i);
+  if (!m) return;
+  var id = m[1].toLowerCase();
+  var clearedKey = 'gacha_cleared_' + id;
+  try { if (localStorage.getItem(clearedKey)) return; } catch(e) { return; }
+  var bestKey = 'gacha_best_' + id;
+  var bestAtLoad = null;
+  try { bestAtLoad = localStorage.getItem(bestKey); } catch(e) {}
+  var WIN = /通关|你赢了|胜利|恭喜|过关成功|挑战成功|派送完成|You win|You won|Victory|Congratulations|Level complete|Delivery complete/gi;
+  var done = false;
+  function countWin(text) { var r = text.match(WIN); return r ? r.length : 0; }
+  var baseCount = null;
+  function award() {
+    if (done) return; done = true;
+    try {
+      if (localStorage.getItem(clearedKey)) return;
+      localStorage.setItem(clearedKey, '1');
+      var c = parseInt(localStorage.getItem('gacha_cookies') || '0', 10) || 0;
+      localStorage.setItem('gacha_cookies', String(c + 1));
+    } catch(e) { return; }
+    var en = false;
+    try { en = (localStorage.getItem('gacha_lang') || '').toLowerCase().indexOf('en') === 0; } catch(e) {}
+    var t = document.createElement('div');
+    t.textContent = en ? '🍪 +1 cookie for first clear!' : '🍪 首次通关 +1 饼干';
+    t.style.cssText = 'position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:99999;' +
+      'background:#14532d;color:#ffd23e;border:2px solid #ffd23e;border-radius:999px;padding:9px 20px;' +
+      'font:bold 15px sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.45);pointer-events:none';
+    document.body.appendChild(t);
+    setTimeout(function(){ t.remove(); }, 3200);
+  }
+  function scan() {
+    if (done || !document.body) return;
+    var text = '';
+    if (document.body.innerText) text = document.body.innerText;
+    else {
+      var walker = document.createTreeWalker(document.body, 4, null);
+      var node;
+      while (node = walker.nextNode()) {
+        var p = node.parentNode && node.parentNode.tagName;
+        if (p !== 'SCRIPT' && p !== 'STYLE') text += node.nodeValue + ' ';
+      }
+    }
+    var n = countWin(text);
+    if (baseCount === null) { baseCount = n; return; }
+    if (n > baseCount) award();
+  }
+  function checkBest() {
+    if (done) return;
+    try {
+      var v = localStorage.getItem(bestKey);
+      if (bestAtLoad === null && v !== null && parseFloat(v) > 0) award();
+    } catch(e) {}
+  }
+  function init() {
+    scan();
+    if (window.MutationObserver && document.body) {
+      var timer = null;
+      new MutationObserver(function(){
+        if (timer) return;
+        timer = setTimeout(function(){ timer = null; scan(); }, 250);
+      }).observe(document.body, {childList:true, subtree:true, characterData:true});
+    }
+    setInterval(function(){ scan(); checkBest(); }, 1000);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(init, 400); });
+  else setTimeout(init, 400);
+})();
+</script>
 </body>
 </html>

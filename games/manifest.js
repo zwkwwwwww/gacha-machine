@@ -1058,5 +1058,16 @@ window.GACHA_GAMES = [
   "file": "games/snowballfight.html",
   "ready": true,
   "by": null
+  },
+ {
+  "id": "santadelivery",
+  "title": "圣诞老人送礼物",
+  "titleEn": "Santa's Delivery",
+  "emoji": "🎅",
+  "rarity": "legendary",
+  "file": "games/santadelivery.html",
+  "ready": true,
+  "hidden": true,
+  "by": null
  }
 ];

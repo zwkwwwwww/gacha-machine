@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>圣诞老人送礼物 · Santa's Delivery</title>
+<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:linear-gradient(#0b2e1f,#14532d);color:#fff7ea;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:10px}
+h1{color:#ffd23e;font-size:22px;margin:4px}#hud{display:flex;gap:16px;font-size:16px;margin:6px;flex-wrap:wrap;justify-content:center}
+#wrap{position:relative;width:360px;max-width:94vw}canvas{display:block;width:100%;border:3px solid #dc2626;border-radius:12px;background:linear-gradient(#0d1b3e,#274b7a 70%,#dbeafe);touch-action:none}
+#overlay{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;background:rgba(0,0,0,.55);border-radius:12px;text-align:center;padding:16px}
+button{background:#ffd23e;color:#7a2d00;border:none;border-bottom:4px solid #d99a06;font-size:17px;font-weight:bold;padding:10px 28px;border-radius:999px;cursor:pointer}
+.desc{max-width:360px;font-size:13px;color:#bbf7d0;text-align:center;margin-top:8px;line-height:1.5}</style></head>
+<body><h1 id="ttl"></h1><div id="hud"></div>
+<div id="wrap"><canvas id="c" width="360" height="480"></canvas>
+<div id="overlay"><div id="msg"></div><button id="startBtn"></button></div></div>
+<div class="desc" id="desc"></div>
+<script>
+const LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().startsWith('en')?'en':'zh'))==='en'?'en':'zh';
+addEventListener('storage',e=>{if(e.key==='gacha_lang')location.reload()});
+const T={zh:{ttl:'🎅 圣诞老人送礼物',score:'得分',time:'时间',gifts:'已送达',best:'最高',start:'开始送礼',again:'再来一局',
+ how:'隐藏款游戏！驾驶雪橇飞过小镇，把礼物准确投进烟囱：进烟囱 +100，落屋顶 +20。60 秒内尽量多送！',
+ over:(s,n)=>`🎉 派送完成！送达 ${n} 份礼物，得分 ${s}`,desc:'操作：拖动 / ← → 移动雪橇，点按画面或按空格投放礼物。'},
+en:{ttl:"🎅 Santa's Delivery",score:'Score',time:'Time',gifts:'Delivered',best:'Best',start:'Start delivery',again:'Play again',
+ how:'The hidden game! Fly the sleigh over the town and drop gifts into chimneys: chimney +100, rooftop +20. Deliver as many as you can in 60 seconds!',
+ over:(s,n)=>`🎉 Delivery complete! Congratulations! ${n} gifts delivered, score ${s}`,desc:'Controls: drag or ← → to move, tap or press Space to drop a gift.'}}[LANG];
+document.documentElement.lang=LANG==='en'?'en':'zh';document.title=T.ttl;
+const $=id=>document.getElementById(id);$('ttl').textContent=T.ttl;$('desc').textContent=T.desc;$('msg').textContent=T.how;$('startBtn').textContent=T.start;
+const cv=$('c'),ctx=cv.getContext('2d'),W=360,H=480,GROUND=H-56;
+let sleighX=W/2,houses=[],gifts=[],score=0,delivered=0,timeLeft=60,running=false,last=0,spawnT=0,dropCd=0,keys={},stars=[];
+for(let i=0;i<70;i++)stars.push({x:Math.random()*W,y:Math.random()*300,r:Math.random()*1.6+.4});
+let best=parseInt(localStorage.getItem('gacha_best_santadelivery')||'0',10)||0;
+function hud(){$('hud').innerHTML=`<span>${T.score} <b>${score}</b></span><span>${T.time} <b>${Math.ceil(timeLeft)}</b></span><span>${T.gifts} <b>${delivered}</b></span><span>${T.best} <b>${best}</b></span>`}
+function end(){running=false;best=Math.max(best,score);localStorage.setItem('gacha_best_santadelivery',String(best));
+ $('msg').textContent=T.over(score,delivered)+` · ${T.best} ${best}`;$('startBtn').textContent=T.again;$('overlay').style.display='flex';hud()}
+function start(){score=0;delivered=0;timeLeft=60;houses=[];gifts=[];spawnT=0;dropCd=0;sleighX=W/2;running=true;$('overlay').style.display='none';last=performance.now();hud();requestAnimationFrame(loop)}
+function spawnHouse(){const w=64+Math.random()*36;houses.push({x:W+10,w:w,h:56+Math.random()*46,chim:14+Math.random()*(w-36),hue:['#7f1d1d','#14532d','#713f12','#1e3a5f'][Math.floor(Math.random()*4)]})}
+function drop(){if(!running||dropCd>0)return;dropCd=.45;gifts.push({x:sleighX,y:86,vy:30,vx:0,spin:0})}
+function loop(t){if(!running)return;const dt=Math.min(.05,(t-last)/1000);last=t;timeLeft-=dt;dropCd-=dt;
+ if(timeLeft<=0){timeLeft=0;draw();end();return}
+ if(keys.ArrowLeft)sleighX-=300*dt;if(keys.ArrowRight)sleighX+=300*dt;
+ sleighX=Math.max(26,Math.min(W-26,sleighX));
+ spawnT-=dt;if(spawnT<=0){spawnHouse();spawnT=1.15+Math.random()*.7}
+ const speed=88+(60-timeLeft)*.7;
+ houses.forEach(h=>h.x-=speed*dt);houses=houses.filter(h=>h.x+h.w>-10);
+ gifts=gifts.filter(g=>{g.vy+=520*dt;g.y+=g.vy*dt;g.x+=g.vx*dt;g.spin+=dt*4;
+  for(const h of houses){const top=GROUND-h.h,chimX=h.x+h.chim;
+   if(g.y>=top-6&&g.y<=top+22&&g.x>chimX-4&&g.x<chimX+22){score+=100;delivered++;hud();return false}
+   if(g.y>=top&&g.x>h.x&&g.x<h.x+h.w){score+=20;delivered++;hud();return false}}
+  return g.y<GROUND+8});
+ draw();hud();if(running)requestAnimationFrame(loop)}
+function draw(){ctx.clearRect(0,0,W,H);
+ ctx.fillStyle='#fff';stars.forEach(s=>{ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,6.29);ctx.fill()});
+ ctx.font='34px serif';ctx.textAlign='center';ctx.fillText('🌕',322,44);
+ ctx.fillStyle='#eef6ff';ctx.fillRect(0,GROUND,W,H-GROUND);
+ houses.forEach(h=>{const top=GROUND-h.h;
+  ctx.fillStyle=h.hue;ctx.fillRect(h.x,top+16,h.w,h.h-16);
+  ctx.fillStyle='#991b1b';ctx.beginPath();ctx.moveTo(h.x-5,top+18);ctx.lineTo(h.x+h.w/2,top-12);ctx.lineTo(h.x+h.w+5,top+18);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#57534e';ctx.fillRect(h.x+h.chim,top-16,18,26);
+  ctx.fillStyle='#fde68a';ctx.fillRect(h.x+10,top+30,13,15);ctx.fillRect(h.x+h.w-24,top+30,13,15)});
+ gifts.forEach(g=>{ctx.save();ctx.translate(g.x,g.y);ctx.rotate(Math.sin(g.spin)*.5);
+  ctx.font='22px serif';ctx.textAlign='center';ctx.fillText('🎁',0,8);ctx.restore()});
+ ctx.font='42px serif';ctx.textAlign='center';ctx.fillText('🛷',sleighX,78);
+ ctx.font='30px serif';ctx.fillText('🎅',sleighX+4,52);ctx.fillText('🦌',sleighX-40,66)}
+function moveTo(clientX){const r=cv.getBoundingClientRect();sleighX=(clientX-r.left)/r.width*W;
+ sleighX=Math.max(26,Math.min(W-26,sleighX));if(!running)draw()}
+let downAt=0,downX=0;
+cv.addEventListener('pointermove',e=>{if(e.buttons)moveTo(e.clientX)});
+cv.addEventListener('pointerdown',e=>{downAt=performance.now();downX=e.clientX;moveTo(e.clientX)});
+cv.addEventListener('pointerup',e=>{if(performance.now()-downAt<260&&Math.abs(e.clientX-downX)<14)drop()});
+addEventListener('keydown',e=>{keys[e.key]=true;if(e.key===' '){e.preventDefault();drop()}
+ if(['ArrowLeft','ArrowRight'].includes(e.key))e.preventDefault()});
+addEventListener('keyup',e=>keys[e.key]=false);
+$('startBtn').onclick=start;hud();draw();
+</script><script>/*gacha-clear-v1*/
+(function(){
+  var m = location.pathname.match(/([a-z0-9_-]+)\.html$/i);
+  if (!m) return;
+  var id = m[1].toLowerCase();
+  var clearedKey = 'gacha_cleared_' + id;
+  try { if (localStorage.getItem(clearedKey)) return; } catch(e) { return; }
+  var bestKey = 'gacha_best_' + id;
+  var bestAtLoad = null;
+  try { bestAtLoad = localStorage.getItem(bestKey); } catch(e) {}
+  var WIN = /通关|你赢了|胜利|恭喜|过关成功|挑战成功|派送完成|You win|You won|Victory|Congratulations|Level complete|Delivery complete/gi;
+  var done = false;
+  function countWin(text) { var r = text.match(WIN); return r ? r.length : 0; }
+  var baseCount = null;
+  function award() {
+    if (done) return; done = true;
+    try {
+      if (localStorage.getItem(clearedKey)) return;
+      localStorage.setItem(clearedKey, '1');
+      var c = parseInt(localStorage.getItem('gacha_cookies') || '0', 10) || 0;
+      localStorage.setItem('gacha_cookies', String(c + 1));
+    } catch(e) { return; }
+    var en = false;
+    try { en = (localStorage.getItem('gacha_lang') || '').toLowerCase().indexOf('en') === 0; } catch(e) {}
+    var t = document.createElement('div');
+    t.textContent = en ? '🍪 +1 cookie for first clear!' : '🍪 首次通关 +1 饼干';
+    t.style.cssText = 'position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:99999;' +
+      'background:#14532d;color:#ffd23e;border:2px solid #ffd23e;border-radius:999px;padding:9px 20px;' +
+      'font:bold 15px sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.45);pointer-events:none';
+    document.body.appendChild(t);
+    setTimeout(function(){ t.remove(); }, 3200);
+  }
+  function scan() {
+    if (done || !document.body) return;
+    var text = '';
+    if (document.body.innerText) text = document.body.innerText;
+    else {
+      var walker = document.createTreeWalker(document.body, 4, null);
+      var node;
+      while (node = walker.nextNode()) {
+        var p = node.parentNode && node.parentNode.tagName;
+        if (p !== 'SCRIPT' && p !== 'STYLE') text += node.nodeValue + ' ';
+      }
+    }
+    var n = countWin(text);
+    if (baseCount === null) { baseCount = n; return; }
+    if (n > baseCount) award();
+  }
+  function checkBest() {
+    if (done) return;
+    try {
+      var v = localStorage.getItem(bestKey);
+      if (bestAtLoad === null && v !== null && parseFloat(v) > 0) award();
+    } catch(e) {}
+  }
+  function init() {
+    scan();
+    if (window.MutationObserver && document.body) {
+      var timer = null;
+      new MutationObserver(function(){
+        if (timer) return;
+        timer = setTimeout(function(){ timer = null; scan(); }, 250);
+      }).observe(document.body, {childList:true, subtree:true, characterData:true});
+    }
+    setInterval(function(){ scan(); checkBest(); }, 1000);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(init, 400); });
+  else setTimeout(init, 400);
+})();
+</script>
+</body></html>

@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>🎄 圣诞扭蛋机 · Christmas Gacha Machine</title>
-<meta name="description" content="Christmas Gacha Machine: pull a capsule, unlock one of 106 mini-games, and share challenge links with friends. 圣诞扭蛋机：扭一颗蛋，解锁 106 款小游戏，还能发挑战链接给朋友。">
+<meta name="description" content="Christmas Gacha Machine: pull a capsule, unlock one of 107 mini-games, and share challenge links with friends. 圣诞扭蛋机：扭一颗蛋，解锁 107 款小游戏，还能发挑战链接给朋友。">
 <meta property="og:title" content="🎄 Christmas Gacha Machine · 圣诞扭蛋机">
-<meta property="og:description" content="Pull a capsule, unlock one of 106 mini-games, and challenge your friends to beat your score. 扭一颗蛋，解锁 106 款小游戏，向朋友发起挑战！">
+<meta property="og:description" content="Pull a capsule, unlock one of 107 mini-games, and challenge your friends to beat your score. 扭一颗蛋，解锁 107 款小游戏，向朋友发起挑战！">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://zwkwwwwww.github.io/gacha-machine/">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="🎄 Christmas Gacha Machine · 圣诞扭蛋机">
-<meta name="twitter:description" content="Pull a capsule, unlock one of 106 mini-games, and challenge your friends to beat your score.">
+<meta name="twitter:description" content="Pull a capsule, unlock one of 107 mini-games, and challenge your friends to beat your score.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎄</text></svg>">
 <script data-goatcounter="https://zwkwww.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <style>
@@ -101,6 +101,11 @@
   #challengeBanner { display: none; background: linear-gradient(90deg,#b91c1c,#dc2626); color: #fff7ea;
                      border: 2px solid #ffd23e; border-radius: 12px; padding: 10px 14px; margin-bottom: 10px;
                      font-weight: bold; font-size: 15px; }
+  #tradeWrap { margin-top: 14px; text-align: center; }
+  #tradeBtn { background: linear-gradient(90deg,#f7b733,#fc4a1a); color: #fff7ea; border: 2px solid #ffd23e;
+              font-size: 15px; font-weight: bold; padding: 10px 22px; border-radius: 999px; cursor: pointer;
+              box-shadow: 0 0 14px #ffd23e66; }
+  #tradeBtn:disabled { filter: grayscale(.7); opacity: .55; cursor: default; box-shadow: none; }
   #shareBtn { background: #ffd23e; color: #7a2d00; border: none; padding: 6px 16px; border-radius: 999px;
               font-weight: bold; cursor: pointer; margin-right: 8px; }
 </style>
@@ -109,7 +114,7 @@
   <canvas id="snow"></canvas>
   <button id="langBtn">EN</button>
   <h1 id="mainTitle">🎄 圣诞扭蛋机</h1>
-  <div class="sub" id="subTitle">圣诞限定 · 抽到什么全看手气 · 集齐 106 款成就不凡</div>
+  <div class="sub" id="subTitle">圣诞限定 · 抽到什么全看手气 · 集齐 107 款成就不凡</div>
   <div class="stats" id="stats"></div>
 
   <div class="machine">
@@ -125,6 +130,8 @@
     <div class="capsule" id="capsuleBall" title="点我开蛋">🔮</div>
     <div id="revealCard"></div>
   </div>
+
+  <div id="tradeWrap"></div>
 
   <h2 id="shelfTitle">📚 我的图鉴</h2>
   <div class="filters" id="filters"></div>
@@ -157,7 +164,7 @@ let shelfPage = 0;
 const PAGE_SIZE = 24;
 const I18N = {
   zh: { title:'🎄 圣诞扭蛋机', docTitle:'🎄 圣诞扭蛋机 · Christmas Gacha Machine',
-    sub:'圣诞限定 · 抽到什么全看手气 · 集齐 106 款成就不凡', pull:'扭 一 颗',
+    sub:'圣诞限定 · 抽到什么全看手气 · 集齐 107 款成就不凡', pull:'扭 一 颗',
     hint0:'点按钮，掉一颗蛋出来！', shelf:'📚 我的图鉴', close:'✖ 关闭游戏', share:'🔗 分享挑战',
     copied:'✅ 挑战链接已复制，发给朋友吧！', capsule:'点我开蛋', stock:'生产中', unknown:'？？？',
     stats:(t,c,k)=>`已上架 ${t} 款 · 已收集 ${c}/${t} · 🍪 饼干币 ${k}`,
@@ -166,9 +173,9 @@ const I18N = {
     isNew:'🎉 新游戏加入图鉴！', dup:'重复啦，补偿 🍪+1', play:'▶ 开始玩',
     hintNew:'好手气！继续扭，集齐图鉴！', hintRetry:'再接再厉，传说款在等你！',
     challengeScore:(t,sc)=>`🏆 有人在《${t}》拿了 ${sc} 分，你能超过吗？`,
-    challengePlain:t=>`🏆 有人挑战你玩《${t}》，来试试！`, langBtn:'EN', fAll:'全部', fOwned:'已收集', fLocked:'未收集', prev:'‹ 上一页', next:'下一页 ›' },
+    challengePlain:t=>`🏆 有人挑战你玩《${t}》，来试试！`, langBtn:'EN', fAll:'全部', fOwned:'已收集', fLocked:'未收集', prev:'‹ 上一页', next:'下一页 ›', trade:'🍪 30 饼干兑换隐藏款', tradeShort:n=>`🍪 兑换隐藏款还差 ${n} 饼干`, tradeDone:'🎅 隐藏款《圣诞老人送礼物》已解锁，去图鉴里玩吧！' },
   en: { title:'🎄 Christmas Gacha Machine', docTitle:'🎄 Christmas Gacha Machine · 圣诞扭蛋机',
-    sub:'Christmas edition · 106 mini-games · luck decides your pull', pull:'Pull!',
+    sub:'Christmas edition · 107 mini-games · luck decides your pull', pull:'Pull!',
     hint0:'Tap the button and a capsule drops!', shelf:'📚 My Collection', close:'✖ Close', share:'🔗 Share challenge',
     copied:'✅ Challenge link copied — send it to a friend!', capsule:'Tap to open', stock:'Coming soon', unknown:'???',
     stats:(t,c,k)=>`${t} games · Collected ${c}/${t} · 🍪 Cookies ${k}`,
@@ -177,7 +184,7 @@ const I18N = {
     isNew:'🎉 New game added to your collection!', dup:'Duplicate! 🍪+1 compensation', play:'▶ Play',
     hintNew:'Great luck! Keep pulling to complete the collection!', hintRetry:'Keep going — a Legendary awaits!',
     challengeScore:(t,sc)=>`🏆 Someone scored ${sc} in "${t}". Can you beat it?`,
-    challengePlain:t=>`🏆 Someone challenged you to play "${t}". Give it a try!`, langBtn:'中文', fAll:'All', fOwned:'Owned', fLocked:'Locked', prev:'‹ Prev', next:'Next ›' },
+    challengePlain:t=>`🏆 Someone challenged you to play "${t}". Give it a try!`, langBtn:'中文', fAll:'All', fOwned:'Owned', fLocked:'Locked', prev:'‹ Prev', next:'Next ›', trade:'🍪 Trade 30 cookies for the hidden game', tradeShort:n=>`🍪 ${n} more cookies for the hidden game`, tradeDone:"🎅 Hidden game \"Santa's Delivery\" unlocked — find it in your collection!" },
 };
 let lang = localStorage.getItem('gacha_lang') || ((navigator.language||'').toLowerCase().startsWith('en') ? 'en' : 'zh');
 if (lang !== 'en' && lang !== 'zh') lang = 'zh';
@@ -191,6 +198,9 @@ function save() {
   localStorage.setItem('gacha_cookies', String(cookies));
 }
 function shelfGames() { return games.filter(g => g.ready); }
+function poolGames() { return games.filter(g => g.ready && !g.hidden); }
+const HIDDEN_ID = 'santadelivery';
+const TRADE_COST = 30;
 
 function renderDome() {
   const dome = $('dome'); dome.innerHTML = '';
@@ -202,7 +212,7 @@ function renderDome() {
     const f=document.createElement('div'); f.className='flake'; f.textContent='❄️';
     f.style.left=x+'px'; f.style.top=y+'px'; f.style.fontSize='16px'; dome.appendChild(f);
   });
-  shelfGames().forEach((g, i) => {
+  poolGames().forEach((g, i) => {
     const b = document.createElement('div');
     b.className = 'ball';
     b.textContent = g.emoji;
@@ -233,7 +243,7 @@ function renderShelf() {
     const owned = collection.includes(g.id);
     const cell = document.createElement('div');
     cell.className = 'cell b-' + g.rarity + (owned ? ' owned' : ' locked');
-    let inner = `<div class="emoji">${owned || g.ready ? g.emoji : '❔'}</div>`;
+    let inner = `<div class="emoji">${owned || (g.ready && !g.hidden) ? g.emoji : '❔'}</div>`;
     if (!g.ready) inner += `<div class="stock">${T().stock}</div>`;
     inner += `<div class="name">${owned ? titleOf(g) : (g.ready ? T().unknown : titleOf(g))}</div>`;
     inner += `<div class="tag rarity r-${g.rarity}">${T().rarity[g.rarity]}</div>`;
@@ -259,10 +269,25 @@ function renderShelf() {
     pager.appendChild(next);
   }
 }
-function renderAll() { renderDome(); renderStats(); renderShelf(); }
+function renderTrade() {
+  const wrap = $('tradeWrap'); wrap.innerHTML = '';
+  if (collection.includes(HIDDEN_ID)) return;
+  const b = document.createElement('button');
+  b.id = 'tradeBtn';
+  if (cookies >= TRADE_COST) { b.textContent = T().trade; b.disabled = false; }
+  else { b.textContent = T().tradeShort(TRADE_COST - cookies); b.disabled = true; }
+  b.onclick = () => {
+    if (cookies < TRADE_COST || collection.includes(HIDDEN_ID)) return;
+    cookies -= TRADE_COST; collection.push(HIDDEN_ID); save();
+    $('hint').textContent = T().tradeDone;
+    renderAll();
+  };
+  wrap.appendChild(b);
+}
+function renderAll() { renderDome(); renderStats(); renderShelf(); renderTrade(); }
 
 function drawGame() {
-  const pool = shelfGames();
+  const pool = poolGames();
   if (!pool.length) return null;
   let totalW = 0;
   const weights = pool.map(g => {
@@ -320,7 +345,9 @@ function playGame(g) {
 }
 $('closePlayer').onclick = () => { $('playerWrap').style.display = 'none'; $('playerFrame').src = 'about:blank';
   document.body.style.overflow = '';
-  $('challengeBanner').style.display = 'none'; challenge = null; currentGame = null; };
+  $('challengeBanner').style.display = 'none'; challenge = null; currentGame = null;
+  cookies = parseInt(localStorage.getItem('gacha_cookies') || '0') || 0;
+  renderStats(); renderTrade(); };
 
 function renderChallenge() {
   const b = $('challengeBanner');
@@ -351,7 +378,7 @@ function applyLang() {
   $('shareBtn').textContent = T().share;
   $('capsuleBall').title = T().capsule;
   $('langBtn').textContent = T().langBtn;
-  renderStats(); renderShelf(); renderChallenge();
+  renderStats(); renderShelf(); renderTrade(); renderChallenge();
   if (currentGame) $('playerTitle').textContent = currentGame.emoji + ' ' + titleOf(currentGame);
 }
 $('langBtn').onclick = () => {
@@ -385,7 +412,7 @@ applyLang();
   const q = new URLSearchParams(location.search);
   const id = q.get('game');
   if (!id) return;
-  const g = games.find(x => x.id === id && x.ready);
+  const g = games.find(x => x.id === id && x.ready && (!x.hidden || collection.includes(x.id)));
   if (!g) return; // invalid id: ignore params, normal home
   const raw = q.get('score');
   const sc = raw == null ? NaN : Number(raw);
