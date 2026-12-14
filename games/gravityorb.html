@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["操作：点击/轻触画面切换重力方向（上/下）。小球会自动滚动，收集星星，避开尖刺，到达出口过关。手机可直接轻触屏幕；也可用下方按钮。", "Controls: Click / tap to flip gravity (up/down). The ball rolls on its own — collect stars, avoid spikes, and reach the exit to clear the level. Tap the screen or use the button below."], ["提示：轻触画布任意位置切换重力", "Tip: Tap anywhere on the canvas to switch gravity"], ["点击「开始游戏」开始", "Tap \"Start Game\" to begin"], ["点击「开始游戏」", "Tap \"Start Game\""], ["按开始游戏再玩", "Press Start to play again"], ["按重新开始", "Press Restart"], ["点击「开始", "Tap \"Start"], ["下方按钮", "Button below"], ["切换重力", "Switch gravity"], ["恭喜通关", "Congratulations on clearing the level"], ["开始游戏", "Start Game"], ["最终分数", "Final score"], ["游戏结束", "Game over"], ["重力小球", "Gravity Orb"], ["重新开始", "Restart"], ["关卡", "Level"], ["出口", "Exit"], ["分数", "Score"], ["到达", "Arrive"], ["屏幕", "Screen"], ["手机", "Mobile phone"], ["按钮", "Button"], ["开始", "Start"], ["提示", "Hint"], ["操作", "Controls"], ["星星", "Star"], ["点击", "Tap"], ["生命", "Lives"], ["画布", "Canvas"], ["结束", "End"], ["触屏", "Touchscreen"], ["过关", "Level Cleared"], ["通关", "Level cleared"], ["重力", "Gravity"], ["上", "Up"], ["下", "Down"], ["位", "digit"], ["关", "Level"], ["再", "Again"], ["出", "Out"], ["击", "Hit"], ["分", "pts"], ["到", "to"], ["命", "Lives"], ["始", "Start"], ["小", "Small"], ["布", "Cloth"], ["戏", "Drama"], ["按", "Press"], ["开", "Open"], ["新", "New"], ["束", "bundles"], ["游", "Swim"], ["滚", "Get lost"], ["点", "Tap"], ["玩", "Play"], ["球", "Ball"], ["用", "Use"], ["结", "Ending"], ["过", "Pass"], ["通", "Pass"], ["重", "Heavy"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>重力小球</title>
 <style>

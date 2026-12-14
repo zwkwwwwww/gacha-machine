@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["按「回放」重新播放录制的节奏；按「重开」清空并重新开始。点「跟节奏挑战」进入", "Press \"Replay\" to replay the recorded rhythm; press \"Restart\" to clear and start over. Tap \"Rhythm Challenge\" to begin"], ["操作说明：点击或触碰鼓垫发出鼓声；按「开始录制」记录节奏，按「停止录制」结束", "How to Play: Tap or touch the drum pads to make drum sounds; tap \"Start Recording\" to record a rhythm, and \"Stop Recording\" to finish"], ["轮」，先听一遍节奏，再跟着亮起的鼓垫打，16", "Round\", listen to the rhythm first, then follow the lit drum pads, 16"], ["演示结束，轮到你了！亮起哪个就打哪个", "Demo over, your turn! Hit whichever one lights up"], ["轮开始！看亮起的鼓垫，跟着打，16", "Round begins! Watch the lit drum pads and follow along, 16"], ["拍演示，再跟着亮起的鼓垫打，打对", "Watch the demo, then hit the lit drum pads. Hit correctly"], ["多练几遍，节奏感会越来越好", "Practice a few more times and your sense of rhythm will keep improving"], ["拍：打中了！+10", "Beat: Nailed it! +10"], ["拍：打错了，应打「", "Beat: Wrong hit, should hit \""], ["拍：没打中（应打「", "Beat: Missed (should hit \""], ["分。手机触屏可玩", "pts. Playable on mobile touchscreens"], ["录制时长：0.0", "Recording Duration: 0.0"], ["轮跟打模式：先听", "Follow-along mode: listen first"], ["分。下一轮更快", "pts. Next round is faster"], ["回放进度：0%", "Replay Progress: 0%"], ["挑战完成！总分", "Challenge Complete! Total score"], ["跟节奏挑战：第", "Rhythm challenge: No."], ["」，你打了「", "\", you played \""], ["分，历史最高", "points, all-time high"], ["轮结束，本轮", "Round over. This round:"], ["再挑战一次", "Try again"], ["点「开始第", "Tap \"Start"], ["状态：待机", "Status: Standby"], ["节奏小鼓手", "Rhythm Drummer"], ["跟节奏挑战", "Rhythm challenge"], ["鼓点数：0", "Beat count: 0"], ["停止录制", "Stop Recording"], ["历史最高", "Highest Ever"], ["分，总分", "points, total score"], ["回放进度", "Replay Progress"], ["录制时长", "Recording Duration"], ["打得不错", "Well played"], ["挑战完成", "Challenge Complete"], ["开始录制", "Start Recording"], ["拍，打对", "Beat, hit correctly"], ["拍：打「", "Beat: Hit \""], ["操作说明", "How to Play"], ["自由演奏", "Free performance"], ["节奏大师", "Rhythm Master"], ["进度：0", "Progress: 0"], ["重新开始", "Restart"], ["下一轮", "Next Round"], ["回放中", "Replaying"], ["录制中", "Recording"], ["开始第", "Start No."], ["鼓点数", "Beat count"], ["不错", "Nice"], ["停止", "Stop"], ["军鼓", "Snare Drum"], ["回放", "Replay"], ["吊镲", "Crash cymbal"], ["完成", "Complete"], ["大师", "Master"], ["底鼓", "Kick Drum"], ["待机", "Standby"], ["总分", "Total Score"], ["手机", "Mobile phone"], ["开始", "Start"], ["提示", "Hint"], ["操作", "Controls"], ["最高", "Highest"], ["本轮", "This round"], ["桶鼓", "Tom-tom"], ["模式", "Mode"], ["清空", "Clear"], ["点击", "Tap"], ["点数", "Points"], ["状态", "Status"], ["结束", "End"], ["触屏", "Touchscreen"], ["计分", "Score"], ["说明", "Instructions"], ["超时", "Time's up"], ["踩镲", "Hi-hat"], ["速度", "Speed"], ["重开", "Restart"], ["进度", "Progress"], ["随机", "Random"], ["额外", "Extra"], ["个", "items"], ["中", "in"], ["一", "One"], ["下", "Down"], ["你", "You"], ["停", "Stop"], ["偶", "Even"], ["再", "Again"], ["入", "Enter"], ["出", "Out"], ["击", "Hit"], ["分", "pts"], ["到", "to"], ["只", "Only"], ["好", "Good"], ["始", "Start"], ["对", "Correct"], ["小", "Small"], ["大", "Large"], ["应", "Should"], ["待", "Pending"], ["成", "Success"], ["或", "Or"], ["战", "Battle"], ["打", "Play"], ["扣", "Deduct"], ["按", "Press"], ["挑", "Challenge"], ["度", "Degree"], ["开", "Open"], ["拍", "Beat"], ["时", "Hour"], ["新", "New"], ["束", "bundles"], ["来", "rounds"], ["次", "times"], ["点", "Tap"], ["玩", "Play"], ["用", "Use"], ["看", "See"], ["空", "Empty"], ["第", "No."], ["秒", "sec"], ["结", "Ending"], ["超", "Super"], ["轮", "Round"], ["速", "Speed"], ["重", "Heavy"], ["进", "Enter"], ["错", "Wrong"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>节奏小鼓手</title>
 <style>

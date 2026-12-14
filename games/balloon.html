@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["提示：气球会越飘越高，戳破要趁早哦～", "Tip: Balloons float higher and higher—pop them early~"], ["秒挑战，看看你能戳破多少气球", "sec challenge — see how many balloons you can pop"], ["触摸气球即可戳破，普通气球", "Tap a balloon to pop it. Regular balloons"], ["别灰心，再来一局吧", "Don't give up, play another round"], ["气球大师！太厉害了", "Balloon Master! Amazing!"], ["气球高手！表现很棒", "Balloon Expert! Great performance"], ["还行，多练练手感～", "Not bad—keep practicing your touch~"], ["键戳破最靠上的气球", "Key to pop the topmost balloon"], ["不错哦，继续加油", "Nice, keep it up"], ["漏掉红气球会扣分", "Missing a red balloon costs points"], ["点击气球即可戳破", "Tap a balloon to pop it"], ["红色气球漏掉要扣", "Missing a red balloon costs"], ["手机可点下方", "On mobile, tap below"], ["按钮辅助操作", "Button assist controls"], ["个气球触发", "balloons to trigger"], ["「戳气球」", "\"Pop the Balloon\""], ["戳气球乐园", "Balloon Pop Paradise"], ["漏掉红气球", "Miss the red balloon"], ["继续努力～", "Keep going~"], ["再来一局", "Play again"], ["再玩一次", "Play again"], ["幸运惊喜", "Lucky Surprise"], ["开始游戏", "Start Game"], ["最高连击", "Max combo"], ["漏掉红球", "Miss the red ball"], ["继续加油", "Keep it up"], ["触屏按钮", "Touchscreen buttons"], ["评价文字", "Rating text"], ["返回首页", "Back to Home"], ["连击加倍", "Combo Multiplier"], ["连续戳破", "Pop continuously"], ["金色气球", "Golden balloon"], ["键盘可用", "Keyboard Available"], ["戳气球", "Pop the Balloons"], ["时间到", "Time's up"], ["秒挑战", "sec challenge"], ["不错", "Nice"], ["剩余", "Remaining"], ["小心", "Watch out"], ["大师", "Master"], ["很棒", "Awesome"], ["得分", "Score"], ["戳破", "Pop"], ["手机", "Mobile phone"], ["按钮", "Button"], ["开始", "Start"], ["提示", "Hint"], ["操作", "Controls"], ["时间", "Time"], ["星星", "Star"], ["普通", "Normal"], ["最高", "Highest"], ["点击", "Tap"], ["状态", "Status"], ["空格", "Space"], ["结束", "End"], ["继续", "Continue"], ["红色", "Red"], ["触屏", "Touchscreen"], ["输入", "Input"], ["连击", "Combo"], ["键盘", "Keyboard"], ["个", "items"], ["一", "One"], ["上", "Up"], ["下", "Down"], ["从", "From"], ["你", "You"], ["再", "Again"], ["入", "Enter"], ["击", "Hit"], ["分", "pts"], ["到", "to"], ["始", "Start"], ["小", "Small"], ["大", "Large"], ["戏", "Drama"], ["成", "Success"], ["战", "Battle"], ["扣", "Deduct"], ["按", "Press"], ["挑", "Challenge"], ["开", "Open"], ["时", "Hour"], ["格", "Grid"], ["束", "bundles"], ["来", "rounds"], ["次", "times"], ["游", "Swim"], ["点", "Tap"], ["玩", "Play"], ["球", "Ball"], ["用", "Use"], ["看", "See"], ["空", "Empty"], ["秒", "sec"], ["结", "Ending"], ["红", "Red"], ["要", "Want"], ["草", "Grass"], ["通", "Pass"], ["金", "Gold"], ["错", "Wrong"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>戳气球乐园</title>
 <style>

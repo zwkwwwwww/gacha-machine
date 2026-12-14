@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["掷完后能看到电脑的点数，你可重掷自己其中一颗骰子一次（每回合限一次），或直接保留；重掷后才比大小结算", "After rolling, you can see the computer's points. You may reroll one of your dice once (once per round), or keep them as is; the comparison is settled after the reroll"], ["可重掷自己一颗骰子一次：落后时赌一把，领先时直接保留", "Reroll one of your own dice once: gamble when behind, keep it when ahead"], ["新的一局开始！点击「掷骰子」出手，先到", "New Round Begins! Tap \"Roll Dice\" to start. First to reach"], ["者获胜。手机触屏直接点按钮即可", "wins. On mobile, just tap the buttons"], ["大者得分（相等则双方不得分", "The larger one scores (if equal, neither side scores"], ["每回合你与电脑各掷两颗骰子", "Each turn, you and the computer each roll two dice"], ["分，来一场真正的对决吧", "points, time for a real showdown"], ["点击下方「掷骰子」开始", "Tap \"Roll Dice\" below to start"], ["点，本回合双方均不得分", "Tap, neither side scores this round"], ["击败了你，再来一次吧", "defeated you. Try again!"], ["新游戏开始：目标", "New Game Starts: Goal"], ["电脑赢了这一回合", "Computer won this round"], ["随时清零重新开始", "Reset to zero and start over anytime"], ["你赢了这一回合", "You won this round"], ["再点一次继续第", "Tap again to continue round"], ["回合：你重掷了", "Round: You rerolled"], ["恭喜！你先到达", "Congratulations! You reached first"], ["两颗点数之和", "The sum of the two dice"], ["双方同时到达", "Both sides arrived at the same time"], ["各掷两颗骰子", "Roll two dice each"], ["击败了电脑", "defeated the computer"], ["分，你输了", "points, you lost"], ["新游戏开始", "New Game Starts"], ["电脑先到达", "The computer reaches first"], ["骰子滚动中", "Dice rolling"], ["两边都是", "Both sides are"], ["你与电脑", "You vs. Computer"], ["你重掷了", "You rerolled"], ["你的点数", "Your points"], ["再来一局", "Play again"], ["再来一次", "Try again"], ["分，平局", "points, draw"], ["分，胜利", "points, victory"], ["回合：你", "Round: You"], ["或按键盘", "Or press the keyboard"], ["操作说明", "How to Play"], ["新的一局", "New Round"], ["点，总和", "Tap, total"], ["电脑得分", "Computer score"], ["电脑获胜", "Computer wins"], ["电脑赢了", "Computer wins"], ["重掷右骰", "Reroll Right Die"], ["重掷左骰", "Reroll Left Die"], ["重新开始", "Restart"], ["骰子大战", "Dice Battle"], ["骰，变成", "Dice, becomes"], ["你赢了！", "You won! "], ["你输了！", "You lost! "], ["你得分", "You scored"], ["你赢了", "You won"], ["你输了", "You lost"], ["分获胜", " points wins"], ["掷骰中", "Rolling"], ["掷骰子", "Roll the Dice"], ["电脑以", "The computer with"], ["者获胜", "wins"], ["你以", "You with"], ["保留", "Keep"], ["你的", "Your"], ["决定", "Decide"], ["决策", "Decision"], ["先到", "First to arrive"], ["先得", "First to get"], ["击败", "Defeat"], ["到达", "Arrive"], ["回合", "Round"], ["回车", "Enter"], ["大小", "Size"], ["平局", "Draw"], ["得分", "Score"], ["手机", "Mobile phone"], ["按钮", "Button"], ["开始", "Start"], ["掷骰", "Roll Dice"], ["操作", "Controls"], ["点击", "Tap"], ["玩家", "Player"], ["点数", "Points"], ["电脑", "Computer"], ["目标", "Target"], ["空格", "Space"], ["结算", "Settlement"], ["继续", "Continue"], ["胜利", "Victory"], ["触屏", "Touchscreen"], ["说明", "Instructions"], ["获胜", "Victory"], ["重开", "Restart"], ["键盘", "Keyboard"], ["与", "and"], ["两", "Two"], ["中", "in"], ["一", "One"], ["下", "Down"], ["你", "You"], ["再", "Again"], ["出", "Out"], ["击", "Hit"], ["分", "pts"], ["到", "to"], ["只", "Only"], ["和", "and"], ["场", "Field"], ["右", "Right"], ["合", "Merge"], ["始", "Start"], ["对", "Correct"], ["小", "Small"], ["左", "Left"], ["大", "Large"], ["平", "Flat"], ["戏", "Drama"], ["成", "Success"], ["或", "Or"], ["战", "Battle"], ["把", "Put"], ["按", "Press"], ["开", "Open"], ["时", "Hour"], ["新", "New"], ["是", "Yes"], ["格", "Grid"], ["来", "rounds"], ["比", "Ratio"], ["次", "times"], ["正", "Positive"], ["游", "Swim"], ["滚", "Get lost"], ["点", "Tap"], ["玩", "Play"], ["牌", "Cards"], ["电", "Electricity"], ["看", "See"], ["空", "Empty"], ["第", "No."], ["等", "Wait"], ["结", "Ending"], ["胜", "Win"], ["重", "Heavy"], ["颗", "pieces"], ["骰", "Dice"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>骰子大战</title>
 <style>

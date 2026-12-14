@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["你继承了一个小王国。收税、建农田市集兵营，应对每天的突发事件，守住国库与民心——撑到第", "You inherited a small kingdom. Collect taxes, build farms, markets, and barracks, handle daily emergencies, and protect the treasury and the people's hearts—hold out until day"], ["天，看看你的王国能得多少分！民心归零会暴动，人口归零王国就荒芜了", "days — see how high your kingdom can score! If morale hits zero, riots break out; if population hits zero, the kingdom falls to ruin"], ["一支远方商队请求进城贸易，愿意缴纳过路费", "A merchant caravan from afar requests entry to trade, willing to pay a toll"], ["天：先建点产业，再点「结束今天」推进日子", "Day: build some industries first, then tap \"End Day\" to advance"], ["流寇拿了钱暂时退去，但谁都知道还会再来", "The bandits took the money and withdrew for now, but everyone knows they'll be back"], ["一伙流寇在边境村庄抢粮，村民请求出兵", "A band of bandits is raiding border villages for grain; the villagers request troops"], ["城中铁匠打造出一批精良兵器，求见献宝", "The city blacksmith has forged a batch of fine weapons and requests an audience to present them"], ["民心归零，百姓揭竿而起……王国覆灭了", "Public support has hit zero, the people rose up in revolt... the kingdom has fallen"], ["邻国战乱，一批流民来到城外，请求收留", "War has broken out in a neighboring country; a group of refugees has arrived outside the city, seeking shelter"], ["商队骂骂咧咧走了，百姓觉得你有点抠", "The caravan left grumbling, and the people think you're a bit stingy"], ["士兵不足，剿匪失败！流寇洗劫了村庄", "Not enough soldiers, bandit suppression failed! The bandits looted the village"], ["流民失望离去，百姓觉得你冷酷无情", "The refugees left in disappointment, and the people think you are cold-hearted"], ["田地龟裂，百姓望着干涸的水井发愁", "The fields are cracked, and the people gaze anxiously at their dried-up wells"], ["今年风调雨顺，粮仓都快装不下了", "Favorable weather this year—the granary can barely hold it all"], ["天：先处理突发事件，再安排政务", "Day: handle the event first, then arrange affairs"], ["城中出现疫病，医者请求拨款采药", "A plague has broken out in the city; the physician requests funds to gather herbs"], ["邻国使节来访，提议两国结盟互市", "An envoy from a neighboring country has arrived, proposing an alliance and mutual trade"], ["商队感激不尽，留下了不少好货", "The caravan is deeply grateful and left behind plenty of good goods"], ["铁匠叹了口气，把兵器收了起来", "The blacksmith sighed and put away the weapons"], ["人口归零，王国成了一座空城", "Population has dropped to zero; the kingdom is now an empty city"], ["使节悻悻而归，朝野议论纷纷", "The envoy returned in disgrace, and the whole court is abuzz with talk"], ["商路打通，两国关系更进一步", "Trade route established, relations between the two nations improved"], ["士兵们换上新装备，士气大振", "The soldiers got new equipment and morale soared"], ["流民安顿下来，成了新的子民", "The refugees settled down and became new subjects"], ["疫情得到控制，百姓松了口气", "The epidemic is under control, and people can breathe a sigh of relief"], ["疫情蔓延开来，城中人心惶惶", "The epidemic is spreading, and the city is gripped by panic"], ["全城载歌载舞，民心高涨", "The whole city sings and dances, morale is high"], ["士兵凯旋，村庄恢复安宁", "The soldiers returned in triumph, and the village regained peace"], ["百姓感恩戴德，民心大振", "The people are grateful, and morale soars"], ["粮仓满满当当，心里踏实", "A full granary brings peace of mind"], ["饥民外逃，街头怨声载道", "Hungry citizens are fleeing, complaints fill the streets"], ["举办丰收节，与民同乐", "Hold a harvest festival and celebrate with the people"], ["+10，士兵上限提升", "+10, soldier cap increased"], ["免税通商，广结善缘", "Tax-free trade, making friends far and wide"], ["剿匪失败，损失惨重", "Bandit suppression failed, heavy losses suffered"], ["国库空虚发不出军饷", "The treasury is empty and can't pay the troops"], ["封城隔离，听天由命", "Lockdown quarantine, leave it to fate"], ["开仓放粮，赈济灾民", "Open the granaries to relieve disaster victims"], ["置之不理，静观其变", "Ignore It and Wait and See"], ["粮食不够吃了！人口", "Not enough food! Population"], ["重金买下，装备军队", "Buy at a High Price, Equip the Army"], ["名士兵离队，民心", "soldiers leave, morale"], ["收重税，充实国库", "Collect heavy taxes to fill the treasury"], ["请医者，全力救治", "Doctor, please do your best to save the patient"], ["+5（每天每人", "+5 (per person per day"], ["暴动！王国覆灭", "Riot! The kingdom has fallen"], ["风调雨顺，人口", "Favorable weather, population"], ["-10，民心", "-10, morale"], ["全部存入粮仓", "Deposit all into the granary"], ["新王登基！第", "A New King Ascends the Throne! No."], ["王国迎来了第", "The kingdom has reached its"], ["王国经营录", "Kingdom Chronicle"], ["花钱买平安", "Pay for Peace"], ["举办庆典", "Hold a celebration"], ["久旱无雨", "Long drought, no rain"], ["再开一局", "Start a new game"], ["加征税款", "Additional tax"], ["千古明君", "A wise ruler for the ages"], ["分（金币", " points (coins"], ["商队来访", "Caravan visit"], ["合格国王", "Qualified King"], ["天结束了", "Day ended"], ["婉言谢绝", "Politely Decline"], ["天的结算", "Settlement of days"], ["平庸之主", "Mediocre Lord"], ["执行了「", "Executed \""], ["执行政务", "Handle government affairs"], ["开城收留", "Open the city gates to take in refugees"], ["拒之门外", "Turned Away"], ["招募士兵", "Recruit Soldiers"], ["暂无记录", "No records yet"], ["最终得分", "Final score"], ["末代君王", "The Last Monarch"], ["派兵剿匪", "Dispatch Troops to Fight Bandits"], ["流寇劫掠", "Bandit Raid"], ["流民投奔", "Refugees Seek Shelter"], ["游戏结束", "Game over"], ["王国政务", "Kingdom Affairs"], ["王国日志", "Kingdom Log"], ["王国结算", "Kingdom Settlement"], ["王国荒芜", "Kingdom Desolation"], ["王国覆灭", "Kingdom Fallen"], ["瘟疫蔓延", "Plague spreads"], ["税收每天", "Tax daily"], ["突发事件", "Sudden Event"], ["结束今天", "End Today"], ["结盟互市", "Form Alliance & Trade"], ["粮食日产", "Daily grain output"], ["贤明君主", "Wise ruler"], ["邻国使节", "Envoy from a Neighboring Country"], ["重新开始", "Restart"], ["金，军饷", "Gold, military pay"], ["金，民心", "Gold, morale"], ["金，粮食", "Gold, food"], ["铁匠献宝", "The blacksmith presents a treasure"], ["闭关自守", "Closed Off From the World"], ["已存档", "Saved to file"], ["大丰收", "Bumper Harvest"], ["建兵营", "Build Barracks"], ["建农田", "Build Farm"], ["建市集", "Build Market"], ["金/天", "Gold/Day"], ["金军饷", "Gold Payroll"], ["买下", "Buy"], ["/耗", "/consumption"], ["买粮", "Buy Grain"], ["人口", "Population"], ["你有", "You have"], ["你的", "Your"], ["兵营", "Barracks"], ["农田", "Farmland"], ["免费", "Free"], ["全部", "All"], ["失败", "Failed"], ["存档", "Save"], ["守住", "Hold the Line"], ["士兵", "Soldier"], ["市集", "Market"], ["得分", "Score"], ["恢复", "Restore"], ["执行", "Execute"], ["换上", "Change into"], ["开始", "Start"], ["暂无", "None"], ["村民", "Villager"], ["民心", "Public Support"], ["税收", "Tax"], ["立刻", "Immediately"], ["结束", "End"], ["结算", "Settlement"], ["粮产", "Grain output"], ["粮食", "Grain"], ["走了", "Gone"], ["金买", "Buy with Gold"], ["金币", "Coins"], ["铁匠", "Blacksmith"], ["防御", "Defense"], ["与", "and"], ["两", "Two"], ["个", "items"], ["中", "in"], ["一", "One"], ["上", "Up"], ["人", "People"], ["下", "Down"], ["你", "You"], ["共", "Total"], ["关", "Level"], ["再", "Again"], ["入", "Enter"], ["出", "Out"], ["分", "pts"], ["刻", "o'clock"], ["到", "to"], ["升", "Liter"], ["命", "Lives"], ["商", "Shang"], ["在", "In"], ["吃", "Eat"], ["合", "Merge"], ["名", "(unit of count)"], ["好", "Good"], ["始", "Start"], ["对", "Correct"], ["小", "Small"], ["大", "Large"], ["天", "Day"], ["币", "Coins"], ["平", "Flat"], ["年", "Year"], ["应", "Should"], ["戏", "Drama"], ["成", "Success"], ["战", "Battle"], ["打", "Play"], ["把", "Put"], ["座", "Seat"], ["开", "Open"], ["抢", "Snatch"], ["旋", "Spin"], ["无", "None"], ["日", "Day"], ["时", "Hour"], ["新", "New"], ["有", "Yes"], ["格", "Grid"], ["束", "bundles"], ["来", "rounds"], ["水", "Water"], ["步", "steps"], ["游", "Swim"], ["点", "Tap"], ["看", "See"], ["空", "Empty"], ["立", "Stand"], ["第", "No."], ["结", "Ending"], ["粮", "Grain"], ["良", "Good"], ["花", "Flower"], ["过", "Pass"], ["通", "Pass"], ["道", "Way"], ["重", "Heavy"], ["进", "Enter"], ["金", "Gold"], ["雨", "Rain"], ["风", "Wind"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>王国经营录</title>
 <style>

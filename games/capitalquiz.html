@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["多看看世界地图，下次会更好", "Look at the world map more, you'll do better next time"], ["操作：点击/触屏选项；键盘", "Controls: Tap/click options; keyboard"], ["满分！你对世界首都了如指掌", "Perfect! You know the world's capitals inside out"], ["看国家，选首都，十题见真章", "Look at the country, pick the capital — 10 questions to prove yourself"], ["继续学习，熟悉更多国家首都", "Keep learning and get familiar with more capitals"], ["从四个选项中选出其首都", "Select the capital from the four options"], ["基础扎实，还有提升空间", "Solid foundation, still room for improvement"], ["斯里贾亚瓦德纳普拉科特", "Sri Jayawardenepura Kotte"], ["题，每题给出一个国家名", "questions, each with a country name"], ["表现优异，继续加油", "Great performance, keep it up!"], ["这个国家的首都是", "The capital of this country is"], ["错误，正确答案：", "Wrong, correct answer: "], ["布宜诺斯艾利斯", "Buenos Aires"], ["亚的斯亚贝巴", "Addis Ababa"], ["印度尼西亚", "Indonesia"], ["埃塞俄比亚", "Ethiopia"], ["布加勒斯特", "Bucharest"], ["开始或重开", "Start or Restart"], ["斯德哥尔摩", "Stockholm"], ["比勒陀利亚", "Pretoria"], ["沙特阿拉伯", "Saudi Arabia"], ["贝尔格莱德", "Belgrade"], ["雷克雅未克", "Reykjavik"], ["阿姆斯特丹", "Amsterdam"], ["阿尔及利亚", "Algeria"], ["也可选择", "You can also choose"], ["伊斯兰堡", "Islamabad"], ["保加利亚", "Bulgaria"], ["再来一局", "Play again"], ["分，满分", "points, perfect score"], ["分，答错", "points, wrong answer"], ["哥伦比亚", "Colombia"], ["哥本哈根", "Copenhagen"], ["圣地亚哥", "Santiago"], ["地理大师", "Geography Master"], ["孟加拉国", "Bangladesh"], ["坦桑尼亚", "Tanzania"], ["塞尔维亚", "Serbia"], ["墨西哥城", "Mexico City"], ["尼日利亚", "Nigeria"], ["大马士革", "Damascus"], ["巴基斯坦", "Pakistan"], ["巴西利亚", "Brasília"], ["布达佩斯", "Budapest"], ["布鲁塞尔", "Brussels"], ["得分：0", "Score: 0"], ["开始答题", "Start Answering"], ["斯里兰卡", "Sri Lanka"], ["正确答案", "Correct answer"], ["澳大利亚", "Australia"], ["继续加油", "Keep it up"], ["罗马尼亚", "Romania"], ["耶路撒冷", "Jerusalem"], ["赫尔辛基", "Helsinki"], ["题，每题", "questions, each question"], ["首都问答", "Capital Quiz"], ["马来西亚", "Malaysia"], ["阿尔及尔", "Algiers"], ["阿布扎比", "Abu Dhabi"], ["个选项", "options"], ["乌克兰", "Ukraine"], ["以色列", "Israel"], ["伊拉克", "Iraq"], ["伯尔尼", "Bern"], ["俄罗斯", "Russia"], ["内罗毕", "Nairobi"], ["加拿大", "Canada"], ["利雅得", "Riyadh"], ["匈牙利", "Hungary"], ["华盛顿", "Washington"], ["卡塔尔", "Qatar"], ["叙利亚", "Syria"], ["土耳其", "Turkey"], ["吉隆坡", "Kuala Lumpur"], ["奥地利", "Austria"], ["奥斯陆", "Oslo"], ["安卡拉", "Ankara"], ["堪培拉", "Canberra"], ["墨西哥", "Mexico"], ["多多马", "Dodoma"], ["巴格达", "Baghdad"], ["布拉格", "Prague"], ["德黑兰", "Tehran"], ["惠灵顿", "Wellington"], ["意大利", "Italy"], ["拉巴特", "Rabat"], ["摩洛哥", "Morocco"], ["新西兰", "New Zealand"], ["新加坡", "Singapore"], ["新德里", "New Delhi"], ["比利时", "Belgium"], ["波哥大", "Bogotá"], ["渥太华", "Ottawa"], ["游戏共", "The game has"], ["爱尔兰", "Ireland"], ["答对计", "Correct answer counts"], ["维也纳", "Vienna"], ["索非亚", "Sofia"], ["肯尼亚", "Kenya"], ["西班牙", "Spain"], ["莫斯科", "Moscow"], ["菲律宾", "Philippines"], ["葡萄牙", "Portugal"], ["都柏林", "Dublin"], ["里斯本", "Lisbon"], ["雅加达", "Jakarta"], ["需努力", "Needs Effort"], ["马尼拉", "Manila"], ["马德里", "Madrid"], ["阿布贾", "Abuja"], ["阿根廷", "Argentina"], ["阿联酋", "UAE"], ["得分：", "Score: "], ["东京", "Tokyo"], ["中国", "China"], ["丹麦", "Denmark"], ["伊朗", "Iran"], ["优秀", "Excellent"], ["伦敦", "London"], ["冰岛", "Iceland"], ["利马", "Lima"], ["北京", "Beijing"], ["华沙", "Warsaw"], ["南非", "South Africa"], ["印度", "India"], ["及格", "Pass"], ["安曼", "Amman"], ["埃及", "Egypt"], ["基辅", "Kyiv"], ["多哈", "Doha"], ["大师", "Master"], ["巴西", "Brazil"], ["巴黎", "Paris"], ["希腊", "Greece"], ["平壤", "Pyongyang"], ["开罗", "Cairo"], ["得分", "Score"], ["德国", "Germany"], ["挪威", "Norway"], ["开始", "Start"], ["捷克", "Czech Republic"], ["操作", "Controls"], ["日本", "Japan"], ["智利", "Chile"], ["曼谷", "Bangkok"], ["朝鲜", "North Korea"], ["柏林", "Berlin"], ["正确", "Correct"], ["河内", "Hanoi"], ["法国", "France"], ["波兰", "Poland"], ["泰国", "Thailand"], ["点击", "Tap"], ["瑞典", "Sweden"], ["瑞士", "Switzerland"], ["秘鲁", "Peru"], ["空格", "Space"], ["答对", "Correct"], ["答错", "Wrong"], ["继续", "Continue"], ["罗马", "Rome"], ["约旦", "Jordan"], ["美国", "USA"], ["触屏", "Touchscreen"], ["良好", "Good"], ["芬兰", "Finland"], ["英国", "United Kingdom"], ["荷兰", "Netherlands"], ["葡萄", "Grape"], ["越南", "Vietnam"], ["达卡", "Dhaka"], ["选择", "Select"], ["重开", "Restart"], ["还有", "There's More"], ["错误", "Error"], ["雅典", "Athens"], ["韩国", "South Korea"], ["首尔", "Seoul"], ["键盘", "Keyboard"], ["个", "items"], ["中", "in"], ["一", "One"], ["下", "Down"], ["从", "From"], ["优", "Excellent"], ["你", "You"], ["共", "Total"], ["内", "Within"], ["再", "Again"], ["克", "Counter"], ["出", "Out"], ["击", "Hit"], ["分", "pts"], ["升", "Liter"], ["四", "Four"], ["土", "Earth"], ["吉", "Lucky"], ["名", "(unit of count)"], ["好", "Good"], ["始", "Start"], ["宜", "Favorable"], ["对", "Correct"], ["大", "Large"], ["布", "Cloth"], ["平", "Flat"], ["戏", "Drama"], ["或", "Or"], ["度", "Degree"], ["开", "Open"], ["日", "Day"], ["时", "Hour"], ["新", "New"], ["是", "Yes"], ["有", "Yes"], ["格", "Grid"], ["来", "rounds"], ["比", "Ratio"], ["次", "times"], ["正", "Positive"], ["波", "Wave"], ["游", "Swim"], ["点", "Tap"], ["看", "See"], ["空", "Empty"], ["第", "No."], ["秀", "Show-off"], ["良", "Good"], ["重", "Heavy"], ["错", "Wrong"], ["雷", "Thunder"], ["题", "questions"], ["马", "Horse"], ["黑", "Black"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>首都问答</title>
 <style>

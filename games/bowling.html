@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["三轮滚球，每轮击倒的瓶子会累积计分", "Three rounds of bowling; pins knocked down each round accumulate score"], ["←→调角度，按住空格蓄力，松开发射", "←→ to adjust angle, hold Space to charge, release to fire"], ["力度太大或角度太偏都可能脱靶哦～", "Too much power or a bad angle might miss the target~"], ["按住「滚球」力度上升，松手发射", "Hold \"Roll Ball\" to build power, release to launch"], ["STRIKE！太厉害了", "STRIKE! Awesome"], ["按住空格蓄力，松开发射", "Hold Space to charge, release to launch"], ["再来一局试试全中吧", "Play again and try for a strike"], ["颗粒无收…再接再厉", "Nothing harvested... Keep it up"], ["▶」调整瞄准方向", "▶\" to adjust aim direction"], ["调整角度并蓄力", "Adjust the angle and charge up"], ["三轮共击倒", "Knocked down in three rounds:"], ["本轮已击倒", "Knocked down this round"], ["保龄球馆", "Bowling Alley"], ["再接再厉", "Keep it up"], ["再来一局", "Play again"], ["击倒一瓶", "Knocked down a bottle"], ["左」「右", "Left\" \"Right"], ["按住蓄力", "Hold to charge"], ["本轮击倒", "Knocked down this round"], ["松手滚球", "Release to roll the ball"], ["游戏结束", "Game over"], ["点击「◀", "Tap \"◀"], ["已发射", "Launched"], ["总倒瓶", "Total Pins Knocked Down"], ["选角度", "Pick an angle"], ["停止", "Stop"], ["全中", "Strike"], ["力度", "Power"], ["发射", "Launch"], ["好球", "Nice shot"], ["按住", "Hold"], ["开始", "Start"], ["本轮", "This round"], ["漂亮", "Nice"], ["点击", "Tap"], ["空格", "Space"], ["箭头", "Arrow"], ["结束", "End"], ["角度", "Angle"], ["计分", "Score"], ["蓄力", "Charge"], ["输入", "Input"], ["键盘", "Keyboard"], ["中", "in"], ["一", "One"], ["三", "Three"], ["上", "Up"], ["停", "Stop"], ["共", "Total"], ["再", "Again"], ["入", "Enter"], ["出", "Out"], ["击", "Hit"], ["分", "pts"], ["升", "Liter"], ["右", "Right"], ["好", "Good"], ["始", "Start"], ["左", "Left"], ["大", "Large"], ["戏", "Drama"], ["或", "Or"], ["按", "Press"], ["度", "Degree"], ["开", "Open"], ["无", "None"], ["新", "New"], ["格", "Grid"], ["束", "bundles"], ["来", "rounds"], ["游", "Swim"], ["滚", "Get lost"], ["点", "Tap"], ["球", "Ball"], ["瓶", "Bottle"], ["稳", "Steady"], ["空", "Empty"], ["第", "No."], ["结", "Ending"], ["红", "Red"], ["轮", "Round"], ["道", "Way"], ["重", "Heavy"], ["颗", "pieces"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>保龄球馆</title>
 <style>

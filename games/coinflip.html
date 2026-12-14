@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["连对归零，但最长连对纪录会被永久保存（刷新不丢，存本地", "Consecutive pairs reset to zero, but the best record is saved permanently (stored locally, won't be lost on refresh)"], ["最近战绩（绿=猜对，红=猜错", "Recent results (green = correct, red = wrong"], ["还没有记录，开始你的第一抛吧", "No records yet—make your first throw!"], ["分则失败。想重新挑战，点击", "pts or the run fails. To retry, click"], ["新的一局！先猜一个方向吧", "New Round! Guess a direction first"], ["点击「重新开始」再来一局", "Tap \"Restart\" to play again"], ["+15……每多一连额外", "+15... each additional company grants extra"], ["历史最长连对纪录已保留", "Longest streak record saved"], ["会清空当前分数与纪录", "This will clear the current score and records"], ["恭喜！新纪录！连对", "Congratulations! New record! Combo streak"], ["现在点击「抛硬币」", "Now click \"Flip Coin\""], ["连对额外奖励：连对", "Consecutive Pairs Extra Reward: Consecutive Pairs"], ["挑战最长连对纪录", "Challenge the longest streak record"], ["点击上面的「正面", "Tap \"Front\" above"], ["选择你要猜的方向", "Choose the direction you want to guess"], ["先猜一个方向吧", "Guess a direction first"], ["猜对了！硬币是", "Correct! The coin is"], ["猜错了…硬币是", "Wrong… the coin is"], ["让硬币旋转落定", "Let the coin spin and settle"], ["▲」或「反面", "▲\" or \"Tails"], ["即获胜；10", "to win; 10"], ["抛硬币猜正反", "Coin Toss: Heads or Tails"], ["最长连对纪录", "Longest streak record"], ["请先猜正反面", "Please guess heads or tails first"], ["分，失败了", "points, failed"], ["抛掷，先到", "Toss, first to"], ["次抛完未到", "times thrown, not yet reached"], ["硬币旋转中", "Coin spinning"], ["再来一局", "Play again"], ["历史最高", "Highest Ever"], ["当前得分", "Current Score"], ["当前连对", "Current Pair"], ["新的一局", "New Round"], ["最终得分", "Final score"], ["最长连对", "Longest streak"], ["次内先到", "Reach the goal within times"], ["玩法说明", "How to Play"], ["猜对加分", "Bonus for correct guesses"], ["连对归零", "Consecutive Pairs Reset to Zero"], ["连对额外", "Consecutive pairs extra"], ["重新开始", "Restart"], ["你赢了！", "You won! "], ["你赢了", "You won"], ["分获胜", " points wins"], ["已选择", "Selected"], ["或键盘", "Or keyboard"], ["抛硬币", "Coin Toss"], ["新纪录", "New Record"], ["最高分", "High score"], ["次抛掷", "times thrown"], ["每局限", "Each round is limited to"], ["猜错扣", "Wrong guess costs"], ["猜对了", "You guessed it right"], ["猜错了", "You guessed wrong"], ["保存", "Save"], ["保留", "Keep"], ["你的", "Your"], ["先到", "First to arrive"], ["分数", "Score"], ["加分", "Bonus points"], ["反面", "Back"], ["回合", "Round"], ["失败", "Failed"], ["对了", "By the way"], ["已选", "Selected"], ["得分", "Score"], ["开始", "Start"], ["旋转", "Rotate"], ["最高", "Highest"], ["本局", "This round"], ["正面", "Heads"], ["清空", "Clear"], ["点击", "Tap"], ["玩法", "Gameplay"], ["现在", "Now"], ["猜对", "Guess right"], ["猜错", "Wrong guess"], ["移动", "Move"], ["空格", "Space"], ["纪录", "Record"], ["说明", "Instructions"], ["获得", "Obtained"], ["获胜", "Victory"], ["选择", "Select"], ["连击", "Combo"], ["连对", "Consecutive Pairs"], ["额外", "Extra"], ["键盘", "Keyboard"], ["与", "and"], ["个", "items"], ["中", "in"], ["一", "One"], ["上", "Up"], ["你", "You"], ["内", "Within"], ["再", "Again"], ["击", "Hit"], ["分", "pts"], ["到", "to"], ["反", "Reverse"], ["叮", "Ding"], ["在", "In"], ["合", "Merge"], ["始", "Start"], ["对", "Correct"], ["币", "Coins"], ["或", "Or"], ["战", "Battle"], ["扣", "Deduct"], ["挑", "Challenge"], ["开", "Open"], ["抛", "Toss"], ["旋", "Spin"], ["新", "New"], ["是", "Yes"], ["有", "Yes"], ["格", "Grid"], ["来", "rounds"], ["次", "times"], ["正", "Positive"], ["点", "Tap"], ["玩", "Play"], ["猜", "Guess"], ["硬", "Hard"], ["空", "Empty"], ["第", "No."], ["绿", "Green"], ["红", "Red"], ["胜", "Win"], ["要", "Want"], ["重", "Heavy"], ["近", "Near"], ["错", "Wrong"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-slimit-scalable=no">
 <title>抛硬币猜正反</title>
 <style>

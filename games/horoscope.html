@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["点击星座卡片选择，或用输入框手动输入名称后按「确认」", "Tap a zodiac card to select, or type the name manually in the input box and tap \"Confirm\""], ["点选上方星座，或在下方输入框手动输入星座名（键盘输入", "Tap a zodiac sign above, or type the sign name in the input box below (keyboard input"], ["解锁后点「开始抽签」查看今日运势；同一星座可无限", "After unlocking, tap \"Start Draw\" to see today's fortune; the same sign can be drawn unlimited times"], ["即可解锁今日运势抽签，答对越多，解锁的星级越高", "to unlock today's fortune draw; the more correct answers, the higher the star rating unlocked"], ["先选星座，再点「开始抽签」领取你的今日运势", "Pick a sign first, then tap \"Start Drawing\" to receive your daily fortune"], ["请先选择一个星座，或在输入框中输入星座名", "Please select a zodiac sign, or type a sign name in the input box"], ["工作中容易被认可，你的独特视角是加分项", "Easily recognized at work, your unique perspective is a plus"], ["沟通运不错，说出口的想法更容易得到回应", "Communication luck is good; spoken thoughts are more likely to get a response"], ["没有找到这个星座哦，试试十二星座之一～", "Can't find that constellation; try one of the twelve zodiac signs~"], ["灵感来得快，动手把脑海中的画面记录下来", "Inspiration comes fast—capture the image in your mind"], ["10月24日—11月22日是哪个星座", "Which zodiac sign is Oct 24–Nov 22?"], ["今天整体运势上扬，你的能量场非常活跃", "Your overall fortune is rising today, and your energy field is very active"], ["今天的你自带buff，效率比平时更高", "You've got a built-in buff today, with higher efficiency than usual"], ["手机可直接触摸所有按钮；键盘用户可用", "On mobile, touch all buttons directly; keyboard users can use"], ["新的开始！请选择星座并点「开始抽签」", "A New Beginning! Choose a zodiac sign and tap \"Start Drawing\""], ["白羊座、金牛座之后，接下来是哪个星座", "After Aries and Taurus, which sign comes next?"], ["社交场合中你会是气氛担当，魅力值在线", "In social settings, you're the life of the party, with charm maxed out"], ["12月22日—1月19日是哪个星座", "Which zodiac sign is Dec 22–Jan 19?"], ["今天有一点点小波折，但都会顺利化解", "There may be a few small bumps today, but they'll all be resolved smoothly"], ["今天灵感爆棚，适合处理需要想法的事", "Inspiration is overflowing today—great for tasks that need creative ideas"], ["学习与专注力提升，效率比数量更重要", "Learning and focus boost; quality matters more than quantity"], ["3月21日—4月19日是哪个星座", "Which zodiac sign is March 21–April 19?"], ["5月21日—6月21日是哪个星座", "Which zodiac sign is May 21–June 21?"], ["清空全部记录与计数，回到初始状态", "Clear all records and counters, return to initial state"], ["财务状况平稳，适合做小额预算规划", "Finances are stable; a good time for small budget planning"], ["今天适合休息，充电比硬撑更重要", "Today is a day for rest—recharging matters more than pushing through"], ["团队配合顺畅，分工明确效率翻倍", "Smooth teamwork with clear roles doubles efficiency"], ["今日气场柔和，节奏宜缓不宜急", "Your aura is gentle today—slow and steady beats rushing"], ["对手头的事收尾比开新坑更划算", "Wrapping up what's at hand pays off more than starting something new"], ["心情明朗，做决定比平时更果断", "Feeling cheerful, decisions come more decisively than usual"], ["身体发出的信号要重视，别硬扛", "Take your body's signals seriously; don't push through"], ["今日人际关系顺畅，合作运佳", "Relationships flow smoothly today, with great luck in cooperation"], ["今日适合把重心放在自己身上", "Today is a good day to focus on yourself"], ["先完成上方的星座问答，集满", "First complete the zodiac quiz above and collect"], ["请输入星座名，例如：双子座", "Please enter a zodiac sign name, e.g., Gemini"], ["点上面「开始抽签」看看吧", "Tap \"Start Draw\" above to try it"], ["题以上解锁时自带高星开局", " questions or above to unlock with a high-star start"], ["7月23日—8月22日", "July 23–August 22"], ["输入星座名，如：双子座", "Enter a zodiac sign, e.g.: Gemini"], ["保持期待，明天会更好", "Keep hoping, tomorrow will be better"], ["你的努力正在悄悄开花", "Your efforts are quietly blossoming"], ["先完成星座问答，集满", "First complete the zodiac quiz and collect"], ["双鱼座属于什么象星座", "Which element does Pisces belong to?"], ["天秤座的符号是哪一个", "Which one is the symbol of Libra"], ["把好事分享给身边人吧", "Share the good things with people around you"], ["开始抽签（先答题解锁", "Start Draw (Answer questions first to unlock"], ["收获会迟到但不会缺席", "The harvest may be late, but it never fails to arrive"], ["水瓶座的日期是哪一段", "What date range is Aquarius?"], ["答错了，正确答案是「", "Wrong! The correct answer is \""], ["主动联系久违的朋友", "Reach out to a friend you haven't seen in a while"], ["冲动消费买非必需品", "Impulse buying of non-essentials"], ["哪个星座是土象星座", "Which zodiac sign is an earth sign?"], ["在情绪中做重要决定", "Make important decisions while emotional"], ["好运需要你伸手去接", "Luck favors those who reach for it"], ["大胆提案或表达心意", "Make a bold proposal or express your feelings"], ["星，运势已解锁！🎉", "Star, fortune unlocked! 🎉"], ["温柔对待今天的自己", "Be gentle with yourself today"], ["相信直觉，它没骗你", "Trust your intuition — it won't let you down"], ["答应超出能力的请求", "Agree to requests beyond your ability"], ["答错了，正确答案是", "Wrong! The correct answer is"], ["给房间做一次大扫除", "Give the room a deep clean"], ["记得给自己一点掌声", "Remember to give yourself a round of applause"], ["道星座小题，答对得", "Zodiac trivia question; answer correctly to get"], ["还没有抽取运势哦～", "You haven't drawn a fortune yet~"], ["颗星解锁抽签；答对", "stars to unlock the draw; answer"], ["中午12-14点", "Noon 12:00-14:00"], ["一步一步来，别急", "One step at a time, no rush"], ["上午10-12点", "10 AM - 12 PM"], ["下午14-16点", "Afternoon 14:00-16:00"], ["下午16-18点", "Afternoon 16:00-18:00"], ["今天做自己就很好", "Just be yourself today"], ["傍晚18-20点", "Evening 18:00-20:00"], ["哪个星座的日期是", "Which zodiac sign's date range is"], ["尝试没吃过的餐厅", "Try a restaurant you haven't eaten at"], ["夜间20-22点", "20:00–22:00 at night"], ["把工作带回家加班", "Bring work home for overtime"], ["深夜22-24点", "Late Night 22-24"], ["灵活多变，宜沟通", "Flexible and adaptable, good at communication"], ["热情似火，宜冲刺", "Passion like fire — good for a sprint"], ["熬夜刷手机到凌晨", "Scrolling on your phone late into the night"], ["稳扎稳打，宜守成", "Play it safe; consolidation is favored"], ["答错了，正确答案", "Wrong! The correct answer is"], ["细腻感性，宜共情", "Sensitive and empathetic, good at connecting"], ["运动出汗释放压力", "Sweat it out to release stress"], ["颗星才能解锁运势", "stars to unlock the fortune"], ["上午8-10点", "8 AM - 10 AM"], ["去公园散步拍照", "Take a walk in the park and take photos"], ["和人在群里互怼", "Argue with people in the group chat"], ["学习一个新技能", "Learn a new skill"], ["抽签记录（进度", "Fortune Slip Records (Progress"], ["整理钱包与账单", "Organize Wallet and Bills"], ["每日运势已更新", "Daily fortune updated"], ["翻旧账抱怨过去", "Dwell on past grievances"], ["较真纠结小细节", "Nitpicky over every little detail"], ["选择、回车确认", "Select, press Enter to confirm"], ["颗星再来抽签哦", "stars to draw a fortune slip"], ["★超★满分运", "★Super★ Perfect Luck"], ["今日幸运指数", "Today's Luck Index"], ["今日星座运势", "Today's Horoscope"], ["写一封手写信", "Write a handwritten letter"], ["抽取今日运势", "Draw Today's Fortune"], ["正在为你翻牌", "Flipping cards for you"], ["每次结果不同", "Different result each time"], ["答对了！+1", "Correct! +1"], ["选择你的星座", "Choose your zodiac sign"], ["集星解锁运势", "Collect stars to unlock fortunes"], ["做重大承诺", "Make a Major Promise"], ["换个新发型", "Try a New Hairstyle"], ["正确答案是", "The correct answer is"], ["空腹喝咖啡", "Drinking coffee on an empty stomach"], ["答对了！+", "Correct! +"], ["记录已清空", "Records cleared"], ["颗星。集满", "stars. Collect all"], ["再答一次", "Answer again"], ["多肉植物", "Succulent plant"], ["平稳向好", "Steady and improving"], ["幸运数字", "Lucky Number"], ["幸运方位", "Lucky Direction"], ["幸运时段", "Lucky Time Slot"], ["手机支架", "Phone stand"], ["开始抽签", "Start Draw"], ["开始答题", "Start Answering"], ["操作说明", "How to Play"], ["星座问答", "Constellation Quiz"], ["暂无记录", "No records yet"], ["毛绒玩具", "Plush toy"], ["正确答案", "Correct answer"], ["清空记录", "Clear records"], ["猫爪抱枕", "Cat Paw Pillow"], ["状态极佳", "Excellent condition"], ["略有波折", "Slightly bumpy"], ["答题解锁", "Unlock by answering"], ["维生素C", "Vitamin C"], ["蓝牙音箱", "Bluetooth speaker"], ["薰衣草紫", "Lavender purple"], ["重抽一次", "Reroll Once"], ["重抽次数", "Reroll Count"], ["重抽结果", "Reroll Result"], ["运动耳机", "Sports Earbuds"], ["运势详情", "Fortune Details"], ["重新开始", "Restart"], ["需要谨慎", "Proceed with caution"], ["题，还差", " questions, still need"], ["题，集满", " questions, collect"], ["香薰蜡烛", "Scented Candle"], ["保温杯", "Thermos"], ["双子座", "Gemini"], ["双鱼座", "Pisces"], ["右前方", "Front right"], ["右后方", "Rear right"], ["天空灰", "Sky Gray"], ["天蝎座", "Scorpio"], ["奶油白", "Cream White"], ["处女座", "Virgo"], ["射手座", "Sagittarius"], ["小挂件", "Small pendant"], ["左前方", "Front left"], ["左后方", "Rear left"], ["巧克力", "Chocolate"], ["巨蟹座", "Cancer"], ["已得星", "Stars earned"], ["已抽取", "Drawn"], ["小确幸", "Little Joy"], ["天秤座", "Libra"], ["帆布包", "Canvas Bag"], ["幸运物", "Lucky Item"], ["幸运色", "Lucky Color"], ["手账本", "Journal"], ["摩羯座", "Capricorn"], ["晴雨伞", "Sun-Rain Umbrella"], ["未解锁", "Locked"], ["樱花粉", "Cherry Blossom Pink"], ["柠檬黄", "Lemon Yellow"], ["水瓶座", "Aquarius"], ["正上方", "Top center"], ["润唇膏", "Lip Balm"], ["珊瑚橙", "Coral Orange"], ["狮子座", "Leo"], ["白羊座", "Aries"], ["砖石黑", "Masonry Black"], ["答对得", "Correct answer earns"], ["纸巾包", "Tissue Pack"], ["耳机套", "Earphone covers"], ["记事贴", "Sticky Notes"], ["薄荷绿", "Mint green"], ["请输入", "Please enter"], ["象星座", "Elephant sign"], ["选星座", "Pick a zodiac sign"], ["金牛座", "Taurus"], ["钥匙扣", "Keychain"], ["雾霾蓝", "Haze Blue"], ["东方", "East"], ["不错", "Nice"], ["你的", "Your"], ["公园", "Park"], ["决定", "Decide"], ["全部", "All"], ["出口", "Exit"], ["加分", "Bonus points"], ["北方", "North"], ["南方", "South"], ["发圈", "Hair tie"], ["发型", "Hairstyle"], ["口红", "Lipstick"], ["咖啡", "Coffee"], ["回答", "Answer"], ["回车", "Enter"], ["土象", "Earth sign"], ["完成", "Complete"], ["对了", "By the way"], ["小吉", "Minor luck"], ["已抽", "Drawn"], ["大吉", "Great Luck"], ["心情", "Mood"], ["手机", "Mobile phone"], ["按钮", "Button"], ["开始", "Start"], ["抽签", "Draw a Fortune Slip"], ["操作", "Controls"], ["收获", "Harvest"], ["数字", "Numbers"], ["星期", "Weekday"], ["暂无", "None"], ["朋友", "Friend"], ["柠檬", "Lemon"], ["水象", "Water Elephant"], ["正确", "Correct"], ["清空", "Clear"], ["火象", "Fire Elephant"], ["点击", "Tap"], ["状态", "Status"], ["确认", "Confirm"], ["答对", "Correct"], ["答错", "Wrong"], ["米棕", "Rice brown"], ["绿植", "Green Plant"], ["能量", "Energy"], ["西方", "West"], ["说明", "Instructions"], ["输入", "Input"], ["选择", "Select"], ["酒红", "Wine Red"], ["重抽", "Reroll"], ["还差", "Short by"], ["进度", "Progress"], ["钥匙", "Key"], ["银灰", "Silver gray"], ["雨伞", "Umbrella"], ["颗星", "stars"], ["风象", "Air sign"], ["键盘", "Keyboard"], ["与", "and"], ["个", "items"], ["中", "in"], ["一", "One"], ["三", "Three"], ["上", "Up"], ["二", "Two"], ["五", "Five"], ["人", "People"], ["下", "Down"], ["位", "digit"], ["你", "You"], ["六", "Six"], ["共", "Total"], ["关", "Level"], ["再", "Again"], ["克", "Counter"], ["入", "Enter"], ["出", "Out"], ["击", "Hit"], ["分", "pts"], ["到", "to"], ["升", "Liter"], ["和", "and"], ["四", "Four"], ["土", "Earth"], ["在", "In"], ["场", "Field"], ["右", "Right"], ["吃", "Eat"], ["合", "Merge"], ["吉", "Lucky"], ["名", "(unit of count)"], ["好", "Good"], ["始", "Start"], ["宜", "Favorable"], ["对", "Correct"], ["小", "Small"], ["左", "Left"], ["大", "Large"], ["天", "Day"], ["布", "Cloth"], ["平", "Flat"], ["年", "Year"], ["应", "Should"], ["待", "Pending"], ["忌", "Avoid"], ["慎", "Caution"], ["成", "Success"], ["或", "Or"], ["打", "Play"], ["扣", "Deduct"], ["把", "Put"], ["按", "Press"], ["度", "Degree"], ["座", "Seat"], ["开", "Open"], ["拍", "Beat"], ["无", "None"], ["日", "Day"], ["时", "Hour"], ["新", "New"], ["是", "Yes"], ["月", "Month"], ["有", "Yes"], ["棕", "Brown"], ["来", "rounds"], ["杯", "cups"], ["极", "Extreme"], ["比", "Ratio"], ["水", "Water"], ["橙", "Orange"], ["次", "times"], ["正", "Positive"], ["步", "steps"], ["波", "Wave"], ["火", "Fire"], ["点", "Tap"], ["猫", "Cat"], ["玩", "Play"], ["牌", "Cards"], ["瓶", "Bottle"], ["用", "Use"], ["电", "Electricity"], ["白", "White"], ["看", "See"], ["砖", "Brick"], ["硬", "Hard"], ["稳", "Steady"], ["空", "Empty"], ["第", "No."], ["米", "Meters"], ["结", "Ending"], ["绿", "Green"], ["粉", "Pink"], ["素", "Plain"], ["紫", "Purple"], ["红", "Red"], ["要", "Want"], ["规", "Rule"], ["花", "Flower"], ["草", "Grass"], ["蓝", "Blue"], ["超", "Super"], ["跃", "Leap"], ["过", "Pass"], ["通", "Pass"], ["道", "Way"], ["重", "Heavy"], ["进", "Enter"], ["金", "Gold"], ["错", "Wrong"], ["雨", "Rain"], ["颗", "pieces"], ["题", "questions"], ["风", "Wind"], ["鱼", "Fish"], ["黄", "Yellow"], ["黑", "Black"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-sensible=no">
 <title>今日星座运势</title>
 <style>

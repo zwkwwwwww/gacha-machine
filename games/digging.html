@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["点体力，体力用完即结算，尽量多挖宝少踩坑！数字越大，旁边宝藏越多", "Point stamina, settle when stamina runs out; dig for treasure and avoid traps! Higher numbers mean more treasure nearby"], ["挖到宝藏得金币，掉进地洞会额外消耗", "Dig for treasure to earn coins; falling into a pit costs extra"], ["哎哟！掉进了地洞，额外损失", "Oops! Fell into a pit, extra loss of"], ["点体力！挖到空地会显示周围", "Point stamina! Digging an empty spot will show nearby"], ["个宝藏，往数字大的方向挖", "treasures; dig toward the larger numbers"], ["格有几个宝藏，顺着数字找", "How many treasures are in the grid? Follow the numbers to find them"], ["格没有宝藏，换个地方挖吧", "No treasure in this grid. Try digging somewhere else"], ["闪闪发光的宝石！+30", "Sparkling Gems! +30"], ["挖到一袋金币！+10", "Dug up a bag of gold coins! +10"], ["探险开始！祝你好运～", "The adventure begins! Good luck~"], ["n再挖一局试试手气", "n Dig another round and try your luck"], ["神秘宝箱！+50", "Mysterious treasure chest! +50"], ["挖宝小队队长", "Treasure Hunt Squad Leader"], ["格，剩余体力", "Grid, stamina remaining"], ["每挖一格消耗", "Each tile dug costs"], ["点击土块挖掘", "Tap the soil to dig"], ["继续查看场地", "Continue Viewing the Venue"], ["还不错的收成", "Not a Bad Harvest"], ["传奇挖宝王", "Legendary Treasure Digging King"], ["空地，周围", "Empty lot, surrounding"], ["体力有限", "Limited stamina"], ["再来一局", "Play again"], ["小心地洞", "Watch out for the hole"], ["挖宝小队", "Treasure Hunt Squad"], ["最终收获", "Final harvest"], ["格宝藏数", "Number of treasures in the grid"], ["空地数字", "Empty lot number"], ["空手而归", "Return empty-handed"], ["重新开始", "Restart"], ["n挖了", "n Dug it up"], ["点体力", "Point stamina"], ["不错", "Nice"], ["体力", "Stamina"], ["剩余", "Remaining"], ["周围", "Surroundings"], ["地洞", "Burrow"], ["宝石", "Gem"], ["宝箱", "Treasure Chest"], ["小心", "Watch out"], ["已挖", "Dug"], ["开始", "Start"], ["收获", "Harvest"], ["数字", "Numbers"], ["格有", "Grid has"], ["点击", "Tap"], ["空地", "Empty lot"], ["结算", "Settlement"], ["继续", "Continue"], ["金币", "Coins"], ["额外", "Extra"], ["个", "items"], ["一", "One"], ["你", "You"], ["内", "Within"], ["再", "Again"], ["击", "Hit"], ["分", "pts"], ["到", "to"], ["土", "Earth"], ["场", "Field"], ["块", "Piece"], ["奇", "Odd"], ["好", "Good"], ["始", "Start"], ["小", "Small"], ["大", "Large"], ["币", "Coins"], ["成", "Success"], ["开", "Open"], ["新", "New"], ["有", "Yes"], ["格", "Grid"], ["来", "rounds"], ["洞", "Hole"], ["点", "Tap"], ["用", "Use"], ["看", "See"], ["空", "Empty"], ["神", "God"], ["结", "Ending"], ["重", "Heavy"], ["进", "Enter"], ["金", "Gold"], ["错", "Wrong"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>挖宝小队</title>
 <style>

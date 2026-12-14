@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["操作：点击各类别选项切换样式，满意后点「提交搭配」评分；也可以随时切到「自由换装」随便搭", "Controls: Tap the category options to switch styles; when satisfied, tap \"Submit Outfit\" for a rating; you can also switch to \"Free Dress-Up\" anytime to mix and match freely"], ["点击选项为小角色换装，搭配满意后保存截图展示", "Tap the options to dress up the little character, and save a screenshot to share when you're happy with the look"], ["手机触屏可直接点选，所有按钮均为触屏友好", "Tap directly on mobile touchscreen; all buttons are touch-friendly"], ["主题搭配挑战：每轮给出一个主题（如海边", "Theme outfit challenge: each round gives a theme (e.g., beach"], ["个搭配要求，按要求选对得高分，共", "outfit requirements; pick correctly to score high, total"], ["手机端可长按图片保存", "On mobile, press and hold the image to save it"], ["再练练，下次更高", "Keep practicing, aim higher next time"], ["换装截图.png", "DressUpScreenshot.png"], ["欢迎来到换装小屋", "Welcome to the Dress-Up Cottage"], ["分，历史最高", "points, all-time high"], ["我的换装作品", "My dress-up works"], ["本轮：未评分", "This round: Not scored"], ["万圣节派对", "Halloween Party"], ["回挑战模式", "Back to Challenge Mode"], ["自由搭配中", "Free styling in progress"], ["下载图片", "Download Image"], ["保存截图", "Save Screenshot"], ["再玩一次", "Play again"], ["历史最高", "Highest Ever"], ["分（对中", " points (hit"], ["很有品味", "Great taste"], ["总分：0", "Total Score: 0"], ["截图展示", "Screenshot showcase"], ["挑战完成", "Challenge Complete"], ["开始游戏", "Start Game"], ["换装小屋", "Dress-Up Cottage"], ["提交搭配", "Submit Outfit"], ["搭配大师", "Match Master"], ["春日约会", "Spring Date"], ["最高：0", "Best: 0"], ["本轮得分", "Score this round"], ["查看总分", "View total score"], ["派对之夜", "Party Night"], ["海边度假", "Beach Vacation"], ["看看搭配", "Check the outfit"], ["自由换装", "Free outfit change"], ["都没对上", "None matched"], ["雪天出门", "Going out on a snowy day"], ["雪天）和", "Snowy day) and"], ["下一轮", "Next Round"], ["你选了", "You chose"], ["双马尾", "Twin Tails"], ["分，共", " points, total"], ["差一点", "So close"], ["校园风", "Campus Style"], ["百褶裙", "Pleated Skirt"], ["蝴蝶结", "Bow"], ["蓬蓬裙", "Puffy dress"], ["轮总分", "Round total score"], ["运动日", "Sports Day"], ["运动鞋", "Sneakers"], ["主题", "Theme"], ["T恤", "T-shirt"], ["上衣", "Top"], ["不错", "Nice"], ["保存", "Save"], ["你选", "You choose"], ["关闭", "Close"], ["凉鞋", "Sandals"], ["分数", "Score"], ["卫衣", "Hoodie"], ["卷发", "Curly Hair"], ["发卡", "Hairpin"], ["发型", "Hairstyle"], ["完成", "Complete"], ["完美", "Perfect"], ["大师", "Master"], ["得分", "Score"], ["总分", "Total Score"], ["我的", "Mine"], ["截图", "Screenshot"], ["手机", "Mobile phone"], ["按钮", "Button"], ["开始", "Start"], ["提交", "Submit"], ["操作", "Controls"], ["最高", "Highest"], ["本轮", "This round"], ["模式", "Mode"], ["毛衣", "Sweater"], ["洗牌", "Shuffle"], ["派对", "Party"], ["点击", "Tap"], ["皮鞋", "Leather Shoes"], ["眼镜", "Glasses"], ["短发", "Short hair"], ["短裙", "Short skirt"], ["答对", "Correct"], ["蝴蝶", "Butterfly"], ["衬衫", "Shirt"], ["裙子", "Skirt"], ["要求", "Request"], ["触屏", "Touchscreen"], ["配饰", "Accessory"], ["重开", "Restart"], ["靴子", "Boots"], ["鞋子", "Shoes"], ["项链", "Necklace"], ["长发", "Long Hair"], ["长裙", "Long Dress"], ["个", "items"], ["中", "in"], ["一", "One"], ["万", "10K"], ["上", "Up"], ["下", "Down"], ["你", "You"], ["共", "Total"], ["关", "Level"], ["再", "Again"], ["出", "Out"], ["击", "Hit"], ["分", "pts"], ["到", "to"], ["只", "Only"], ["和", "and"], ["好", "Good"], ["始", "Start"], ["对", "Correct"], ["小", "Small"], ["大", "Large"], ["天", "Day"], ["戏", "Drama"], ["成", "Success"], ["战", "Battle"], ["按", "Press"], ["挑", "Challenge"], ["度", "Degree"], ["开", "Open"], ["无", "None"], ["日", "Day"], ["时", "Hour"], ["是", "Yes"], ["有", "Yes"], ["来", "rounds"], ["次", "times"], ["游", "Swim"], ["点", "Tap"], ["玩", "Play"], ["牌", "Cards"], ["看", "See"], ["第", "No."], ["结", "Ending"], ["素", "Plain"], ["要", "Want"], ["轮", "Round"], ["重", "Heavy"], ["错", "Wrong"], ["雪", "Snow"], ["题", "questions"], ["风", "Wind"], ["马", "Horse"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
 <title>换装小屋</title>
 <style>

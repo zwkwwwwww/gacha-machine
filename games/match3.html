@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["的宝石交换位置，凑齐三颗相同颜色即可消除", "gems to swap positions; match three of the same color to clear them"], ["消除后上方宝石会自动下落补充，可能形成", "After a match, gems above will automatically fall to fill in, possibly forming"], ["手机：直接点屏幕即可；电脑：也可用", "Mobile: just tap the screen; PC: also works"], ["时间结束自动结算；分数越高越好", "Auto-settle when time ends; higher score is better"], ["暂无可行交换，尝试随机交换吧", "No valid moves available, try a random swap"], ["上下左右）的宝石即可交换", "up, down, left, right) to swap gems"], ["横或竖三颗及以上同色宝石", "Three or more gems of the same color in a row horizontally or vertically"], ["秒，连锁消除可得更高分", "seconds. Chain clears earn higher scores"], ["继续加油，下一局更厉害", "Keep it up, you'll do even better next round"], ["点击一颗宝石，再点击", "Tap a gem, then tap"], ["则自动消除并得分", "will be auto-cleared and score points"], ["交换后若能组成", "If the swap can form"], ["方向键移动光标", "Arrow keys to move the cursor"], ["连锁有额外加分", "Chains grant extra points"], ["凑成三连消除", "Match three to clear"], ["或用鼠标拖动", "Or drag with the mouse"], ["宝石消消乐", "Gem Match"], ["方向键移动", "Move with arrow keys"], ["表现太棒了", "Awesome performance!"], ["交换相邻", "Swap adjacent"], ["再来一局", "Play again"], ["剩余时间", "Time remaining"], ["开始游戏", "Start Game"], ["操作说明", "How to Play"], ["最高连击", "Max combo"], ["点击两颗", "Tap two"], ["空格交换", "Space to swap"], ["继续加油", "Keep it up"], ["连锁消除", "Chain Clear"], ["重新开始", "Restart"], ["键盘操作", "Keyboard Controls"], ["共消除", "Total cleared"], ["再点击", "Tap again"], ["宝石阵", "Gem Formation"], ["已选中", "Selected"], ["方向键", "Arrow keys"], ["时间到", "Time's up"], ["消除数", "Matches"], ["颗宝石", "gems"], ["键移动", "Key to move"], ["分数", "Score"], ["剩余", "Remaining"], ["加分", "Bonus points"], ["同色", "Same color"], ["宝石", "Gem"], ["屏幕", "Screen"], ["已选", "Selected"], ["得分", "Score"], ["手机", "Mobile phone"], ["开始", "Start"], ["提示", "Hint"], ["操作", "Controls"], ["时间", "Time"], ["暂无", "None"], ["最高", "Highest"], ["点击", "Tap"], ["电脑", "Computer"], ["目标", "Target"], ["相邻", "Adjacent"], ["移动", "Move"], ["空格", "Space"], ["结束", "End"], ["结算", "Settlement"], ["继续", "Continue"], ["说明", "Instructions"], ["选中", "Selected"], ["连击", "Combo"], ["随机", "Random"], ["颜色", "Color"], ["额外", "Extra"], ["鼠标", "Mouse"], ["键盘", "Keyboard"], ["限时", "Time Limit"], ["两", "Two"], ["个", "items"], ["中", "in"], ["一", "One"], ["三", "Three"], ["上", "Up"], ["下", "Down"], ["位", "digit"], ["共", "Total"], ["再", "Again"], ["击", "Hit"], ["分", "pts"], ["到", "to"], ["反", "Reverse"], ["在", "In"], ["右", "Right"], ["好", "Good"], ["始", "Start"], ["左", "Left"], ["戏", "Drama"], ["成", "Success"], ["或", "Or"], ["开", "Open"], ["无", "None"], ["时", "Hour"], ["新", "New"], ["是", "Yes"], ["有", "Yes"], ["格", "Grid"], ["束", "bundles"], ["来", "rounds"], ["游", "Swim"], ["滚", "Get lost"], ["点", "Tap"], ["用", "Use"], ["电", "Electricity"], ["白", "White"], ["空", "Empty"], ["立", "Stand"], ["秒", "sec"], ["结", "Ending"], ["绿", "Green"], ["紫", "Purple"], ["红", "Red"], ["蓝", "Blue"], ["过", "Pass"], ["重", "Heavy"], ["颗", "pieces"], ["黄", "Yellow"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>宝石消消乐</title>
 <style>

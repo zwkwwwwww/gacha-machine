@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["下一关砖块更多、球更快、挡板更窄哦", "Next level: more bricks, faster ball, narrower paddle"], ["提示：击打挡板边缘可以改变球的角度", "Tip: Hitting the edge of the paddle changes the ball's angle"], ["操作：触摸/鼠标拖动屏幕控制挡板", "Controls: Touch/drag with the mouse to control the paddle"], ["厉害，砖块们已经无砖可打了", "Awesome! The bricks have run out of bricks to play"], ["最高分记录会一直留在你心里", "Your high score record will stay in your heart forever"], ["再来一局挑战更高分吧", "Play again and aim for a higher score"], ["打碎所有砖块即可过关", "Break all the bricks to clear the level"], ["球掉落即损失一条命", "Losing the ball costs one life"], ["控制挡板反弹小球", "Control the paddle to bounce the ball"], ["点击画面也可发球", "Tap the screen to serve as well"], ["准备好继续了吗", "Ready to continue?"], ["你打穿了全部", "You cleared all"], ["分，到达第", " points, reached level"], ["再来一局", "Play again"], ["当前得分", "Current Score"], ["最终得分", "Final score"], ["本次得分", "Score this time"], ["点击画面", "Tap the screen"], ["键盘可用", "Keyboard Available"], ["下一关", "Next Level"], ["到达第", "Reach level"], ["打砖块", "Breakout"], ["最高分", "High score"], ["之间", "between"], ["倍率", "Multiplier"], ["关卡", "Level"], ["决定", "Decide"], ["全部", "All"], ["分数", "Score"], ["到达", "Arrive"], ["发球", "Serve"], ["屏幕", "Screen"], ["得分", "Score"], ["恢复", "Restore"], ["手指", "Finger"], ["按钮", "Button"], ["提示", "Hint"], ["操作", "Controls"], ["星星", "Star"], ["暂停", "Pause"], ["最高", "Highest"], ["条命", "lives"], ["标记", "Mark"], ["点击", "Tap"], ["状态", "Status"], ["生命", "Lives"], ["移动", "Move"], ["空格", "Space"], ["继续", "Continue"], ["角度", "Angle"], ["输入", "Input"], ["过关", "Level Cleared"], ["随机", "Random"], ["颜色", "Color"], ["鼠标", "Mouse"], ["键盘", "Keyboard"], ["与", "and"], ["个", "items"], ["中", "in"], ["一", "One"], ["上", "Up"], ["下", "Down"], ["从", "From"], ["位", "digit"], ["你", "You"], ["停", "Stop"], ["共", "Total"], ["关", "Level"], ["内", "Within"], ["再", "Again"], ["入", "Enter"], ["击", "Hit"], ["分", "pts"], ["功", "Merit"], ["到", "to"], ["反", "Reverse"], ["只", "Only"], ["命", "Lives"], ["在", "In"], ["块", "Piece"], ["右", "Right"], ["好", "Good"], ["始", "Start"], ["对", "Correct"], ["小", "Small"], ["左", "Left"], ["大", "Large"], ["布", "Cloth"], ["平", "Flat"], ["待", "Pending"], ["戏", "Drama"], ["成", "Success"], ["或", "Or"], ["战", "Battle"], ["打", "Play"], ["按", "Press"], ["挑", "Challenge"], ["度", "Degree"], ["开", "Open"], ["无", "None"], ["时", "Hour"], ["新", "New"], ["暗", "Dark"], ["有", "Yes"], ["格", "Grid"], ["束", "bundles"], ["条", "items"], ["来", "rounds"], ["水", "Water"], ["次", "times"], ["步", "steps"], ["游", "Swim"], ["点", "Tap"], ["玩", "Play"], ["球", "Ball"], ["用", "Use"], ["砖", "Brick"], ["空", "Empty"], ["第", "No."], ["结", "Ending"], ["血", "Blood"], ["过", "Pass"], ["通", "Pass"], ["速", "Speed"], ["重", "Heavy"], ["近", "Near"], ["进", "Enter"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>打砖块</title>
 <style>

@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["中的模拟时钟（时针→分针→秒针），从四个选项中选出对应的正确时间", "analog clock (hour hand→minute hand→second hand), and pick the correct time from the four options"], ["答完会给出总分与评价，可以点击“再玩一次”重新开始", "Your total score and evaluation will be shown after finishing. Tap \"Play Again\" to restart"], ["从下面四个时间中选出时钟显示的时间", "Select the time shown on the clock from the four options below"], ["触屏：直接点击选项按钮；键盘：按", "Touchscreen: tap the option button directly; Keyboard: press"], ["屏幕中央是一个模拟时钟，外圈有", "In the center of the screen is a simulated clock, with"], ["的数字，内圈标注了“时”“分”", "number, with the inner dial marked \"hour\" and \"minute\""], ["分，答对加分并显示绿色提示", "points, correct answers earn points with a green hint"], ["测验结束！查看成绩吧", "Quiz over! Check your results"], ["点击“开始测验”开始", "Tap \"Start Quiz\" to begin"], ["最细并带小尾巴的是", "The thinnest one with a little tail is"], ["答错了，正确时间是", "Wrong! The correct time is"], ["提交或进入下一题", "Submit or move to the next question"], ["多练几次就熟啦", "You'll get the hang of it after a few more tries"], ["看懂模拟钟指针", "Read the analog clock hands"], ["请选择正确时间", "Please select the correct time"], ["认钟能力很棒", "Excellent clock reading skills"], ["这是几点几分", "What time is this"], ["十题定胜负", "Ten questions decide the winner"], ["分正确时间", "Split at the right time"], ["已完成10", "Completed 10"], ["时钟小达人", "Clock Master"], ["空格/回车", "Space/Enter"], ["细长的针是", "The slender needle is"], ["认时钟小考", "Clock Reading Quiz"], ["再玩一次", "Play again"], ["准备开始", "Get ready to start"], ["回答正确", "Correct Answer"], ["回答错误", "Wrong Answer"], ["平均每题", "Avg. per Question"], ["开始测验", "Start Quiz"], ["操作说明", "How to Play"], ["最高连对", "Longest streak"], ["查看成绩", "View results"], ["测验结束", "Quiz Over"], ["略粗的是", "The slightly thicker one is"], ["继续加油", "Keep it up"], ["重新开始", "Restart"], ["题，每题", "questions, each question"], ["键盘：按", "Keyboard: Press"], ["个选项", "options"], ["下一题", "Next Question"], ["总用时", "Total Time"], ["未开始", "Not started"], ["的数字", "number"], ["答对啦", "Correct!"], ["认时钟", "Learn to Read Clocks"], ["进行中", "In Progress"], ["加分", "Bonus points"], ["分针", "Minute hand"], ["回答", "Answer"], ["回车", "Enter"], ["完成", "Complete"], ["小时", "Hours"], ["屏幕", "Screen"], ["很棒", "Awesome"], ["得分", "Score"], ["总分", "Total Score"], ["按钮", "Button"], ["开始", "Start"], ["提交", "Submit"], ["提示", "Hint"], ["操作", "Controls"], ["时针", "Hour hand"], ["时间", "Time"], ["数字", "Numbers"], ["最高", "Highest"], ["正确", "Correct"], ["点击", "Tap"], ["状态", "Status"], ["用时", "Time"], ["确认", "Confirm"], ["秒针", "Second hand"], ["移动", "Move"], ["空格", "Space"], ["答对", "Correct"], ["答错", "Wrong"], ["结束", "End"], ["结算", "Settlement"], ["继续", "Continue"], ["绿色", "Green"], ["观察", "Observe"], ["触屏", "Touchscreen"], ["说明", "Instructions"], ["选择", "Select"], ["重开", "Restart"], ["这是", "This is"], ["连对", "Consecutive Pairs"], ["错误", "Error"], ["难度", "Difficulty"], ["题目", "Question"], ["键盘", "Keyboard"], ["与", "and"], ["个", "items"], ["中", "in"], ["一", "One"], ["上", "Up"], ["人", "People"], ["下", "Down"], ["从", "From"], ["位", "digit"], ["偶", "Even"], ["共", "Total"], ["内", "Within"], ["再", "Again"], ["入", "Enter"], ["出", "Out"], ["击", "Hit"], ["分", "pts"], ["刻", "o'clock"], ["四", "Four"], ["在", "In"], ["始", "Start"], ["对", "Correct"], ["小", "Small"], ["平", "Flat"], ["应", "Should"], ["戏", "Drama"], ["成", "Success"], ["或", "Or"], ["按", "Press"], ["度", "Degree"], ["开", "Open"], ["时", "Hour"], ["新", "New"], ["是", "Yes"], ["有", "Yes"], ["格", "Grid"], ["束", "bundles"], ["来", "rounds"], ["次", "times"], ["正", "Positive"], ["游", "Swim"], ["点", "Tap"], ["玩", "Play"], ["牌", "Cards"], ["用", "Use"], ["看", "See"], ["空", "Empty"], ["第", "No."], ["秒", "sec"], ["结", "Ending"], ["绿", "Green"], ["胜", "Win"], ["负", "Negative"], ["重", "Heavy"], ["近", "Near"], ["进", "Enter"], ["错", "Wrong"], ["题", "questions"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>认时钟小考</title>
 <style>

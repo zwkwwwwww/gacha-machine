@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["别灰心，再来一局，多看多记就熟练啦", "Don't give up, play another round—you'll get better with more practice"], ["看国旗emoji，选出正确的国家名", "Look at the flag emoji and pick the correct country name"], ["还有进步空间，记住常见国旗的图案吧", "Room for improvement—remember the patterns of common flags!"], ["不错哦，继续加油，多看看各国国旗", "Nice, keep it up—take a closer look at the flags of different countries"], ["非常棒！再复习几个小国就更完美了", "Excellent! Review a few more small countries and it'll be perfect"], ["太厉害了！几乎每面国旗你都认识", "Amazing! You know almost every national flag"], ["手机可直接点按屏幕按钮作答", "On mobile, simply tap the on-screen buttons to answer"], ["每题显示一面国旗，下方有", "Each question shows a flag, with"], ["圣文森特和格林纳丁斯", "Saint Vincent and the Grenadines"], ["这是哪个国家的国旗", "Which country's flag is this"], ["题，答完立刻出成绩", "questions, results shown immediately after finishing"], ["答错了，正确答案：", "Wrong! Correct answer: "], ["不错哦，继续加油", "Nice, keep it up"], ["特立尼达和多巴哥", "Trinidad and Tobago"], ["答错了，正确答案", "Wrong! The correct answer is"], ["选出正确的国家名", "Pick the correct country name"], ["分，答错不扣分", "points, no penalty for wrong answers"], ["圣基茨和尼维斯", "Saint Kitts and Nevis"], ["巴布亚新几内亚", "Papua New Guinea"], ["答对啦！+10", "Correct! +10"], ["超时按答错处理", "Time-out counts as a wrong answer"], ["超时！正确答案", "Time's up! Correct answer"], ["吉尔吉斯斯坦", "Kyrgyzstan"], ["密克罗尼西亚", "Micronesia"], ["开始/下一题", "Start/Next Question"], ["列支敦士登", "Liechtenstein"], ["印度尼西亚", "Indonesia"], ["哥斯达黎加", "Costa Rica"], ["国旗收藏家", "Flag Collector"], ["地球新邻居", "Earth's New Neighbor"], ["所罗门群岛", "Solomon Islands"], ["见习旅行家", "Apprentice Traveler"], ["蒙特塞拉特", "Montserrat"], ["马绍尔群岛", "Marshall Islands"], ["世界公民", "World Citizen"], ["中国香港", "Hong Kong, China"], ["保加利亚", "Bulgaria"], ["再来一局", "Play again"], ["危地马拉", "Guatemala"], ["厄瓜多尔", "Ecuador"], ["分，答错", "points, wrong answer"], ["哥伦比亚", "Colombia"], ["国旗小考", "Flag Quiz"], ["国旗萌新", "Flag Newbie"], ["圣卢西亚", "Saint Lucia"], ["圣马力诺", "San Marino"], ["委内瑞拉", "Venezuela"], ["孟加拉国", "Bangladesh"], ["坦桑尼亚", "Tanzania"], ["基里巴斯", "Kiribati"], ["尼加拉瓜", "Nicaragua"], ["多米尼克", "Dominica"], ["多米尼加", "Dominican Republic"], ["巴基斯坦", "Pakistan"], ["巴巴多斯", "Barbados"], ["开始答题", "Start Answering"], ["斯洛伐克", "Slovakia"], ["斯里兰卡", "Sri Lanka"], ["未知国家", "Unknown country"], ["格林纳达", "Grenada"], ["查看成绩", "View results"], ["每题限时", "Time limit per question"], ["正确答案", "Correct answer"], ["洪都拉斯", "Honduras"], ["澳大利亚", "Australia"], ["玩法说明", "How to Play"], ["玻利维亚", "Bolivia"], ["瓦努阿图", "Vanuatu"], ["白俄罗斯", "Belarus"], ["继续加油", "Keep it up"], ["罗马尼亚", "Romania"], ["萨尔瓦多", "El Salvador"], ["跳过本题", "Skip this question"], ["返回首页", "Back to Home"], ["马来西亚", "Malaysia"], ["键盘：按", "Keyboard: Press"], ["东帝汶", "East Timor"], ["个选项", "options"], ["乌克兰", "Ukraine"], ["乌拉圭", "Uruguay"], ["下一题", "Next Question"], ["伯利兹", "Belize"], ["俄罗斯", "Russia"], ["加拿大", "Canada"], ["匈牙利", "Hungary"], ["卢森堡", "Luxembourg"], ["图瓦卢", "Tuvalu"], ["奥地利", "Austria"], ["安道尔", "Andorra"], ["墨西哥", "Mexico"], ["尼泊尔", "Nepal"], ["巴哈马", "Bahamas"], ["巴拉圭", "Paraguay"], ["巴拿马", "Panama"], ["意大利", "Italy"], ["摩纳哥", "Monaco"], ["新西兰", "New Zealand"], ["新加坡", "Singapore"], ["梵蒂冈", "Vatican City"], ["柬埔寨", "Cambodia"], ["比利时", "Belgium"], ["爱尔兰", "Ireland"], ["牙买加", "Jamaica"], ["答对啦", "Correct!"], ["西班牙", "Spain"], ["菲律宾", "Philippines"], ["萨摩亚", "Samoa"], ["葡萄牙", "Portugal"], ["马耳他", "Malta"], ["黎巴嫩", "Lebanon"], ["阿根廷", "Argentina"], ["中国", "China"], ["丹麦", "Denmark"], ["不错", "Nice"], ["你选", "You choose"], ["冰岛", "Iceland"], ["印度", "India"], ["古巴", "Cuba"], ["完美", "Perfect"], ["屏幕", "Screen"], ["巴西", "Brazil"], ["希腊", "Greece"], ["帕劳", "Palau"], ["得分", "Score"], ["德国", "Germany"], ["手机", "Mobile phone"], ["按钮", "Button"], ["挪威", "Norway"], ["开始", "Start"], ["捷克", "Czech Republic"], ["收藏", "Collection"], ["旗手", "Flag bearer"], ["日本", "Japan"], ["斐济", "Fiji"], ["智利", "Chile"], ["朝鲜", "North Korea"], ["本题", "This question"], ["标记", "Mark"], ["汤加", "Tonga"], ["正确", "Correct"], ["法国", "France"], ["波兰", "Poland"], ["泰国", "Thailand"], ["海地", "Haiti"], ["玩法", "Gameplay"], ["瑙鲁", "Nauru"], ["瑞典", "Sweden"], ["瑞士", "Switzerland"], ["秘鲁", "Peru"], ["空格", "Space"], ["立刻", "Immediately"], ["答对", "Correct"], ["答错", "Wrong"], ["结算", "Settlement"], ["继续", "Continue"], ["缅甸", "Myanmar"], ["罗马", "Rome"], ["美国", "USA"], ["老挝", "Laos"], ["说明", "Instructions"], ["芬兰", "Finland"], ["英国", "United Kingdom"], ["荷兰", "Netherlands"], ["葡萄", "Grape"], ["蒙古", "Mongolia"], ["超时", "Time's up"], ["越南", "Vietnam"], ["跳过", "Skip"], ["选择", "Select"], ["还有", "There's More"], ["这是", "This is"], ["进度", "Progress"], ["随机", "Random"], ["韩国", "South Korea"], ["题⏱", "Question ⏱"], ["题目", "Question"], ["键盘", "Keyboard"], ["限时", "Time Limit"], ["与", "and"], ["个", "items"], ["中", "in"], ["一", "One"], ["下", "Down"], ["你", "You"], ["共", "Total"], ["内", "Within"], ["再", "Again"], ["克", "Counter"], ["出", "Out"], ["分", "pts"], ["刻", "o'clock"], ["和", "and"], ["吉", "Lucky"], ["名", "(unit of count)"], ["始", "Start"], ["对", "Correct"], ["小", "Small"], ["大", "Large"], ["布", "Cloth"], ["成", "Success"], ["或", "Or"], ["扣", "Deduct"], ["按", "Press"], ["度", "Degree"], ["开", "Open"], ["日", "Day"], ["时", "Hour"], ["新", "New"], ["是", "Yes"], ["有", "Yes"], ["格", "Grid"], ["来", "rounds"], ["比", "Ratio"], ["正", "Positive"], ["步", "steps"], ["波", "Wave"], ["点", "Tap"], ["玩", "Play"], ["球", "Ball"], ["瓜", "Melon"], ["白", "White"], ["看", "See"], ["空", "Empty"], ["立", "Stand"], ["第", "No."], ["秒", "sec"], ["米", "Meters"], ["结", "Ending"], ["素", "Plain"], ["超", "Super"], ["跳", "Jump"], ["过", "Pass"], ["道", "Way"], ["重", "Heavy"], ["进", "Enter"], ["错", "Wrong"], ["题", "questions"], ["马", "Horse"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>国旗小考</title>
 <style>

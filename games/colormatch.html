@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["玩法：按上方色点找出网格里相同颜色的方块，点对得分，点错扣", "Gameplay: Find the blocks in the grid matching the color dot above; correct picks earn points, wrong picks cost"], ["下一关网格更大、目标更多、颜色更相近", "Next level: bigger grid, more targets, closer colors"], ["在限时内找出网格中所有指定颜色的方块", "Find all tiles of the specified color in the grid within the time limit"], ["清除方块并得分（分值随关卡提升", "Clear blocks and score (score increases with levels"], ["手机上直接用手指点格子即可", "On mobile, just tap the tiles with your finger"], ["限时点出所有指定颜色的方块", "Tap all blocks of the specified color within the time limit"], ["剩余时间还能换额外奖励分", "Remaining time can be exchanged for extra bonus points"], ["剩余时间奖励已计入总分", "Remaining time bonus has been added to the total score"], ["在限时内找出网格中所有", "Find all the tiles in the grid within the time limit"], ["秒；清空全部目标即过关", "seconds; clear all targets to pass the level"], ["休息一下，准备继续吧", "Take a break, then get ready to continue"], ["清空本关所有目标即可", "Just clear all targets in this level"], ["的方块即可清除并得分", "blocks to clear them and score points"], ["每关时间会越来越少", "Time per level gets shorter and shorter"], ["失败，可立即重开", "Failed — restart instantly"], ["点击与上方色点", "Tap to match the color dots above"], ["不是这个颜色", "That's not the right color"], ["关，最终得分", "Level, final score"], ["切换目标颜色", "Switch target color"], ["可以马上重开", "You can restart right away"], ["清空全部目标", "Clear all targets"], ["你到达了第", "You reached level"], ["时间归零即", "When Time Runs Out"], ["暂停/继续", "Pause/Resume"], ["颜色大搜查", "Color Hunt"], ["高亮目标色", "Highlight target color"], ["剩余时间", "Time remaining"], ["回到首页", "Back to Home"], ["当前总分", "Current Total"], ["开始游戏", "Start Game"], ["指定颜色", "Assign Color"], ["时间奖励", "Time Bonus"], ["时间归零", "Time's Up"], ["最终得分", "Final score"], ["正确颜色", "Correct color"], ["点错扣时", "Wrong tap costs time"], ["点错颜色", "Wrong color tapped"], ["继续游戏", "Continue Game"], ["过关递增", "Level Clear Increment"], ["重开本关", "Restart This Level"], ["重新开始", "Restart"], ["错误颜色", "Wrong color"], ["-3秒", "-3s"], ["下一关", "Next Level"], ["已暂停", "Paused"], ["时间到", "Time's up"], ["的方块", "block"], ["秒并扣", "sec and deduct"], ["色清空", "Color Clear"], ["进入第", "Enter Level"], ["关卡", "Level"], ["全部", "All"], ["分数", "Score"], ["剩余", "Remaining"], ["到达", "Arrive"], ["同色", "Same color"], ["失败", "Failed"], ["得分", "Score"], ["总分", "Total Score"], ["手指", "Finger"], ["手机", "Mobile phone"], ["找出", "Find"], ["开始", "Start"], ["时间", "Time"], ["暂停", "Pause"], ["更大", "Higher"], ["正确", "Correct"], ["清空", "Clear"], ["清除", "Clear"], ["点击", "Tap"], ["玩法", "Gameplay"], ["目标", "Target"], ["空格", "Space"], ["继续", "Continue"], ["触屏", "Touchscreen"], ["过关", "Level Cleared"], ["通过", "Pass"], ["重开", "Restart"], ["错误", "Error"], ["颜色", "Color"], ["额外", "Extra"], ["键盘", "Keyboard"], ["限时", "Time Limit"], ["与", "and"], ["个", "items"], ["中", "in"], ["一", "One"], ["上", "Up"], ["下", "Down"], ["你", "You"], ["停", "Stop"], ["关", "Level"], ["内", "Within"], ["入", "Enter"], ["出", "Out"], ["击", "Hit"], ["分", "pts"], ["到", "to"], ["升", "Liter"], ["在", "In"], ["块", "Piece"], ["始", "Start"], ["对", "Correct"], ["大", "Large"], ["戏", "Drama"], ["扣", "Deduct"], ["按", "Press"], ["开", "Open"], ["时", "Hour"], ["新", "New"], ["是", "Yes"], ["有", "Yes"], ["格", "Grid"], ["棕", "Brown"], ["来", "rounds"], ["橙", "Orange"], ["正", "Positive"], ["游", "Swim"], ["点", "Tap"], ["玩", "Play"], ["用", "Use"], ["白", "White"], ["空", "Empty"], ["立", "Stand"], ["第", "No."], ["秒", "sec"], ["绿", "Green"], ["粉", "Pink"], ["紫", "Purple"], ["红", "Red"], ["蓝", "Blue"], ["过", "Pass"], ["通", "Pass"], ["重", "Heavy"], ["近", "Near"], ["进", "Enter"], ["错", "Wrong"], ["青", "Cyan"], ["马", "Horse"], ["黄", "Yellow"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-s scalable=no">
 <title>颜色大搜查</title>
 <style>

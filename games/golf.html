@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["手机：按住小球向后拖，出现瞄准线，松手击球（拖得越远力度越大", "Mobile: Press and hold the ball, drag back to aim, release to shoot (the farther you drag, the stronger the shot"], ["电脑：也可以拖拽鼠标操作，或按方向键微调、空格蓄力击球", "Computer: You can also drag with the mouse, or use arrow keys to fine-tune and spacebar to charge your shot"], ["迷你高尔夫", "Mini Golf"], ["再来一局", "Play again"], ["全部完成", "All completed"], ["本洞杆数", "Strokes this hole"], ["继续加油", "Keep it up"], ["重新开始", "Restart"], ["键盘操作", "Keyboard Controls"], ["总杆数", "Total Strokes"], ["方向键", "Arrow keys"], ["不错", "Nice"], ["全部", "All"], ["力度", "Power"], ["完成", "Complete"], ["手机", "Mobile phone"], ["按住", "Hold"], ["开始", "Start"], ["操作", "Controls"], ["电脑", "Computer"], ["空格", "Space"], ["继续", "Continue"], ["蓄力", "Charge"], ["超神", "Godlike"], ["鼠标", "Mouse"], ["键盘", "Keyboard"], ["与", "and"], ["一", "One"], ["你", "You"], ["再", "Again"], ["出", "Out"], ["击", "Hit"], ["反", "Reverse"], ["始", "Start"], ["小", "Small"], ["大", "Large"], ["成", "Success"], ["或", "Or"], ["按", "Press"], ["度", "Degree"], ["开", "Open"], ["新", "New"], ["格", "Grid"], ["来", "rounds"], ["洞", "Hole"], ["球", "Ball"], ["电", "Electricity"], ["空", "Empty"], ["第", "No."], ["神", "God"], ["草", "Grass"], ["超", "Super"], ["重", "Heavy"], ["近", "Near"], ["进", "Enter"], ["迷", "Maze"], ["错", "Wrong"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>迷你高尔夫</title>
 <style>

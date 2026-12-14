@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["即胜利，时间到未达到即失败。里程碑按累计赚取计算，买东西花掉金币不影响里程碑。页面下方可随时重新开始", "to win; if the time runs out before reaching it, you fail. Milestones are based on total coins earned; coins spent on purchases don't affect milestones. You can restart anytime at the bottom of the page"], ["点击（触屏点按）中间的大饼干即可获得金币；金币足够时点击右侧购买按钮升级", "Tap (touch) the big cookie in the middle to earn coins; when you have enough coins, tap the buy button on the right to upgrade"], ["全部产量翻倍）。买得越多，赚得越快。途中还有", "All output doubled). The more you buy, the faster you earn. Along the way there are also"], ["确定要重新开始吗？所有金币和升级都会被清空", "Are you sure you want to restart? All coins and upgrades will be cleared"], ["金币。再试一次，记得早点买自动点击器", "Coins. Try again, and remember to buy the auto clicker early"], ["金币里程碑。时间一到还没攒够就失败了", "Coin milestone. Fail if you don't save enough in time"], ["点击大饼干获得金币，用金币购买", "Tap the big cookie to earn coins, use coins to buy"], ["每台每秒产出金币，当前共", "Each machine produces coins per second, currently"], ["每台每秒自动产出）和", "Each machine automatically produces per second) and"], ["台自动点击器，倍率", "auto-clickers, multiplier"], ["点击与自动产量全部", "Tap to collect all auto production"], ["了。本局累计赚取", ". Total earned this round:"], ["时间到，挑战失败", "Time's up, challenge failed"], ["×2，当前倍率", "×2, current multiplier"], ["清除存档并重开", "Clear save and restart"], ["当前累计点击", "Current Total Clicks"], ["内金币达到", "Reach in gold coins within"], ["分钟倒计时", "Minute countdown"], ["分钟内赚到", " minutes to earn"], ["目标！点击", "Target! Tap"], ["自动点击器", "Auto clicker"], ["金币，达成", "Coins, Achieved"], ["饼干点点乐", "Cookie Clicker"], ["内赚到了", "Earned within"], ["再玩一次", "Play again"], ["剩余时间", "Time remaining"], ["加倍升级", "Double Upgrade"], ["挑战失败", "Challenge Failed"], ["挑战成功", "Challenge Success"], ["开始游戏", "Start Game"], ["次，买了", "times, bought"], ["每次点击", "Each click"], ["每秒产出", "Produces per second"], ["玩法说明", "How to Play"], ["继续游戏", "Continue Game"], ["累计赚取", "Total earned"], ["重新开始", "Restart"], ["金币就到", "Coins to reach"], ["倒计时", "Countdown"], ["分钟内", " minutes"], ["时间到", "Time's up"], ["次点击", "times clicked"], ["里程碑", "Milestone"], ["/秒", "/sec"], ["你在", "You are in"], ["倍率", "Multiplier"], ["全部", "All"], ["剩余", "Remaining"], ["升级", "Level Up"], ["失败", "Failed"], ["存档", "Save"], ["按钮", "Button"], ["开始", "Start"], ["时间", "Time"], ["本局", "This round"], ["每秒", "Per second"], ["清空", "Clear"], ["清除", "Clear"], ["点击", "Tap"], ["玩法", "Gameplay"], ["目标", "Target"], ["确定", "Confirm"], ["继续", "Continue"], ["胜利", "Victory"], ["触屏", "Touchscreen"], ["说明", "Instructions"], ["获得", "Obtained"], ["购买", "Buy"], ["里程", "Mileage"], ["重开", "Restart"], ["还差", "Short by"], ["还有", "There's More"], ["金币", "Coins"], ["与", "and"], ["中", "in"], ["一", "One"], ["万", "10K"], ["下", "Down"], ["亿", "Hundred Million"], ["你", "You"], ["共", "Total"], ["内", "Within"], ["再", "Again"], ["出", "Out"], ["击", "Hit"], ["分", "pts"], ["功", "Merit"], ["到", "to"], ["升", "Liter"], ["和", "and"], ["在", "In"], ["右", "Right"], ["始", "Start"], ["大", "Large"], ["币", "Coins"], ["戏", "Drama"], ["成", "Success"], ["战", "Battle"], ["按", "Press"], ["挑", "Challenge"], ["开", "Open"], ["时", "Hour"], ["新", "New"], ["有", "Yes"], ["次", "times"], ["游", "Swim"], ["点", "Tap"], ["玩", "Play"], ["用", "Use"], ["空", "Empty"], ["秒", "sec"], ["胜", "Win"], ["要", "Want"], ["花", "Flower"], ["重", "Heavy"], ["金", "Gold"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>饼干点点乐</title>
 <style>

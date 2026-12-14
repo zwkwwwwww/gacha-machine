@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["从一块饼干起家：点饼干攒钱，买烤箱、店铺、工厂，让饼干自己生饼干！累计赚到", "Start with a single cookie: click cookies to earn money, buy ovens, shops, and factories, and let cookies make cookies on their own! Total earned:"], ["分钟积极游玩可达）。离开后工厂还会继续生产（最多结算", " min of active play). The factory keeps producing after you leave (settles up to"], ["座建筑。帝国属于你，继续经营还能冲更高", "Building. The empire is yours—keep managing to reach even higher"], ["新帝国开张！点一点大饼干，开始你的帝国", "A New Empire Begins! Click the big cookie to start your empire"], ["万块饼干，帝国就建成了（约", "10K cookies, and the empire is built (approx."], ["点一点大饼干，开始你的帝国", "Tap the big cookie and start your empire"], ["秒产量减半，快点饼干撑过去", "Production halved for sec, eat cookies to get through"], ["分钟，工厂为你生产了", " minutes, the factory produced"], ["金色饼干！天上掉下", "Golden cookie! Falling from the sky"], ["市场低迷！未来", "Market is down! In the future"], ["块饼干，用了", "cookies, using"], ["每秒产量达到", "Per-second output reaches"], ["点一下大饼干", "Tap the big cookie"], ["饼干帝国建成", "Cookie Empire Built"], ["万饼干大亨", "10K Cookie Tycoon"], ["市场低迷中", "Market is down"], ["百饼干富翁", "Cookies Defeat the Rich"], ["第一块饼干", "The First Cookie"], ["家庭烤箱", "Home oven"], ["工业巨头", "Industrial Giant"], ["成就解锁", "Achievement Unlocked"], ["每次点击", "Each click"], ["现在每秒", "Now per second"], ["继续经营", "Keep Managing"], ["糖霜手套", "Frosting Gloves"], ["累计赚取", "Total earned"], ["重新开始", "Restart"], ["饼干小手", "Cookie Hands"], ["饼干工厂", "Cookie Factory"], ["饼干帝国", "Cookie Empire"], ["饼干店铺", "Cookie Shop"], ["饼干星舰", "Cookie Starship"], ["饼干银行", "Cookie Bank"], ["黄金烤盘", "Golden Baking Tray"], ["下一个", "Next"], ["全自动", "Fully automatic"], ["块饼干", "cookies"], ["小作坊", "Small workshop"], ["已存档", "Saved to file"], ["已拥有", "Owned"], ["座建筑", "Building"], ["次点击", "times clicked"], ["点饼干", "Tap the cookie"], ["生产线", "Production line"], ["金手指", "Cheat Code"], ["买下", "Buy"], ["你的", "Your"], ["升级", "Level Up"], ["存档", "Save"], ["小时", "Hours"], ["工厂", "Factory"], ["成就", "Achievements"], ["手指", "Finger"], ["建筑", "Buildings"], ["开始", "Start"], ["拥有", "Owned"], ["最多", "Max"], ["每秒", "Per second"], ["点击", "Tap"], ["现在", "Now"], ["目标", "Target"], ["离线", "Offline"], ["结算", "Settlement"], ["继续", "Continue"], ["购买", "Buy"], ["随机", "Random"], ["黄金", "Gold"], ["个", "items"], ["中", "in"], ["一", "One"], ["万", "10K"], ["上", "Up"], ["下", "Down"], ["从", "From"], ["你", "You"], ["击", "Hit"], ["分", "pts"], ["到", "to"], ["升", "Liter"], ["在", "In"], ["场", "Field"], ["块", "Piece"], ["始", "Start"], ["小", "Small"], ["大", "Large"], ["天", "Day"], ["张", "cards"], ["成", "Success"], ["店", "Shop"], ["座", "Seat"], ["开", "Open"], ["时", "Hour"], ["新", "New"], ["有", "Yes"], ["来", "rounds"], ["极", "Extreme"], ["次", "times"], ["游", "Swim"], ["点", "Tap"], ["玩", "Play"], ["用", "Use"], ["第", "No."], ["秒", "sec"], ["结", "Ending"], ["过", "Pass"], ["重", "Heavy"], ["迷", "Maze"], ["金", "Gold"], ["黄", "Yellow"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>饼干帝国</title>
 <style>

@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["系统会记录你的猜测次数，也可以点「历史」查看每一步提示", "The system records your guess count; you can also tap \"History\" to view hints for each step"], ["在输入框中填入你猜的数字（1~100", "Enter your guessed number in the input box (1~100"], ["准备好了吗？输入你的第一个猜测吧", "Ready? Enter your first guess"], ["根据提示不断缩小范围，猜中即获胜", "Keep narrowing down the range based on hints; guess correctly to win"], ["获胜后可点击「新的一局」重新开始", "After winning, tap \"New Game\" to start again"], ["点击「猜一猜」，电脑会提示", "Tap \"Guess\" and the computer will give a hint"], ["成为第一个打破纪录的人吧", "Be the first to break the record"], ["的整数，看看你能几次猜中", "integer and see how many times you can guess it right"], ["输入的数字无效，请输入", "Invalid number entered, please enter"], ["请先输入一个数字哦～", "Please enter a number first~"], ["恭喜猜中！答案是", "Congratulations, you guessed it! The answer is"], ["请先输入一个数字", "Please enter a number first"], ["太大了！答案在", "Too big! The answer is"], ["太小了！答案在", "Too small! The answer is"], ["新纪录！你用了", "New Record! You used"], ["电脑已想好一个", "The computer has thought of a"], ["还没有任何记录", "No Records Yet"], ["次，继续挑战", "times, keep challenging"], ["之间的整数", "an integer between"], ["你一共猜了", "You guessed a total of"], ["准备好了吗", "Ready?"], ["次就猜中了", "times and got it right"], ["猜数字大师", "Number Guessing Master"], ["历史最佳", "Best Ever"], ["当前范围", "Current Range"], ["新的一局", "New Round"], ["最佳纪录", "Best record"], ["玩法说明", "How to Play"], ["猜测历史", "Guess history"], ["猜测次数", "Number of guesses"], ["重新开始", "Restart"], ["共猜了", "Total guesses"], ["新纪录", "New Record"], ["猜一猜", "Take a guess"], ["的数字", "number"], ["的整数", "integer"], ["请输入", "Please enter"], ["个数", "numbers"], ["之间", "between"], ["你猜", "You guess"], ["你的", "Your"], ["对了", "By the way"], ["小了", "Too small"], ["大了", "Too big"], ["大师", "Master"], ["开始", "Start"], ["提示", "Hint"], ["数字", "Numbers"], ["最佳", "Best"], ["点击", "Tap"], ["玩法", "Gameplay"], ["电脑", "Computer"], ["继续", "Continue"], ["缩小", "Shrink"], ["纪录", "Record"], ["说明", "Instructions"], ["获胜", "Victory"], ["输入", "Input"], ["个", "items"], ["中", "in"], ["一", "One"], ["人", "People"], ["你", "You"], ["共", "Total"], ["入", "Enter"], ["击", "Hit"], ["到", "to"], ["在", "In"], ["好", "Good"], ["始", "Start"], ["对", "Correct"], ["小", "Small"], ["大", "Large"], ["成", "Success"], ["或", "Or"], ["战", "Battle"], ["打", "Play"], ["挑", "Challenge"], ["开", "Open"], ["无", "None"], ["新", "New"], ["是", "Yes"], ["有", "Yes"], ["次", "times"], ["步", "steps"], ["点", "Tap"], ["玩", "Play"], ["猜", "Guess"], ["用", "Use"], ["电", "Electricity"], ["看", "See"], ["第", "No."], ["胜", "Win"], ["重", "Heavy"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>猜数字大师</title>
 <style>

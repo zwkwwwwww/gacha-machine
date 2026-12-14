@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["层分叉口：选一条路。战斗拿新卡，精英更难但金币更多，篝火回", "Floor fork: choose a path. Battles grant new cards, Elites are harder but give more gold, Campfire restores"], ["爬塔卡牌游戏：组卡组、选路线、打怪拿新卡。十层塔顶有", "Deck-building roguelike: build your deck, choose your path, fight monsters to earn new cards. At the top of the ten-floor tower awaits"], ["战，生命跨层保留——活着登顶才算赢", "Battle, HP carries over between floors—only reaching the top alive counts as a win"], ["逃跑途中失血过多，倒在了地牢里", "Lost too much blood while fleeing and collapsed in the dungeon"], ["精英：更强敌人，+25", "Elite: stronger enemies, +25"], ["新的爬塔开始了：生命", "A New Tower Climb Begins: HP"], ["点生命（生命跨层保留", "Tap HP (HP carries over across floors"], ["通关！卡牌地牢征服者", "Level cleared! Card Dungeon Conqueror"], ["跳过奖励，继续前进", "Skip the reward and keep going"], ["在等你。没有退路", "Waiting for you. No way back"], ["逃跑成功，但丢了", "Escaped successfully, but dropped"], ["个敌人（含精英", "enemies (including elites"], ["倒下了。你带着", "has fallen. You carry"], ["战斗：普通敌人", "Battle: Normal enemies"], ["点生命走出地牢", "Tap HP to escape the dungeon"], ["篝火休整：回复", "Campfire Rest: Restore"], ["张，目标塔顶", "cards, aim for the tower top"], ["挑战地牢之主", "Challenge the Dungeon Lord"], ["点伤害，中毒", "Point damage, poison"], ["点伤害，回复", "Point damage, restore"], ["张加入卡组", "cards added to deck"], ["战利品：选", "Loot: Choose"], ["攻击，造成", "Attack, dealing"], ["点伤害（第", "Point damage (No."], ["点伤害，抽", "Point damage, draw"], ["篝火：回复", "Campfire: Restore"], ["获得新卡「", "Obtained new card \""], ["逃跑（-5", "Flee (-5"], ["」，卡组", "\", deck"], ["亡灵法师", "Necromancer"], ["你的生命", "Your lives"], ["再爬一次", "Climb again"], ["十层塔顶", "Ten-story tower top"], ["卡牌地牢", "Card Dungeon"], ["历史最佳", "Best Ever"], ["地牢之主", "Dungeon Master"], ["地牢日志", "Dungeon Log"], ["地牢老鼠", "Dungeon Rat"], ["塔顶到了", "Reached the top of the tower"], ["层倒在了", "Floor, fell at"], ["层：遭遇", "Floor: Encounter"], ["挑战失败", "Challenge Failed"], ["暗影刺客", "Shadow Assassin"], ["洞穴蝙蝠", "Cave Bat"], ["深渊骑士", "Abyss Knight"], ["火焰小鬼", "Flame Imp"], ["点毒伤害", "Tap for poison damage"], ["石头魔像", "Stone Golem"], ["结束回合", "End Turn"], ["选择路线", "Choose a route"], ["个敌人", "enemies"], ["你在第", "You are at"], ["史莱姆", "Slime"], ["打出「", "Play \""], ["点伤害", "Point damage"], ["点格挡", "Tap to block"], ["点生命", "Tap for HP"], ["骷髅兵", "Skeleton Soldier"], ["中毒", "Poisoned"], ["你在", "You are in"], ["保留", "Keep"], ["你的", "Your"], ["冲锋", "Charge"], ["击败", "Defeat"], ["到达", "Arrive"], ["卡组", "Deck"], ["受到", "Receive"], ["吸血", "Lifesteal"], ["回合", "Round"], ["回复", "Reply"], ["失败", "Failed"], ["张牌", "cards"], ["手下", "Minions"], ["打击", "Strike"], ["开始", "Start"], ["攻击", "Attack"], ["敌人", "Enemy"], ["普通", "Normal"], ["最佳", "Best"], ["格挡", "Block"], ["毒刃", "Poison Blade"], ["毒发", "Poison Trigger"], ["治疗", "Heal"], ["火球", "Fireball"], ["生命", "Lives"], ["目标", "Target"], ["石头", "Stone"], ["结束", "End"], ["继续", "Continue"], ["精英", "Elite"], ["能量", "Energy"], ["获得", "Obtained"], ["跳过", "Skip"], ["选择", "Select"], ["通关", "Level cleared"], ["造成", "Deals"], ["重击", "Heavy Strike"], ["连击", "Combo"], ["逃跑", "Flee"], ["金币", "Coins"], ["铁壁", "Iron wall"], ["个", "items"], ["中", "in"], ["一", "One"], ["人", "People"], ["下", "Down"], ["你", "You"], ["关", "Level"], ["再", "Again"], ["像", "Like"], ["入", "Enter"], ["出", "Out"], ["击", "Hit"], ["分", "pts"], ["功", "Merit"], ["到", "to"], ["命", "Lives"], ["在", "In"], ["合", "Merge"], ["始", "Start"], ["小", "Small"], ["层", "Floor"], ["币", "Coins"], ["张", "cards"], ["戏", "Drama"], ["成", "Success"], ["战", "Battle"], ["打", "Play"], ["挑", "Challenge"], ["开", "Open"], ["日", "Day"], ["新", "New"], ["暗", "Dark"], ["有", "Yes"], ["格", "Grid"], ["束", "bundles"], ["条", "items"], ["次", "times"], ["洞", "Hole"], ["游", "Swim"], ["火", "Fire"], ["点", "Tap"], ["球", "Ball"], ["牌", "Cards"], ["第", "No."], ["等", "Wait"], ["结", "Ending"], ["血", "Blood"], ["跑", "Run"], ["跳", "Jump"], ["过", "Pass"], ["通", "Pass"], ["重", "Heavy"], ["进", "Enter"], ["金", "Gold"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>卡牌地牢</title>
 <style>

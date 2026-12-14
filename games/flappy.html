@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["操作说明：点击/触摸游戏画面、按空格或", "How to Play: Tap/touch the game screen, press Space, or"], ["点击屏幕或按钮重新开始", "Tap the screen or button to restart"], ["小心别撞上管道和地面", "Careful not to hit the pipes or the ground"], ["最高分自动保存在本地", "High score is saved automatically locally"], ["穿过管道缝隙得分", "Score by passing through pipe gaps"], ["新纪录！★", "New Record! ★"], ["键均可扇翅", "Key to flap wings"], ["键扇动翅膀", "Key to flap wings"], ["不错铜翅", "Not bad, bronze wings"], ["传奇金翅", "Legendary Golden Wings"], ["像素小鸟", "Pixel Bird"], ["历史最高", "Highest Ever"], ["操作说明", "How to Play"], ["本局得分", "Score this round"], ["游戏结束", "Game over"], ["点击屏幕", "Tap the screen"], ["重新开始", "Restart"], ["高手银翅", "Master Silverwing"], ["新纪录", "New Record"], ["最高分", "High score"], ["空格键", "Spacebar"], ["得分：", "Score: "], ["不错", "Nice"], ["保存", "Save"], ["小心", "Watch out"], ["屏幕", "Screen"], ["待机", "Standby"], ["得分", "Score"], ["按钮", "Button"], ["开始", "Start"], ["操作", "Controls"], ["最高", "Highest"], ["本局", "This round"], ["点击", "Tap"], ["空格", "Space"], ["结束", "End"], ["纪录", "Record"], ["说明", "Instructions"], ["输入", "Input"], ["上", "Up"], ["下", "Down"], ["像", "Like"], ["入", "Enter"], ["击", "Hit"], ["分", "pts"], ["和", "and"], ["在", "In"], ["块", "Piece"], ["奇", "Odd"], ["始", "Start"], ["小", "Small"], ["天", "Day"], ["待", "Pending"], ["戏", "Drama"], ["或", "Or"], ["按", "Press"], ["开", "Open"], ["时", "Hour"], ["新", "New"], ["格", "Grid"], ["束", "bundles"], ["游", "Swim"], ["点", "Tap"], ["空", "Empty"], ["结", "Ending"], ["素", "Plain"], ["过", "Pass"], ["道", "Way"], ["重", "Heavy"], ["金", "Gold"], ["错", "Wrong"], ["鸟", "Bird"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>像素小鸟</title>
 <style>

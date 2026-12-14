@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["鱼吃饱后慢慢长大，长成成鱼后卖出赚取差价", "Fish grow slowly when fed; sell them once fully grown to earn a profit"], ["提前卖出只能拿折扣价，养成后卖出最划算", "Selling early only gets you a discount price; selling after raising is the best deal"], ["成长速度已翻倍，鱼食按钮可直接喂食", "Growth speed doubled; tap the fish food button to feed directly"], ["鱼缸空了，金币也不够买鱼苗了", "The tank is empty and you don't have enough coins for more fry"], ["金币不足，先卖鱼赚钱吧", "Not enough coins. Sell some fish to earn money first"], ["先去商店买一条鱼苗吧", "Go to the shop and buy a fish fry first"], ["并查看成长与饥饿状态", "and check growth and hunger status"], ["花金币买鱼苗放进鱼缸", "Spend gold coins to buy fish fry and put them in the fish tank"], ["分钟到！金币未达到", " minutes up! Coins below"], ["点击缸中水面撒鱼食", "Tap the water surface in the tank to sprinkle fish food"], ["目标500·5分钟", "Target 500 · 5 minutes"], ["鱼缸满了（最多8条", "Tank is full (max 8 fish"], ["你的总金币达到了", "Your total gold reached"], ["撒太多会被浪费哦", "Sprinkling too much will be wasted"], ["条鱼很饿，快撒食", "fish are hungry, feed them now"], ["超时未达标即失败", "Fail if the target isn't met in time"], ["食物要撒进水里哦", "Sprinkle the food into the water"], ["点击鱼查看信息", "Tap a fish to view its info"], ["饿死了！（饱食", "Starving! (Satiety"], ["500，用时", "500, time used"], ["喂食（1金币", "Feed (1 coin"], ["成长速度：$", "Growth speed: $"], ["注意及时喂食", "Remember to feed on time"], ["点击鱼缸撒食", "Tap the fish tank to feed"], ["粒（-1金币", "grains (-1 gold"], ["饿肚子（饱食", "Hungry (Satiety"], ["0%）持续", "0%) duration"], ["总金币达到", "Total coins reached"], ["梦幻水族箱", "Dream Aquarium"], ["金币不够啦", "Not enough coins"], ["鱼饿肚子时", "When fish are hungry"], ["不会长大", "Won't grow up"], ["关闭商店", "Close shop"], ["养鱼大亨", "Fish Tycoon"], ["养鱼失败", "Fish breeding failed"], ["头顶出现", "Appears above the head"], ["时间到啦", "Time's up!"], ["点击鱼可", "Tap the fish"], ["秒会饿死", "sec or you'll starve"], ["继续畅游", "Keep Exploring"], ["重新开始", "Restart"], ["金币不足", "Insufficient Coins"], ["鱼苗入缸", "Fry added to tank"], ["鱼食每粒", "Per pellet of fish food"], ["🛒买鱼苗", "🛒Buy fish fry"], ["分钟内", " minutes"], ["孔雀鱼", "Guppy"], ["已撒食", "Food scattered"], ["小锦鲤", "Little Lucky Koi"], ["已选中", "Selected"], ["成鱼卖", "Sell adult fish"], ["时间到", "Time's up"], ["神仙鱼", "Angelfish"], ["💰卖出", "💰Sell"], ["🔄重开", "🔄Restart"], ["你的", "Your"], ["关闭", "Close"], ["利润", "Profit"], ["商店", "Shop"], ["喂食", "Feed"], ["失败", "Failed"], ["小鱼", "Small Fish"], ["已选", "Selected"], ["成长", "Growth"], ["成鱼", "Adult fish"], ["按钮", "Button"], ["开始", "Start"], ["时间", "Time"], ["最多", "Max"], ["条鱼", "fish"], ["注意", "Attention"], ["点击", "Tap"], ["玩法", "Gameplay"], ["现价", "Current Price"], ["现有", "Current"], ["状态", "Status"], ["用时", "Time"], ["目标", "Target"], ["继续", "Continue"], ["胜利", "Victory"], ["购买", "Buy"], ["超时", "Time's up"], ["超过", "Exceed"], ["输入", "Input"], ["选中", "Selected"], ["速度", "Speed"], ["重开", "Restart"], ["金币", "Coins"], ["饱食", "Fullness"], ["鱼苗", "Fish Fry"], ["卖出", "Sold "], ["与", "and"], ["中", "in"], ["一", "One"], ["你", "You"], ["关", "Level"], ["内", "Within"], ["入", "Enter"], ["出", "Out"], ["击", "Hit"], ["分", "pts"], ["到", "to"], ["只", "Only"], ["商", "Shang"], ["在", "In"], ["吃", "Eat"], ["始", "Start"], ["小", "Small"], ["层", "Floor"], ["大", "Large"], ["币", "Coins"], ["戏", "Drama"], ["成", "Success"], ["扣", "Deduct"], ["按", "Press"], ["店", "Shop"], ["度", "Degree"], ["开", "Open"], ["时", "Hour"], ["新", "New"], ["有", "Yes"], ["条", "items"], ["来", "rounds"], ["水", "Water"], ["波", "Wave"], ["游", "Swim"], ["点", "Tap"], ["玩", "Play"], ["用", "Use"], ["看", "See"], ["空", "Empty"], ["神", "God"], ["秒", "sec"], ["胜", "Win"], ["要", "Want"], ["花", "Flower"], ["苗", "Sprout"], ["草", "Grass"], ["超", "Super"], ["过", "Pass"], ["速", "Speed"], ["重", "Heavy"], ["进", "Enter"], ["金", "Gold"], ["鱼", "Fish"]];
+var PATS=[[["卖出", "（", "）+", "金币"], ["Sold ", " (", ") for +", " coins"]]];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>梦幻水族箱</title>
 <style>
@@ -293,8 +382,8 @@ function loop(now){
   // ---- 绘制 ----
   const W=g.W,H=g.H;
   let sky=ctx.createLinearGradient(0,0,0,H);
-  sky.addColorStop(0,'#8fd8ff');sky.addColorStop(g.H*0.16/H,'#bdeeff');
-  sky.addColorStop(g.H*0.17/H,'#1e7fb8');sky.addColorStop(1,'#03395c');
+  sky.addColorStop(0,'#8fd8ff');sky.addColorStop(0.16,'#bdeeff');
+  sky.addColorStop(0.17,'#1e7fb8');sky.addColorStop(1,'#03395c');
   ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
   // 水面波光
   ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=2;ctx.beginPath();

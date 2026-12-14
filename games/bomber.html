@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["过关。别被自己的爆炸炸到，也别撞上敌人", "Level cleared. Don't get hit by your own explosions or collide with enemies"], ["点“开始游戏”，炸开砖墙找钥匙", "Tap \"Start Game\" and blast the brick wall to find the key"], ["大门还锁着：先消灭剩下的", "The main gate is still locked: eliminate the remaining ones first"], ["放炸弹。炸开砖墙找钥匙", "Place bombs. Blast through brick walls to find the key"], ["炸掉一只敌人！还剩", "Blew up an enemy! Remaining:"], ["被自己的炸弹炸到了", "Hit by your own bomb"], ["🗝️，消灭所有敌人", "🗝️, eliminate all enemies"], ["🚪（敌人清完才能进", "🚪 (Enter only after all enemies are cleared"], ["只敌人，再进大门", "enemies, then enter the gate"], ["拿到钥匙！去大门", "Got the key! Head to the gate"], ["操作说明：方向键", "How to Play: Arrow keys"], ["条命，已回到起点", "lives, back to the start"], ["全部通关！总分", "All levels cleared! Total score"], ["游戏结束！总分", "Game over! Total score"], ["炸开砖墙找钥匙", "Blast the brick wall to find the key"], ["砖墙后露出大门", "A door appears behind the brick wall"], ["砖墙后露出钥匙", "A key appears behind the brick wall"], ["移动，空格或点", "Move, Space or tap"], ["过关！+500", "Level Cleared! +500"], ["需要先找到钥匙", "You need to find the key first"], ["👾，再踩进大门", "👾, then step into the gate"], ["移动，空格", "Move, Space"], ["🗝️已拿到", "🗝️Obtained"], ["🗝️，消灭", "🗝️, eliminate"], ["分，总分", "points, total score"], ["开始游戏", "Start Game"], ["撞上敌人", "Hit an enemy"], ["操作说明", "How to Play"], ["游戏结束", "Game over"], ["炸弹超人", "Bomberman"], ["重开本关", "Restart This Level"], ["下一关", "Next Level"], ["只敌人", "enemies"], ["方向键", "Arrow keys"], ["未找到", "Not found"], ["全部", "All"], ["分数", "Score"], ["总分", "Total Score"], ["开始", "Start"], ["操作", "Controls"], ["敌人", "Enemy"], ["条命", "lives"], ["炸弹", "Bomb"], ["移动", "Move"], ["空格", "Space"], ["结束", "End"], ["说明", "Instructions"], ["过关", "Level Cleared"], ["通关", "Level cleared"], ["重开", "Restart"], ["还剩", "Remaining"], ["钥匙", "Key"], ["一", "One"], ["上", "Up"], ["人", "People"], ["下", "Down"], ["关", "Level"], ["再", "Again"], ["出", "Out"], ["分", "pts"], ["到", "to"], ["只", "Only"], ["命", "Lives"], ["始", "Start"], ["大", "Large"], ["戏", "Drama"], ["或", "Or"], ["开", "Open"], ["有", "Yes"], ["格", "Grid"], ["束", "bundles"], ["条", "items"], ["游", "Swim"], ["点", "Tap"], ["砖", "Brick"], ["空", "Empty"], ["第", "No."], ["结", "Ending"], ["要", "Want"], ["超", "Super"], ["过", "Pass"], ["通", "Pass"], ["重", "Heavy"], ["进", "Enter"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>炸弹超人</title>
 <style>

@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["操作说明：点击两张相同的麻将牌，如果它们之间的连线拐弯不超过", "How to Play: Tap two identical mahjong tiles; if the line between them turns no more than"], ["对牌即通关；无路可走时点“洗牌”，卡住了点“提示”", "Match pairs to win; tap \"Shuffle\" when stuck with no moves, tap \"Hint\" when stuck"], ["次（可绕过棋盘外围），就能消除。180", "times (can go around the outside of the board) to clear. 180"], ["开始！找一对相同的牌点掉它们", "Start! Find a pair of matching cards and tap them"], ["没有可消除的对子，先洗牌吧", "No matching pairs left; shuffle first"], ["消除！无路可走，已自动洗牌", "Match! No moves left, auto-shuffled"], ["两张牌不一样，换一对试试", "The two cards don't match, try another pair"], ["点开始，先找一对相同的牌", "Tap Start, then find a matching pair first"], ["通关！全部消除，时间奖励", "Level cleared! All cleared, time bonus"], ["这两张连不上（拐弯超过", "These two can't connect (turn exceeds"], ["提示：这两张可以消", "Tip: These two can be matched"], ["再点一张相同的牌", "Tap another matching card"], ["次），换一对试试", "times), try another pair"], ["消除！+100", "Match! +100"], ["对，下次再战", "Right, next time we'll fight again"], ["时间到！还剩", "Time's up! Remaining:"], ["秒内消除全部", "Clear all within sec"], ["已洗牌（剩", "Shuffled (remaining"], ["麻将连连看", "Mahjong Link"], ["开始游戏", "Start Game"], ["提示（3", "Hint (3"], ["操作说明", "How to Play"], ["时间奖励", "Time Bonus"], ["最好成绩", "Best score"], ["洗牌（3", "Shuffle (3"], ["重开一局", "Start a New Round"], ["倒计时", "Countdown"], ["时间到", "Time's up"], ["之间", "between"], ["全部", "All"], ["剩余", "Remaining"], ["已选", "Selected"], ["张牌", "cards"], ["得分", "Score"], ["开始", "Start"], ["提示", "Hint"], ["操作", "Controls"], ["时间", "Time"], ["洗牌", "Shuffle"], ["点击", "Tap"], ["目标", "Target"], ["空地", "Empty lot"], ["说明", "Instructions"], ["超过", "Exceed"], ["通关", "Level cleared"], ["重开", "Restart"], ["还剩", "Remaining"], ["两", "Two"], ["中", "in"], ["一", "One"], ["上", "Up"], ["下", "Down"], ["关", "Level"], ["内", "Within"], ["再", "Again"], ["入", "Enter"], ["击", "Hit"], ["分", "pts"], ["到", "to"], ["命", "Lives"], ["在", "In"], ["好", "Good"], ["始", "Start"], ["对", "Correct"], ["张", "cards"], ["戏", "Drama"], ["成", "Success"], ["战", "Battle"], ["开", "Open"], ["无", "None"], ["时", "Hour"], ["是", "Yes"], ["有", "Yes"], ["格", "Grid"], ["条", "items"], ["次", "times"], ["步", "steps"], ["游", "Swim"], ["点", "Tap"], ["牌", "Cards"], ["看", "See"], ["空", "Empty"], ["秒", "sec"], ["超", "Super"], ["过", "Pass"], ["通", "Pass"], ["重", "Heavy"], ["进", "Enter"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>麻将连连看</title>
 <style>
