@@ -75,7 +75,17 @@
                   padding: 1px 6px; border-radius: 999px; font-weight: bold; }
   .cell .stock { position: absolute; top: 6px; left: 8px; font-size: 10px; color: #ffd98a; }
   /* ===== player ===== */
-  #playerWrap { display: none; width: min(720px, 96vw); margin-top: 22px; text-align: center; }
+  #playerWrap { display: none; position: fixed; inset: 0; z-index: 80; background: rgba(4,26,17,.96);
+                padding: 14px 10px; overflow-y: auto; text-align: center; }
+  #playerInner { width: min(720px, 96vw); margin: 0 auto; }
+  #playerFrame { height: min(72vh, 620px) !important; }
+  .filters { display: flex; gap: 8px; margin: 4px 0 12px; flex-wrap: wrap; justify-content: center; }
+  .filters button, .pager button { background: #14532d; color: #ffd98a; border: 2px solid #2f6b4f;
+    border-radius: 999px; padding: 5px 16px; font-weight: bold; cursor: pointer; }
+  .filters button.on { background: #ffd23e; color: #7a2d00; border-color: #ffd23e; }
+  .pager { display: flex; gap: 6px; align-items: center; margin: 14px 0 4px; flex-wrap: wrap; justify-content: center; }
+  .pager button.on { background: #ffd23e; color: #7a2d00; border-color: #ffd23e; }
+  .pager button:disabled { opacity: .4; cursor: default; }
   #playerBar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;
                flex-wrap: wrap; gap: 8px; }
   #playerTitle { font-size: 17px; font-weight: bold; color: #ffd98a; }
@@ -117,13 +127,15 @@
   </div>
 
   <h2 id="shelfTitle">📚 我的图鉴</h2>
+  <div class="filters" id="filters"></div>
   <div id="shelf"></div>
+  <div class="pager" id="pager"></div>
 
-  <div id="playerWrap">
+  <div id="playerWrap"><div id="playerInner">
     <div id="challengeBanner"></div>
     <div id="playerBar"><span id="playerTitle"></span><span><button id="shareBtn">🔗 分享挑战</button><button id="closePlayer">✖ 关闭游戏</button></span></div>
     <iframe id="playerFrame" sandbox="allow-scripts allow-same-origin"></iframe>
-  </div>
+  </div></div>
 
 <script src="games/manifest.js"></script>
 <script>
@@ -140,6 +152,9 @@ let cookies = parseInt(localStorage.getItem('gacha_cookies') || '0');
 let pending = null;
 let currentGame = null;
 let challenge = null; // {game, score|null}
+let shelfFilter = 'all';
+let shelfPage = 0;
+const PAGE_SIZE = 24;
 const I18N = {
   zh: { title:'🎄 圣诞扭蛋机', docTitle:'🎄 圣诞扭蛋机 · Christmas Gacha Machine',
     sub:'圣诞限定 · 抽到什么全看手气 · 集齐 106 款成就不凡', pull:'扭 一 颗',
@@ -151,7 +166,7 @@ const I18N = {
     isNew:'🎉 新游戏加入图鉴！', dup:'重复啦，补偿 🍪+1', play:'▶ 开始玩',
     hintNew:'好手气！继续扭，集齐图鉴！', hintRetry:'再接再厉，传说款在等你！',
     challengeScore:(t,sc)=>`🏆 有人在《${t}》拿了 ${sc} 分，你能超过吗？`,
-    challengePlain:t=>`🏆 有人挑战你玩《${t}》，来试试！`, langBtn:'EN' },
+    challengePlain:t=>`🏆 有人挑战你玩《${t}》，来试试！`, langBtn:'EN', fAll:'全部', fOwned:'已收集', fLocked:'未收集', prev:'‹ 上一页', next:'下一页 ›' },
   en: { title:'🎄 Christmas Gacha Machine', docTitle:'🎄 Christmas Gacha Machine · 圣诞扭蛋机',
     sub:'Christmas edition · 106 mini-games · luck decides your pull', pull:'Pull!',
     hint0:'Tap the button and a capsule drops!', shelf:'📚 My Collection', close:'✖ Close', share:'🔗 Share challenge',
@@ -162,7 +177,7 @@ const I18N = {
     isNew:'🎉 New game added to your collection!', dup:'Duplicate! 🍪+1 compensation', play:'▶ Play',
     hintNew:'Great luck! Keep pulling to complete the collection!', hintRetry:'Keep going — a Legendary awaits!',
     challengeScore:(t,sc)=>`🏆 Someone scored ${sc} in "${t}". Can you beat it?`,
-    challengePlain:t=>`🏆 Someone challenged you to play "${t}". Give it a try!`, langBtn:'中文' },
+    challengePlain:t=>`🏆 Someone challenged you to play "${t}". Give it a try!`, langBtn:'中文', fAll:'All', fOwned:'Owned', fLocked:'Locked', prev:'‹ Prev', next:'Next ›' },
 };
 let lang = localStorage.getItem('gacha_lang') || ((navigator.language||'').toLowerCase().startsWith('en') ? 'en' : 'zh');
 if (lang !== 'en' && lang !== 'zh') lang = 'zh';
@@ -203,7 +218,18 @@ function renderStats() {
 }
 function renderShelf() {
   const shelf = $('shelf'); shelf.innerHTML = '';
-  games.forEach(g => {
+  const filters = $('filters'); filters.innerHTML = '';
+  [['all', T().fAll], ['owned', T().fOwned], ['locked', T().fLocked]].forEach(([k, label]) => {
+    const b = document.createElement('button');
+    b.textContent = label; b.className = shelfFilter === k ? 'on' : '';
+    b.onclick = () => { shelfFilter = k; shelfPage = 0; renderShelf(); };
+    filters.appendChild(b);
+  });
+  const list = games.filter(g => shelfFilter === 'all' ||
+    (shelfFilter === 'owned' ? collection.includes(g.id) : !collection.includes(g.id)));
+  const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  if (shelfPage >= pages) shelfPage = pages - 1;
+  list.slice(shelfPage * PAGE_SIZE, (shelfPage + 1) * PAGE_SIZE).forEach(g => {
     const owned = collection.includes(g.id);
     const cell = document.createElement('div');
     cell.className = 'cell b-' + g.rarity + (owned ? ' owned' : ' locked');
@@ -211,11 +237,27 @@ function renderShelf() {
     if (!g.ready) inner += `<div class="stock">${T().stock}</div>`;
     inner += `<div class="name">${owned ? titleOf(g) : (g.ready ? T().unknown : titleOf(g))}</div>`;
     inner += `<div class="tag rarity r-${g.rarity}">${T().rarity[g.rarity]}</div>`;
-    if (owned && !g._seen) inner += '';
     cell.innerHTML = inner;
     if (owned && g.ready) cell.onclick = () => playGame(g);
     shelf.appendChild(cell);
   });
+  const pager = $('pager'); pager.innerHTML = '';
+  if (pages > 1) {
+    const prev = document.createElement('button');
+    prev.textContent = T().prev; prev.disabled = shelfPage === 0;
+    prev.onclick = () => { shelfPage--; renderShelf(); $('shelfTitle').scrollIntoView({behavior:'smooth'}); };
+    pager.appendChild(prev);
+    for (let i = 0; i < pages; i++) {
+      const b = document.createElement('button');
+      b.textContent = i + 1; b.className = i === shelfPage ? 'on' : '';
+      b.onclick = () => { shelfPage = i; renderShelf(); $('shelfTitle').scrollIntoView({behavior:'smooth'}); };
+      pager.appendChild(b);
+    }
+    const next = document.createElement('button');
+    next.textContent = T().next; next.disabled = shelfPage >= pages - 1;
+    next.onclick = () => { shelfPage++; renderShelf(); $('shelfTitle').scrollIntoView({behavior:'smooth'}); };
+    pager.appendChild(next);
+  }
 }
 function renderAll() { renderDome(); renderStats(); renderShelf(); }
 
@@ -274,9 +316,10 @@ function playGame(g) {
   $('playerTitle').textContent = g.emoji + ' ' + titleOf(g);
   $('playerFrame').src = g.file;
   $('playerWrap').style.display = 'block';
-  $('playerWrap').scrollIntoView({ behavior: 'smooth' });
+  document.body.style.overflow = 'hidden';
 }
 $('closePlayer').onclick = () => { $('playerWrap').style.display = 'none'; $('playerFrame').src = 'about:blank';
+  document.body.style.overflow = '';
   $('challengeBanner').style.display = 'none'; challenge = null; currentGame = null; };
 
 function renderChallenge() {
