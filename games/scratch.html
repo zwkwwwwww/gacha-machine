@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["操作说明：点击「购买彩票」花费100金币开始一局。用鼠标拖动或手指滑动在每个格子上刮开银色涂层， reveal 底下的奖品图。刮开全部格子或点击「全部刮开」（花费20金币）后自动判定：任意图出现3次及以上即中奖，奖金按最高价值图计算。触屏可直接滑动刮开。奖金期望约62金币/张，小奖多、大奖少，长期玩会亏，别上头。「重置游戏」只清空当前票面，不补金币，还要花200金币——金币花光就是破产，没有免费补给。", "How to play: Tap \"Buy Ticket\" to spend 100 coins and start a round. Drag with your mouse or swipe with your finger to scratch the silver coating off each cell and reveal the prize picture underneath. Scratch every cell, or tap \"Scratch All\" (20 coins), to settle: any picture appearing 3+ times wins, paid by the highest-value picture. Expected payout is about 62 coins per ticket — small prizes are common, big ones rare, and you will lose over time, so don't chase it. \"Reset\" only clears the current ticket, costs 200 coins, and gives no coins back — run out and you're bankrupt, no free refills."], ["操作说明：点击「购买彩票」花费100金币开始一局。用鼠标拖动或手指滑动在每个格子上刮开银色涂层", "How to Play: Tap \"Buy Ticket\" to spend 100 coins and start a round. Drag with your mouse or swipe with your finger to scratch off the silver coating on each cell"], ["刮开涂层，揭示奖品，三个相同图得大奖", "Scratch the coating to reveal prizes; three matching symbols win the grand prize"], ["20，无法全部刮开，请手动刮", "20, cannot be fully scratched, please scratch manually"], ["金币不足，已破产！连重置的", "Not enough coins. Bankrupt! Even the reset"], ["金币，票面已清空（不补金币", "Coins, ticket cleared (no coin refund"], ["100，买不起票了，可花", "100, can't afford a ticket, you can spend"], ["200，无法重置，已破产", "200, cannot reset, already bankrupt"], ["1000，买票开刮吧", "1000, buy a ticket and start scratching"], ["新票已购买，开始刮吧", "New Ticket Purchased, Start Scratching"], ["重置游戏（200金币", "Reset Game (200 Coins"], ["全部刮开（20金币", "Scratch all (20 coins"], ["未中奖，再试一次", "No prize, try again"], ["游戏已重置，花费", "Game reset, cost"], ["金币重置清空票面", "Coins reset to clear the ticket"], ["×3+，获得", "×3+, obtained"], ["金币都没有了", "No coins left"], ["幸运刮刮乐", "Lucky Scratch Card"], ["初始金币", "Initial coins"], ["手指滑动", "Swipe with your finger"], ["操作说明", "How to Play"], ["购买彩票", "Buy a lottery ticket"], ["金币不足", "Insufficient Coins"], ["中奖", "Prize won"], ["免费", "Free"], ["全部", "All"], ["已刮", "Scratched"], ["手指", "Finger"], ["开始", "Start"], ["操作", "Controls"], ["最高", "Highest"], ["清空", "Clear"], ["点击", "Tap"], ["票价", "Ticket price"], ["触屏", "Touchscreen"], ["说明", "Instructions"], ["花费", "Cost"], ["获得", "Obtained"], ["购买", "Buy"], ["金币", "Coins"], ["鼠标", "Mouse"], ["个", "items"], ["中", "in"], ["一", "One"], ["三", "Three"], ["上", "Up"], ["下", "Down"], ["再", "Again"], ["出", "Out"], ["击", "Hit"], ["刮", "Scratch"], ["只", "Only"], ["在", "In"], ["始", "Start"], ["小", "Small"], ["层", "Floor"], ["大", "Large"], ["币", "Coins"], ["张", "cards"], ["戏", "Drama"], ["或", "Or"], ["扣", "Deduct"], ["按", "Press"], ["开", "Open"], ["无", "None"], ["新", "New"], ["是", "Yes"], ["有", "Yes"], ["格", "Grid"], ["次", "times"], ["游", "Swim"], ["点", "Tap"], ["玩", "Play"], ["用", "Use"], ["空", "Empty"], ["要", "Want"], ["花", "Flower"], ["重", "Heavy"], ["金", "Gold"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>幸运刮刮乐</title>
 <style>

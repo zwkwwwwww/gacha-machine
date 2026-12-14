@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["别灰心！重点看：相邻两项的差、差是否成等差、是否隔项递增", "Don't give up! Focus on: the difference between adjacent terms, whether the differences form an arithmetic sequence, and whether every other term increases"], ["答错不扣分但会显示规律讲解。手机可直接点选，桌面可按", "Wrong answers don't deduct points but show a pattern explanation. Tap to select on mobile, press on desktop"], ["不错哦！注意看差值和倍率的规律，能更稳", "Nice! Watch the pattern of differences and multipliers to stay steadier"], ["基础还行，多练几局找出常见规律套路吧", "Decent foundation, play a few more rounds to find common patterns and strategies"], ["…（每两项一组，组内分别加", "... (grouped in pairs, add within each pair "], ["处粗心，再练一局就满分啦", "Careless mistake, one more round and you'll get a perfect score"], ["满分附近的表现！最高连对", "Near-perfect performance! Best streak"], ["²，依次是连续整数的平方", "², in sequence they are squares of consecutive integers"], ["³，依次是连续整数的立方", "³, in sequence they are cubes of consecutive integers"], ["+5（差值本身构成等差", "+5 (the differences themselves form an arithmetic sequence"], ["个数之间的关系，选出", "relationship between the numbers, then choose"], ["；第2、4、6项每次", "; the 2nd, 4th, 6th terms each time "], ["第1、3、5项每次", "Items 1, 3, and 5 each time"], ["题，规律张口就来", "questions, spot the pattern in a snap"], ["²+1，依次类推", "²+1, and so on"], ["全站无外部资源", "No external resources site-wide"], ["支持键盘与触屏", "Supports keyboard and touch"], ["递增的数（依次", "Increasing numbers (in order"], ["，每一项都加上", ", added to every term"], ["每题随机生成", "Randomly generated each question"], ["相邻差依次为", "Adjacent differences, in order:"], ["非常棒！只有", "Excellent! Only"], ["…，每次增加", "..., increasing by "], ["前两项之和（", "Sum of the previous two items ("], ["（小数每次加", " (decimals increase by "], ["，每一项乘以", ", multiply every term by "], ["找规律数列", "Number Sequence Patterns"], ["无外部资源", "No external resources"], ["斐波那契型", "Fibonacci Type"], ["正确答案是", "The correct answer is"], ["…；偶数位", "...; even positions"], ["，依次变化", ", changing in sequence"], ["三角数型", "Triangular number pattern"], ["交替数列", "Alternating sequence"], ["下一个数", "Next number"], ["倍增递推", "Doubling Recurrence"], ["倍数等差", "Multiple Arithmetic Sequence"], ["再来一局", "Play again"], ["回答正确", "Correct Answer"], ["回答错误", "Wrong Answer"], ["平方变式", "Square Variant"], ["平方数列", "Square Sequence"], ["数列高手", "Sequence Master"], ["斐波那契", "Fibonacci"], ["最高连对", "Longest streak"], ["查看成绩", "View results"], ["正确答案", "Correct answer"], ["渐入佳境", "Getting better"], ["用时/题", "Time/Question"], ["立方数列", "Cube Number Sequence"], ["等差数列", "Arithmetic Sequence"], ["等待作答", "Waiting for answer"], ["等比数列", "Geometric sequence"], ["继续加油", "Keep it up"], ["覆盖等差", "Cover the arithmetic sequence"], ["观察前面", "Observe ahead"], ["规律大师", "Pattern Master"], ["规律新手", "Pattern Rookie"], ["递推数列", "Recursive sequence"], ["连击奖励", "Combo Reward"], ["连对额外", "Consecutive pairs extra"], ["隔项递增", "Increment every other item"], ["下一个", "Next"], ["下一题", "Next Question"], ["位数字", "digits"], ["前一项", "Previous item"], ["后一项", "Next item"], ["奇数位", "Odd positions"], ["满分约", "Perfect score is about"], ["等规律", "Find the pattern"], ["答对得", "Correct answer earns"], ["选项A", "Option A"], ["选项B", "Option B"], ["选项C", "Option C"], ["选项D", "Option D"], ["个数", "numbers"], ["之间", "between"], ["交替", "Alternate"], ["不错", "Nice"], ["倍率", "Multiplier"], ["偶数", "Even Number"], ["公差", "Common difference"], ["公比", "Common ratio"], ["分数", "Score"], ["回答", "Answer"], ["奇数", "Odd number"], ["大师", "Master"], ["平方", "Square"], ["得分", "Score"], ["手机", "Mobile phone"], ["找出", "Find"], ["提示", "Hint"], ["数字", "Numbers"], ["最高", "Highest"], ["本题", "This question"], ["正确", "Correct"], ["注意", "Attention"], ["玩法", "Gameplay"], ["状态", "Status"], ["用时", "Time"], ["相邻", "Adjacent"], ["立方", "Cube"], ["等比", "Geometric ratio"], ["答对", "Correct"], ["答错", "Wrong"], ["继续", "Continue"], ["观察", "Observe"], ["规律", "Pattern"], ["触屏", "Touchscreen"], ["评级", "Rating"], ["请问", "May I ask"], ["递推", "Recurrence"], ["这是", "This is"], ["连击", "Combo"], ["连对", "Consecutive Pairs"], ["错误", "Error"], ["随机", "Random"], ["隔项", "Every Other"], ["题目", "Question"], ["额外", "Extra"], ["键盘", "Keyboard"], ["型：", "Type: "], ["与", "and"], ["两", "Two"], ["个", "items"], ["一", "One"], ["三", "Three"], ["上", "Up"], ["下", "Down"], ["位", "digit"], ["偶", "Even"], ["共", "Total"], ["关", "Level"], ["内", "Within"], ["再", "Again"], ["入", "Enter"], ["出", "Out"], ["击", "Hit"], ["分", "pts"], ["只", "Only"], ["和", "and"], ["合", "Merge"], ["奇", "Odd"], ["对", "Correct"], ["小", "Small"], ["大", "Large"], ["平", "Flat"], ["张", "cards"], ["待", "Pending"], ["成", "Success"], ["或", "Or"], ["扣", "Deduct"], ["把", "Put"], ["按", "Press"], ["无", "None"], ["时", "Hour"], ["新", "New"], ["是", "Yes"], ["有", "Yes"], ["来", "rounds"], ["比", "Ratio"], ["次", "times"], ["正", "Positive"], ["波", "Wave"], ["点", "Tap"], ["玩", "Play"], ["用", "Use"], ["看", "See"], ["稳", "Steady"], ["立", "Stand"], ["第", "No."], ["等", "Wait"], ["规", "Rule"], ["重", "Heavy"], ["近", "Near"], ["进", "Enter"], ["错", "Wrong"], ["题", "questions"]];
+var PATS=[[["", "…；偶数位"], ["", "...; even positions"]], [["", "…（每两项一组，组内分别加"], ["", "... (grouped in pairs, add within each pair"]], [["", "…，每次增加"], ["", "..., increasing by each time"]], [["", "（小数每次加"], ["", " (decimals increase by each time"]], [["", "，每一项都加上"], ["", ", added to every term"]], [["", "，每一项乘以"], ["", ", multiply every term by"]], [["", "²+1，依次类推"], ["", "²+1, and so on"]], [["", "²，依次是连续整数的平方"], ["", "², in sequence they are squares of consecutive integers"]], [["", "³，依次是连续整数的立方"], ["", "³, in sequence they are cubes of consecutive integers"]], [["+", "；第2、4、6项每次"], ["+", "; the 2nd, 4th, 6th terms each time"]], [["型：", "=", "×", "，", "=", "×", "，依次变化"], ["Type: ", "=", "×", ", ", "=", "×", ", changing in sequence"]]];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>找规律数列</title>
 <style>

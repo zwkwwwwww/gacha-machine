@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["偷偷告诉你：黄色放大那个就是答案！还剩", "Let me tell you a secret: the yellow zoomed-in one is the answer! Remaining"], ["点击唯一不同的那个表情即可过关", "Tap the only different emoji to pass the level"], ["不一样的表情！点击它即可过关", "A different expression! Click it to pass"], ["关，格子会更多、时间会更短哦", "Level, there will be more tiles and less time"], ["每过一关，格子变多、时间变短", "Each level passed adds more tiles and less time"], ["位置已打乱，答案还在里面哦", "Positions have been shuffled, but the answer is still in there"], ["次）；「打乱」重排位置", "times); \"Shuffle\" rearranges positions"], ["一格一格相同的表情里", "Among identical emojis, one by one"], ["直接点格子；「偷看", "Tap a tile directly; \"Peek\""], ["「偷看」高亮答案", "\"Peek\" at highlighted answer"], ["不一样的表情！第", "A different expression! No."], ["关卡×20；点错", "Level ×20; wrong tap"], ["打乱」按钮在下方", "The \"Shuffle\" button is below"], ["开始/重开，数字", "Start/Restart, Number"], ["藏着一个不一样的", "Hiding a different"], ["剩余秒数×10", "Remaining seconds ×10"], ["正确答案已高亮", "Correct answer highlighted"], ["限时把它找出来", "Find it within the time limit"], ["数字键1-9", "Number Keys 1-9"], ["偷看(3次", "Peek (3 times"], ["开始/重开", "Start/Restart"], ["继续挑战第", "Continue to Challenge Level"], ["重开(空格", "Restart (space"], ["关卡奖励", "Level rewards"], ["剩余时间", "Time remaining"], ["到达关卡", "Reach level"], ["唯一一个", "The only one"], ["当前得分", "Current Score"], ["开始游戏", "Start Game"], ["时间奖励", "Time Bonus"], ["最终得分", "Final score"], ["本关用时", "Level time"], ["本次得分", "Score this time"], ["格，限时", "Grid, time limit"], ["正确答案", "Correct answer"], ["秒（每局", "seconds (per round"], ["继续本关", "Continue This Level"], ["过关得分", "Level Clear Score"], ["选格，P", "Pick a cell, P"], ["重开游戏", "Restart Game"], ["限时挑刺", "Limited-Time Spot the Difference"], ["下一关", "Next Level"], ["关通过", "Level passed"], ["剩余秒", "Seconds remaining"], ["找不同", "Spot the Difference"], ["时间到", "Time's up"], ["数字键", "Number Keys"], ["最高分", "High score"], ["次偷看", "times peeked"], ["保留", "Keep"], ["偷看", "Peek"], ["关卡", "Level"], ["剩余", "Remaining"], ["到达", "Arrive"], ["得分", "Score"], ["手机", "Mobile phone"], ["打乱", "Shuffle"], ["找出", "Find"], ["按钮", "Button"], ["开始", "Start"], ["放大", "Zoom in"], ["时间", "Time"], ["数字", "Numbers"], ["最高", "Highest"], ["正确", "Correct"], ["点击", "Tap"], ["用时", "Time"], ["目标", "Target"], ["空格", "Space"], ["继续", "Continue"], ["计分", "Score"], ["说明", "Instructions"], ["过关", "Level Cleared"], ["选中", "Selected"], ["选格", "Pick a cell"], ["通过", "Pass"], ["道具", "Item"], ["重开", "Restart"], ["还剩", "Remaining"], ["迷阵", "Maze"], ["难度", "Difficulty"], ["黄色", "Yellow"], ["键盘", "Keyboard"], ["限时", "Time Limit"], ["与", "and"], ["个", "items"], ["中", "in"], ["一", "One"], ["下", "Down"], ["位", "digit"], ["你", "You"], ["关", "Level"], ["出", "Out"], ["击", "Hit"], ["分", "pts"], ["到", "to"], ["在", "In"], ["始", "Start"], ["大", "Large"], ["戏", "Drama"], ["战", "Battle"], ["打", "Play"], ["把", "Put"], ["按", "Press"], ["挑", "Challenge"], ["度", "Degree"], ["开", "Open"], ["时", "Hour"], ["是", "Yes"], ["格", "Grid"], ["来", "rounds"], ["次", "times"], ["正", "Positive"], ["游", "Swim"], ["点", "Tap"], ["用", "Use"], ["看", "See"], ["空", "Empty"], ["第", "No."], ["秒", "sec"], ["过", "Pass"], ["通", "Pass"], ["速", "Speed"], ["道", "Way"], ["重", "Heavy"], ["迷", "Maze"], ["错", "Wrong"], ["黄", "Yellow"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>找不同 · Emoji 迷阵</title>
 <style>

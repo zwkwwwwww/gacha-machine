@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["自由弹奏模式：随便按！每弹一个音得", "Free play mode: press anything! Earn for each note played"], ["跟弹模式：按提示弹出正确的音（准了", "Follow-along mode: Play the correct note as prompted (accurate"], ["分并累计连击）。可先点「👂", "pts and build combos). You can first tap \"👂"], ["分，连击有额外加分。🎹", "points, combos earn bonus points. 🎹"], ["点击琴键发声，支持键盘", "Tap the piano keys to play sound; keyboard supported"], ["太棒了，小小钢琴家", "Awesome, little pianist"], ["已重开，尽情弹奏吧", "Restarted, play freely"], ["弹错啦！下一个音是", "Wrong note! The next note is"], ["茉莉花(片段", "Jasmine (Excerpt"], ["小小钢琴家", "Little Pianist"], ["试听示范」", "Listen to the demo\""], ["最高连击：", "Max combo: "], ["再来一次", "Try again"], ["完美演奏", "Perfect Performance"], ["得分：0", "Score: 0"], ["提示亮起", "Hint Lit Up"], ["播放跟弹", "Play Along"], ["最高连击", "Max combo"], ["正确音符", "Correct note"], ["演奏完成", "Performance complete"], ["生日快乐", "Happy birthday"], ["继续加油", "Keep it up"], ["自由弹奏", "Free play"], ["触屏按钮", "Touchscreen buttons"], ["试听示范", "Listen to the demo"], ["跟弹模式", "Follow-along mode"], ["进度：0", "Progress: 0"], ["连击：0", "Combo: 0"], ["上一首", "Previous"], ["下一个", "Next"], ["下一首", "Next Song"], ["不错~", "Nice~"], ["小星星", "Little Star"], ["欢乐颂", "Ode to Joy"], ["演奏中", "Performing"], ["示范中", "Demonstrating"], ["音符数", "Note count"], ["得分：", "Score: "], ["一首", "A song"], ["不错", "Nice"], ["低音", "Bass"], ["停止", "Stop"], ["关闭", "Close"], ["加分", "Bonus points"], ["完成", "Complete"], ["完美", "Perfect"], ["屏幕", "Screen"], ["弹奏", "Play"], ["很棒", "Awesome"], ["得分", "Score"], ["按钮", "Button"], ["开始", "Start"], ["提示", "Hint"], ["星星", "Star"], ["曲目", "Track"], ["最高", "Highest"], ["模式", "Mode"], ["正确", "Correct"], ["点击", "Tap"], ["状态", "Status"], ["目标", "Target"], ["结束", "End"], ["继续", "Continue"], ["触屏", "Touchscreen"], ["计分", "Score"], ["评级", "Rating"], ["跳过", "Skip"], ["输入", "Input"], ["重开", "Restart"], ["进度", "Progress"], ["连击", "Combo"], ["额外", "Extra"], ["高音", "Treble"], ["键盘", "Keyboard"], ["个", "items"], ["中", "in"], ["一", "One"], ["上", "Up"], ["二", "Two"], ["下", "Down"], ["从", "From"], ["位", "digit"], ["停", "Stop"], ["关", "Level"], ["再", "Again"], ["入", "Enter"], ["出", "Out"], ["击", "Hit"], ["分", "pts"], ["只", "Only"], ["在", "In"], ["名", "(unit of count)"], ["始", "Start"], ["小", "Small"], ["平", "Flat"], ["戏", "Drama"], ["成", "Success"], ["按", "Press"], ["度", "Degree"], ["开", "Open"], ["无", "None"], ["日", "Day"], ["时", "Hour"], ["是", "Yes"], ["有", "Yes"], ["束", "bundles"], ["来", "rounds"], ["次", "times"], ["正", "Positive"], ["波", "Wave"], ["游", "Swim"], ["点", "Tap"], ["用", "Use"], ["白", "White"], ["第", "No."], ["结", "Ending"], ["要", "Want"], ["花", "Flower"], ["跳", "Jump"], ["过", "Pass"], ["重", "Heavy"], ["进", "Enter"], ["错", "Wrong"], ["黑", "Black"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>小小钢琴家</title>
 <style>

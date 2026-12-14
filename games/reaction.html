@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["最好成绩保存在浏览器本地（localStorage），刷新页面也不会丢", "Best score is saved locally in your browser (localStorage) and won't be lost on refresh"], ["系统会记录你从变绿到点击的毫秒数", "The system records the milliseconds from when it turns green to when you click"], ["还没变绿就点击了，本局成绩作废", "You tapped before it turned green—this round's score is void"], ["点击「开始挑战」后，屏幕会在", "After tapping \"Start Challenge\", the screen will"], ["优秀、&lt;420ms", "Excellent, &lt;420ms"], ["抢跑（未变绿就点击）会判", "Jumping the gun (clicking before green) counts as"], ["极速、&lt;220ms", "Top speed, &lt;220ms"], ["评级：&lt;150ms", "Rating: &lt;150ms"], ["良好、&lt;600ms", "Good, &lt;600ms"], ["超神、&lt;300ms", "Godlike, &lt;300ms"], ["手速与专注力的终极测试", "The ultimate test of speed and focus"], ["新纪录！刷新了最好成绩", "New record! Best score beaten"], ["别急，等它变绿再点", "Don't rush, wait for it to turn green before tapping"], ["合格、≥600ms", "Pass, ≥600ms"], ["屏幕变绿时立刻点击", "Click immediately when the screen turns green"], ["点击越快，成绩越好", "The faster you tap, the better your score"], ["抢跑会被判犯规哦", "Jumping the gun counts as a foul!"], ["之间由深蓝变为", "changes from dark blue to"], ["本局成绩作废", "This round's result is void"], ["立刻点击屏幕", "Tap the screen immediately"], ["反应大考验", "Reaction Challenge"], ["点击「开始", "Tap \"Start"], ["空格/回车", "Space/Enter"], ["历史最佳", "Best Ever"], ["变绿瞬间", "The moment it turns green"], ["挑战次数", "Challenge attempts"], ["开始挑战", "Start Challenge"], ["最好成绩", "Best score"], ["本局成绩", "Result this round"], ["点击屏幕", "Tap the screen"], ["点击开始", "Tap to start"], ["玩法说明", "How to Play"], ["新纪录", "New Record"], ["次成绩", "times record"], ["之间", "between"], ["一般", "Average"], ["优秀", "Excellent"], ["保存", "Save"], ["回车", "Enter"], ["屏幕", "Screen"], ["开始", "Start"], ["暂无", "None"], ["最佳", "Best"], ["本局", "This round"], ["点击", "Tap"], ["玩法", "Gameplay"], ["犯规", "Foul"], ["移动", "Move"], ["空格", "Space"], ["立刻", "Immediately"], ["绿色", "Green"], ["纪录", "Record"], ["计分", "Score"], ["评级", "Rating"], ["说明", "Instructions"], ["良好", "Good"], ["超神", "Godlike"], ["随机", "Random"], ["键盘", "Keyboard"], ["与", "and"], ["中", "in"], ["一", "One"], ["下", "Down"], ["从", "From"], ["优", "Excellent"], ["你", "You"], ["再", "Again"], ["击", "Hit"], ["分", "pts"], ["刻", "o'clock"], ["到", "to"], ["反", "Reverse"], ["只", "Only"], ["在", "In"], ["合", "Merge"], ["好", "Good"], ["始", "Start"], ["大", "Large"], ["应", "Should"], ["待", "Pending"], ["成", "Success"], ["或", "Or"], ["战", "Battle"], ["挑", "Challenge"], ["开", "Open"], ["抢", "Snatch"], ["无", "None"], ["时", "Hour"], ["新", "New"], ["有", "Yes"], ["格", "Grid"], ["条", "items"], ["来", "rounds"], ["极", "Extreme"], ["次", "times"], ["点", "Tap"], ["玩", "Play"], ["犯", "Foul"], ["用", "Use"], ["空", "Empty"], ["立", "Stand"], ["等", "Wait"], ["神", "God"], ["秀", "Show-off"], ["秒", "sec"], ["绿", "Green"], ["般", "-like"], ["规", "Rule"], ["良", "Good"], ["蓝", "Blue"], ["超", "Super"], ["跑", "Run"], ["速", "Speed"], ["近", "Near"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>反应大考验</title>
 <style>

@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["橘饼酱来到饼干小镇：面包店主想吃史莱姆果冻做新品，答应做好了就请你吃大餐！去草丛里打", "Tangerine Jam arrives at Cookie Town: The bakery owner wants to make a new treat with Slime Jelly, and promises to treat you to a feast once it's done! Go into the bushes and fight"], ["史莱姆怕硬碰硬：攻击够高一刀一个。金币不够就多打几只，果冻攒够", "Slimes can't take a hit: with high enough attack, one slash kills one. If you're short on gold, fight a few more and stock up on jelly."], ["个史莱姆果冻交给面包店主，他做了全镇最好吃的果冻夹心饼！用时", "slime jellies to the baker, and he made the best jelly sandwiches in town! Time used:"], ["孩子，草丛（🌿）里常有史莱姆出没。拿着这瓶药水和", "Kid, slimes often lurk in the bushes (🌿). Take this potion and"], ["或点方向盘走路，撞到村民是搭话，铁匠铺可以买装备", "Or tap the steering wheel to walk; bumping into villagers starts a conversation, and the blacksmith sells equipment"], ["个果冻回来，我请你吃全镇最好吃的大餐！现在你有", "jellies back, and I'll treat you to the best feast in town! You now have"], ["史莱姆果冻是做「果冻夹心饼」的关键！帮我打", "Slime jelly is the key ingredient for \"Jelly Sandwich Cookies\"! Help me fight"], ["武器和盾牌各只能带一件，买新的会换掉旧的", "You can only carry one weapon and one shield; buying a new one replaces the old"], ["你被打晕了……村长把你抬回小镇，掉了", "You were knocked out... The village chief carried you back to town, and you dropped"], ["欢迎来到饼干小镇！先去找村长聊聊吧", "Welcome to Cookie Town! Go talk to the village chief first"], ["新的冒险开始了！先去找村长聊聊吧", "A New Adventure Begins! Go talk to the Village Chief first"], ["大餐已经吃完啦！谢谢你，橘饼酱", "The feast is all finished! Thank you, Marmalade"], ["个果冻交给店主就通关。方向键", "jellies to the shopkeeper to complete the level. Arrow keys"], ["金币不够！先去打史莱姆赚点吧", "Not enough coins! Go fight some slimes to earn more"], ["金币，买把木剑再去打，稳当些", "Coins. Buy a wooden sword before fighting, to be safe"], ["逃跑失败！史莱姆追了上来", "Escape failed! The slime caught up"], ["/3），再去打史莱姆吧", "/3), then go fight some slimes"], ["没有药水了！去铁匠铺买", "Out of potions! Go buy some at the blacksmith"], ["个交给面包店主就通关", "to the baker to complete the level"], ["史莱姆撞了你一下，-", "A slime bumped into you, -"], ["步。草丛里好像有动静", "steps. There seems to be movement in the grass"], ["野生的史莱姆跳出来了", "A wild slime jumped out"], ["已经满了，不用喝药", "Full, no need to drink potion"], ["你挥剑砍了史莱姆", "You swung your sword at the slime"], ["金币，史莱姆果冻", "Coins, Slime Jelly"], ["只史莱姆，走了", "slimes, walked away"], ["只史莱姆，集齐", "slimes, collect them all"], ["喝下药水，恢复", "Drink the potion, restore"], ["只史莱姆、带", "Only slimes, with"], ["已装备，攻击", "Equipped, Attack"], ["橘饼酱小冒险", "Tangerine Jam's Little Adventure"], ["包在我身上", "Leave It to Me"], ["成功逃跑了", "Escaped successfully"], ["战斗中恢复", "Recover in battle"], ["打赢了！+", "You won! +"], ["果冻还不够", "Not enough jelly"], ["秒，共打赢", "seconds, win a total of"], ["离开铁匠铺", "Leave the Blacksmith"], ["遭遇史莱姆", "Encounter a Slime"], ["这边走不通", "This path is blocked"], ["金币，HP", "Coins, HP"], ["再玩一次", "Play again"], ["喝下药水", "Drink the potion"], ["回血药水", "Healing Potion"], ["最快通关", "Fastest clear"], ["谢谢村长", "Thank you, Village Chief"], ["重新开始", "Restart"], ["面包店主", "Baker"], ["做好了", "It's done"], ["史莱姆", "Slime"], ["已回满", "Fully restored"], ["已存档", "Saved to file"], ["已装备", "Equipped"], ["方向键", "Arrow keys"], ["橘饼酱", "Tangerine Jam"], ["瓶药水", "Bottle of potion"], ["知道了", "Got it"], ["药水×", "Potion ×"], ["通关啦", "Level cleared!"], ["野生的", "Wild"], ["铁匠铺", "Blacksmith shop"], ["买下", "Buy"], ["你把", "You"], ["你有", "You have"], ["冒险", "Adventure"], ["失败", "Failed"], ["好耶", "Yay"], ["存档", "Save"], ["恢复", "Restore"], ["开始", "Start"], ["撞了", "Crashed"], ["攻击", "Attack"], ["木剑", "Wooden Sword"], ["木盾", "Wooden Shield"], ["村民", "Villager"], ["村长", "Village Chief"], ["果冻", "Jelly"], ["现在", "Now"], ["用时", "Time"], ["药水", "Potion"], ["购买", "Buy"], ["走了", "Gone"], ["通关", "Level cleared"], ["逃跑", "Flee"], ["野生", "Wild"], ["金币", "Coins"], ["铁剑", "Iron sword"], ["铁匠", "Blacksmith"], ["铁盾", "Iron shield"], ["防御", "Defense"], ["个", "items"], ["中", "in"], ["一", "One"], ["上", "Up"], ["下", "Down"], ["你", "You"], ["共", "Total"], ["关", "Level"], ["再", "Again"], ["像", "Like"], ["出", "Out"], ["击", "Hit"], ["功", "Merit"], ["到", "to"], ["只", "Only"], ["和", "and"], ["在", "In"], ["吃", "Eat"], ["好", "Good"], ["始", "Start"], ["小", "Small"], ["大", "Large"], ["币", "Coins"], ["应", "Should"], ["成", "Success"], ["或", "Or"], ["战", "Battle"], ["打", "Play"], ["把", "Put"], ["店", "Shop"], ["开", "Open"], ["时", "Hour"], ["新", "New"], ["是", "Yes"], ["有", "Yes"], ["来", "rounds"], ["水", "Water"], ["次", "times"], ["步", "steps"], ["点", "Tap"], ["玩", "Play"], ["牌", "Cards"], ["瓶", "Bottle"], ["用", "Use"], ["硬", "Hard"], ["稳", "Steady"], ["秒", "sec"], ["胜", "Win"], ["血", "Blood"], ["草", "Grass"], ["跑", "Run"], ["跳", "Jump"], ["通", "Pass"], ["道", "Way"], ["重", "Heavy"], ["金", "Gold"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>橘饼酱小冒险</title>
 <style>

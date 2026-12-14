@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["收集金币，踩扁小怪，到达旗帜过关", "Collect coins, stomp on enemies, and reach the flag to clear the level"], ["碰到小怪或掉下深渊会损失生命", "Touching small enemies or falling into the abyss costs health"], ["手机：使用屏幕下方按钮操作", "Mobile: Use the buttons at the bottom of the screen"], ["别灰心，再来一次", "Don't give up, try again"], ["键盘：←→/AD", "Keyboard: ←→/AD"], ["你完成了全部", "You completed all"], ["平台大冒险", "Platform Adventure"], ["移动，空格", "Move, Space"], ["最终得分：", "Final score: "], ["下方按钮", "Button below"], ["你完成了", "You completed"], ["再来一次", "Try again"], ["再玩一次", "Play again"], ["开始游戏", "Start Game"], ["最终得分", "Final score"], ["游戏结束", "Game over"], ["重开本关", "Restart This Level"], ["重新开始", "Restart"], ["键盘：←", "Keyboard: ←"], ["方向键", "Arrow keys"], ["得分：", "Score: "], ["关卡", "Level"], ["冒险", "Adventure"], ["全部", "All"], ["到达", "Arrive"], ["完成", "Complete"], ["屏幕", "Screen"], ["得分", "Score"], ["手机", "Mobile phone"], ["按钮", "Button"], ["开始", "Start"], ["提示", "Hint"], ["操作", "Controls"], ["敌人", "Enemy"], ["玩家", "Player"], ["生命", "Lives"], ["移动", "Move"], ["空格", "Space"], ["箭头", "Arrow"], ["结束", "End"], ["蘑菇", "Mushroom"], ["跳跃", "Jump"], ["输入", "Input"], ["过关", "Level Cleared"], ["通关", "Level cleared"], ["重开", "Restart"], ["金币", "Coins"], ["键盘", "Keyboard"], ["一", "One"], ["人", "People"], ["下", "Down"], ["你", "You"], ["关", "Level"], ["再", "Again"], ["入", "Enter"], ["分", "pts"], ["到", "to"], ["命", "Lives"], ["始", "Start"], ["小", "Small"], ["大", "Large"], ["天", "Day"], ["币", "Coins"], ["平", "Flat"], ["戏", "Drama"], ["成", "Success"], ["或", "Or"], ["按", "Press"], ["开", "Open"], ["新", "New"], ["格", "Grid"], ["束", "bundles"], ["来", "rounds"], ["水", "Water"], ["次", "times"], ["游", "Swim"], ["玩", "Play"], ["用", "Use"], ["空", "Empty"], ["结", "Ending"], ["跃", "Leap"], ["跳", "Jump"], ["过", "Pass"], ["通", "Pass"], ["重", "Heavy"], ["金", "Gold"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>平台大冒险</title>
 <style>

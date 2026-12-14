@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["操作说明：你是黑棋先行，点亮点提示的空格落子，夹住的白棋会翻成黑棋。双方轮流落子，无棋可下时自动跳过，棋盘下满或双方都无棋可下时终局，棋子多者胜。角是好位置，紧挨着角的格子要小心。", "How to play: You are Black and move first. Place a piece on a highlighted empty square; sandwiched white pieces flip to black. Players alternate; if you have no move you pass automatically. The game ends when the board is full or neither side can move — most pieces wins. Corners are strong; squares next to corners are dangerous."], ["这里不能落子，要夹住白棋才行", "Can't place here—you must flank white pieces"], ["电脑无棋可下，跳过，轮到你", "The computer has no moves, skipped, your turn"], ["你无棋可下，电脑继续", "You have no moves left; the computer continues"], ["点亮点提示的空格落子", "Place your piece on a highlighted empty space"], ["角没抢到，再来一局", "Didn't grab the corner—play another round!"], ["好耶！黑白棋获胜", "Yay! Reversi victory"], ["轮到你落子（黑棋", "Your move (Black"], ["已悔棋，轮到你", "Move undone, it's your turn"], ["电脑思考中", "Computer thinking"], ["黑白棋大战", "Reversi Battle"], ["再来一局", "Play again"], ["势均力敌", "Evenly Matched"], ["开始游戏", "Start Game"], ["操作说明", "How to Play"], ["电脑赢了", "Computer wins"], ["终局：黑", "Endgame: Black"], ["重开一局", "Start a New Round"], ["你赢了！", "You won! "], ["你赢了", "You won"], ["和棋", "Draw"], ["好耶", "Yay"], ["小心", "Watch out"], ["恢复", "Restore"], ["悔棋", "Undo"], ["开始", "Start"], ["提示", "Hint"], ["撤销", "Undo"], ["操作", "Controls"], ["清空", "Clear"], ["点亮", "Light up"], ["电脑", "Computer"], ["空格", "Space"], ["终局", "Endgame"], ["继续", "Continue"], ["翻了", "Flipped"], ["说明", "Instructions"], ["获胜", "Victory"], ["跳过", "Skip"], ["重开", "Restart"], ["中", "in"], ["一", "One"], ["下", "Down"], ["位", "digit"], ["你", "You"], ["再", "Again"], ["到", "to"], ["和", "and"], ["合", "Merge"], ["好", "Good"], ["始", "Start"], ["对", "Correct"], ["小", "Small"], ["大", "Large"], ["戏", "Drama"], ["成", "Success"], ["或", "Or"], ["战", "Battle"], ["开", "Open"], ["抢", "Snatch"], ["无", "None"], ["时", "Hour"], ["是", "Yes"], ["格", "Grid"], ["来", "rounds"], ["比", "Ratio"], ["次", "times"], ["步", "steps"], ["游", "Swim"], ["点", "Tap"], ["电", "Electricity"], ["白", "White"], ["空", "Empty"], ["胜", "Win"], ["要", "Want"], ["负", "Negative"], ["跳", "Jump"], ["轮", "Round"], ["过", "Pass"], ["重", "Heavy"], ["颗", "pieces"], ["黑", "Black"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>黑白棋大战</title>
 <style>

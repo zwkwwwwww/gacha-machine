@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["吃食物变长，别撞墙、别咬自己", "Eat food to grow longer; don't hit walls or bite yourself"], ["点击「开始游戏」", "Tap \"Start Game\""], ["点击按钮重新开始", "Tap the button to restart"], ["触屏可用下方按钮", "Touchscreen: use the buttons below"], ["操作：方向键", "Controls: Arrow keys"], ["点击按钮继续", "Tap the button to continue"], ["点击「开始", "Tap \"Start"], ["下方按钮", "Button below"], ["再来一局", "Play again"], ["开始游戏", "Start Game"], ["本局得分", "Score this round"], ["游戏结束", "Game over"], ["继续游戏", "Continue Game"], ["重新开始", "Restart"], ["已暂停", "Paused"], ["方向键", "Arrow keys"], ["最高分", "High score"], ["贪吃蛇", "Snake"], ["得分：", "Score: "], ["得分", "Score"], ["按钮", "Button"], ["开始", "Start"], ["操作", "Controls"], ["暂停", "Pause"], ["最高", "Highest"], ["本局", "This round"], ["点击", "Tap"], ["移动", "Move"], ["空格", "Space"], ["结束", "End"], ["继续", "Continue"], ["触屏", "Touchscreen"], ["一", "One"], ["下", "Down"], ["停", "Stop"], ["再", "Again"], ["击", "Hit"], ["分", "pts"], ["反", "Reverse"], ["吃", "Eat"], ["始", "Start"], ["戏", "Drama"], ["或", "Or"], ["按", "Press"], ["开", "Open"], ["新", "New"], ["格", "Grid"], ["束", "bundles"], ["来", "rounds"], ["游", "Swim"], ["点", "Tap"], ["用", "Use"], ["空", "Empty"], ["结", "Ending"], ["蛇", "Snake"], ["贪", "Greed"], ["速", "Speed"], ["重", "Heavy"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>贪吃蛇</title>
 <style>

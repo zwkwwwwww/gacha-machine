@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["操作说明：拖动鼠标或手指从一个点开始，依次连接相邻且未访问的点，一笔连完所有点，不能重复经过点。手机上请用手指拖动", "How to Play: Drag with your mouse or finger starting from one point, connecting adjacent unvisited points in sequence, linking all points in one stroke without revisiting any point. On mobile, drag with your finger"], ["点击“重新开始本关”", "Tap \"Restart Level\""], ["过关！点击“下一关”", "Level Cleared! Click \"Next Level\""], ["不能跳到非相邻点", "Can't jump to a non-adjacent dot"], ["从任意点开始拖动", "Drag from any point"], ["点击“开始游戏”", "Tap \"Start Game\""], ["全部通关！得分", "All levels cleared! Score"], ["笔离开了画布", "The pen left the canvas"], ["重新开始本关", "Restart Level"], ["重复经过点", "Revisited Point"], ["开始游戏", "Start Game"], ["操作说明", "How to Play"], ["重新开始", "Restart"], ["一笔画", "One Stroke"], ["下一关", "Next Level"], ["未开始", "Not started"], ["全部", "All"], ["失败", "Failed"], ["得分", "Score"], ["手指", "Finger"], ["手机", "Mobile phone"], ["开始", "Start"], ["操作", "Controls"], ["点击", "Tap"], ["点数", "Points"], ["画布", "Canvas"], ["相邻", "Adjacent"], ["说明", "Instructions"], ["过关", "Level Cleared"], ["通关", "Level cleared"], ["鼠标", "Mouse"], ["个", "items"], ["一", "One"], ["上", "Up"], ["下", "Down"], ["从", "From"], ["关", "Level"], ["击", "Hit"], ["分", "pts"], ["到", "to"], ["始", "Start"], ["布", "Cloth"], ["戏", "Drama"], ["或", "Or"], ["开", "Open"], ["新", "New"], ["有", "Yes"], ["次", "times"], ["游", "Swim"], ["点", "Tap"], ["用", "Use"], ["第", "No."], ["跳", "Jump"], ["过", "Pass"], ["通", "Pass"], ["重", "Heavy"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>一笔画</title>
 <style>

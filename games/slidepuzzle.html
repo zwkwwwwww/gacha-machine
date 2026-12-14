@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["点击「提示一步」，会告诉你哪个数字可以滑动；每局结束后可查看步数与用时记录", "Tap \"Hint\" to be told which number can slide; you can view moves and time records after each game"], ["和一个空格。目标是从左到右、从上到下排成", "and a blank space. The goal is to arrange them from left to right, top to bottom into"], ["也可用手机下方方向键让空格移动；③", "You can also use the arrow keys at the bottom of your phone to move the blank; ③"], ["点击与空格相邻的数字即可滑动", "Tap a number adjacent to the empty space to slide it"], ["的数字，该数字会滑入空格；②", "number, and it will slide into the empty space; ②"], ["按顺序排好，空格留在右下角", "Arrange in order, leave the blank space at the bottom right"], ["键盘：方向键移动空格", "Keyboard: Arrow Keys to Move, Space"], ["重开」开始新的一局", "Restart\" to start a new round"], ["提示：点击数字", "Tip: Tap the number"], ["方格，内含数字", "Grid, contains numbers"], ["方）即可滑动", ") to slide"], ["键盘：方向键", "Keyboard: Arrow Keys"], ["方向键移动", "Move with arrow keys"], ["数字华容道", "Number Klotski"], ["点击「开始", "Tap \"Start"], ["点击与空格", "Tap to match the empty space"], ["通关！用时", "Level cleared! Time used"], ["再来一局", "Play again"], ["历史最佳", "Best Ever"], ["恭喜通关", "Congratulations on clearing the level"], ["提示一步", "Hint One Step"], ["新的一局", "New Round"], ["最佳步数", "Best move count"], ["本次成绩", "Result this time"], ["电脑可用", "The computer can use"], ["触屏滑动", "Touchscreen swipe"], ["方向键", "Arrow keys"], ["新纪录", "New Record"], ["棋盘为", "Board is"], ["次成绩", "times record"], ["的数字", "number"], ["键移动", "Key to move"], ["个数", "numbers"], ["完成", "Complete"], ["手机", "Mobile phone"], ["打乱", "Shuffle"], ["开始", "Start"], ["提示", "Hint"], ["操作", "Controls"], ["数字", "Numbers"], ["最佳", "Best"], ["正确", "Correct"], ["步数", "Steps"], ["点击", "Tap"], ["玩法", "Gameplay"], ["状态", "Status"], ["用时", "Time"], ["电脑", "Computer"], ["目标", "Target"], ["相邻", "Adjacent"], ["移动", "Move"], ["空格", "Space"], ["简单", "Easy"], ["终局", "Endgame"], ["结束", "End"], ["纪录", "Record"], ["触屏", "Touchscreen"], ["选择", "Select"], ["通关", "Level cleared"], ["重开", "Restart"], ["随机", "Random"], ["键盘", "Keyboard"], ["长度", "Length"], ["与", "and"], ["个", "items"], ["一", "One"], ["上", "Up"], ["下", "Down"], ["从", "From"], ["优", "Excellent"], ["位", "digit"], ["你", "You"], ["关", "Level"], ["内", "Within"], ["再", "Again"], ["入", "Enter"], ["击", "Hit"], ["到", "to"], ["和", "and"], ["在", "In"], ["右", "Right"], ["合", "Merge"], ["好", "Good"], ["始", "Start"], ["对", "Correct"], ["左", "Left"], ["成", "Success"], ["打", "Play"], ["把", "Put"], ["按", "Press"], ["度", "Degree"], ["开", "Open"], ["时", "Hour"], ["新", "New"], ["是", "Yes"], ["格", "Grid"], ["束", "bundles"], ["来", "rounds"], ["次", "times"], ["正", "Positive"], ["步", "steps"], ["点", "Tap"], ["玩", "Play"], ["用", "Use"], ["电", "Electricity"], ["看", "See"], ["空", "Empty"], ["结", "Ending"], ["通", "Pass"], ["道", "Way"], ["重", "Heavy"], ["近", "Near"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>数字华容道</title>
 <style>

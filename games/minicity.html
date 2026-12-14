@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["100，城市就通关啦！住宅和工厂必须紧挨着道路才能运作；公园提升幸福度，工厂太多会拉低它。每户住宅可住", "100, the city is complete! Houses and factories must be adjacent to roads to function; parks boost happiness, too many factories lower it. Each house can hold"], ["你是一座新城市的市长。铺路、盖住宅、建工厂、种公园，让人口不断增长——30", "You are the mayor of a new city. Pave roads, build housing, construct factories, plant parks, and keep the population growing—30"], ["已建造，但它还没挨着道路，暂时无法运作", "Built, but it's not adjacent to a road and can't operate yet"], ["天：先铺一条路，再沿路盖住宅", "Day: lay a road first, then build houses along it"], ["城市庆典，居民心情大好，人口", "City celebration, residents are in high spirits, population"], ["一批新移民慕名而来，人口", "A group of new settlers arrived, drawn by your reputation; population"], ["暴雨冲坏了路面，维修花掉", "The storm damaged the road, repairs cost"], ["流动集市进城，摊位费进账", "The traveling market enters town, stall fees collected"], ["工厂区短暂停电，损失", "Brief power outage in the factory area, loss"], ["你的城市生机勃勃", "Your city is thriving"], ["新城市奠基！金库", "New City Founded! Treasury"], ["迷你城市大功告成", "Mini City Complete"], ["金，先铺路再盖房", "Gold, build roads before houses"], ["新城市奠基！第", "New City Founded! No."], ["通关！人口达到", "Level cleared! Population reached"], ["金币不够！需要", "Not enough coins! Need"], ["天结束，人口", "Day ended, population"], ["天让人口达到", "days to make the population reach"], ["已拆除，返还", "Demolished, refunded"], ["天内人口达到", "Reach a population of within days"], ["天到了，人口", "Day has arrived, population"], ["拆除（返一半", "Demolish (50% refund"], ["金，当前只有", "Gold, currently only"], ["再建一座城", "Build another city"], ["再试一次吧", "Give it another try"], ["目标：30", "Target: 30"], ["天：税收", "Day: tax"], ["城市通关", "City Cleared"], ["市政日志", "City Log"], ["建造完成", "Construction Complete"], ["还差一点", "So Close"], ["迷你城市", "Mini City"], ["重新开始", "Restart"], ["金，人口", "Gold, population"], ["30金", "30 gold"], ["50金", "50 gold"], ["80金", "80 gold"], ["10金", "10 gold"], ["下一天", "Next Day"], ["差一点", "So close"], ["已存档", "Saved to file"], ["幸福度", "Happiness Level"], ["拆除了", "Demolished"], ["时间到", "Time's up"], ["离目标", "Distance to target"], ["通关啦", "Level cleared!"], ["人口", "Population"], ["住宅", "Residence"], ["你的", "Your"], ["公园", "Park"], ["存档", "Save"], ["完成", "Complete"], ["工厂", "Factory"], ["幸福", "Happiness"], ["心情", "Mood"], ["建造", "Build"], ["开始", "Start"], ["日收", "Daily income"], ["时间", "Time"], ["暂停", "Pause"], ["民心", "Public Support"], ["目标", "Target"], ["税收", "Tax"], ["结束", "End"], ["结算", "Settlement"], ["花费", "Cost"], ["通关", "Level cleared"], ["道路", "Road"], ["返还", "Refund"], ["还差", "Short by"], ["金币", "Coins"], ["一", "One"], ["人", "People"], ["下", "Down"], ["位", "digit"], ["你", "You"], ["停", "Stop"], ["关", "Level"], ["内", "Within"], ["再", "Again"], ["功", "Merit"], ["到", "to"], ["升", "Liter"], ["只", "Only"], ["和", "and"], ["名", "(unit of count)"], ["好", "Good"], ["始", "Start"], ["大", "Large"], ["天", "Day"], ["币", "Coins"], ["成", "Success"], ["度", "Degree"], ["座", "Seat"], ["开", "Open"], ["无", "None"], ["日", "Day"], ["时", "Hour"], ["新", "New"], ["是", "Yes"], ["有", "Yes"], ["束", "bundles"], ["条", "items"], ["来", "rounds"], ["次", "times"], ["点", "Tap"], ["用", "Use"], ["电", "Electricity"], ["第", "No."], ["结", "Ending"], ["要", "Want"], ["花", "Flower"], ["通", "Pass"], ["道", "Way"], ["重", "Heavy"], ["进", "Enter"], ["迷", "Maze"], ["金", "Gold"], ["雨", "Rain"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>迷你城市</title>
 <style>

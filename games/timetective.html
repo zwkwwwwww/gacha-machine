@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["文字推理冒险：时光博物馆的「时之沙漏」昨夜失窃。你是时光侦探林时，坐上时光机，在三个时间点之间穿梭取证，最后指认真凶。三个结局，等你揭晓。", "A text-detective adventure: the Hourglass of Time was stolen from the Time Museum last night. You are time detective Lin Shi — ride the time machine between three points in time, gather evidence, and name the real culprit. Three endings await."], ["电话响起。时光博物馆馆长陈默的声音发抖：「时之沙漏昨夜失窃了。那是能稳定时间流的镇馆之宝。」你看了眼手表，背起时光机：「我接了。」", "The phone rings. Museum director Chen Mo's voice trembles: \"The Hourglass of Time was stolen last night. It is the treasure that stabilizes the flow of time.\" You glance at your watch and shoulder the time machine: \"I'll take the case.\""], ["你指认了苏晚，但关键证据缺了一环。她请来律师，轻易推翻了指控。真正的沙漏早已被转移，线索也在你犹豫时一点点冷却", "You accused Su Wan, but a key piece of evidence was missing. She brought in a lawyer who easily overturned the accusation. The real hourglass had long been moved, and the clues cooled bit by bit as you hesitated"], ["你指认的人矢口否认，而证据链指向了另一个方向。真凶趁乱带着沙漏消失在时间流里，博物馆只剩一个空展柜", "The person you accused flatly denied it, while the chain of evidence pointed in another direction. The real culprit vanished into the stream of time with the hourglass amid the chaos, leaving only an empty display case in the museum"], ["你摊开那粒时沙。苏晚沉默了很久，低声说：「我弟弟困在时间循环里，只有沙漏能稳住他……」她没有否认", "You laid out that grain of time sand. Su Wan was silent for a long time, then said softly, \"My brother is trapped in a time loop, and only the hourglass can keep him stable...\" She didn't deny it"], ["展厅拉着警戒线。沙漏的展柜空空如也，玻璃完好得像什么都没发生。保安阿劲站在角落，脸色发白", "The exhibition hall is cordoned off with warning tape. The hourglass display case is empty, the glass intact as if nothing happened. Guard A-Jing stands in the corner, face pale"], ["所有线索都摆在桌上。馆长、保安、修复师——三个人，三种可能。你深吸一口气，说出真凶的名字", "All the clues are on the table. The curator, the guard, the restorer—three people, three possibilities. You take a deep breath and name the culprit"], ["时光机落地。修复室的灯还亮着，馆长办公室的门虚掩着。你只有一晚的时间，别惊动任何人", "The time machine has landed. The light in the repair room is still on, and the curator's office door is ajar. You only have one night—don't alert anyone"], ["地板缝里卡着一粒发光的时沙——只有沙漏内部才有这种沙。有人在这里摆弄过沙漏", "A glowing grain of time sand is stuck in the floor crack—only hourglasses contain this kind of sand. Someone has been fiddling with an hourglass here"], ["扫描仪嗡嗡作响：沙漏底座有一道旧划痕，是只有真品才有的暗记。被盗的是真品", "The scanner hums: the hourglass base has an old scratch, a hidden mark only genuine items have. The stolen one is genuine"], ["登记簿上：案发前夜有人借走了馆长的门禁卡，借用人一栏的字迹潦草得无法辨认", "Registry: Someone borrowed the curator's access card the night before the incident; the borrower's signature is too scrawled to read"], ["机票、酒店入住、深夜直播记录全都对得上：案发当晚馆长在外地，不可能作案", "Flight tickets, hotel check-in, and late-night livestream records all match up: On the night of the incident, the curator was out of town and couldn't have committed the crime"], ["23:40，有人用馆长的门禁卡刷开了侧门。持卡的人戴着帽子，看不清脸", "23:40, someone used the curator's access card to open the side door. The cardholder wore a hat, face unclear"], ["夜深了，博物馆只剩应急灯。你贴着墙走，听见修复室方向传来极轻的脚步声", "It's late at night, and only the emergency lights are on in the museum. You hug the wall as you walk, hearing faint footsteps coming from the restoration room"], ["阿劲支支吾吾：他最近欠了一笔赌债，但他发誓昨晚一直在岗亭，没离开过", "A-Jin stammers: He recently owed a gambling debt, but he swears he stayed in the guard post all last night and never left"], ["天快亮了，沙漏已经失窃。你必须在警察到来之前，把最后几块拼图拼上", "Dawn is breaking, and the hourglass has been stolen. You must put the last puzzle pieces together before the police arrive"], ["的画面里，一个身形像修复师苏晚的人影走进修复室，手里抱着什么东西", "footage, a figure resembling restorer Su Wan walks into the restoration room, holding something in their arms"], ["赌债是真的，但债主证实：阿劲昨晚一直在赌场输钱，根本没回过博物馆", "The gambling debt is real, but the creditor confirmed: A-Jin was losing money at the casino all last night and never returned to the museum"], ["苏晚神色平静：「昨晚我十点就回家了。」没有证据，你问不出更多", "Su Wan looks calm: \"I got home at ten last night.\" No evidence, you can't get more out of her"], ["你摊开三条铁证：展柜只能内部开启、修复室的时沙、23:50", "You laid out three pieces of hard evidence: the display case could only be opened from inside, the time sand in the restoration room, and 23:50"], ["展厅里沙漏还在底座上——盗窃还没发生。你屏住呼吸，退了出去", "In the exhibition hall, the hourglass is still on its pedestal—the theft hasn't happened yet. You hold your breath and back out"], ["监控显示：当晚保安的巡逻路线被临时调换了，调换单上没有签字", "Surveillance shows: the guard's patrol route was changed that night, and the change order was unsigned"], ["停车场空无一人，只有一辆馆长的车。你记下车牌，又折回楼里", "The parking lot is empty except for the curator's car. You note the license plate and head back inside"], ["玻璃没有撬痕，锁芯也没有损伤。开柜的人一定有内部权限", "The glass shows no pry marks and the lock has no damage. Whoever opened the cabinet must have internal access"], ["深度扫描：沙漏底座有一道旧划痕，是真品的暗记", "Deep Scan: The hourglass base has an old scratch, a mark of authenticity"], ["保安巡逻路线当晚被临时调换，调换单没有签字", "The guard patrol route was changed at the last minute that night, and the change order was unsigned"], ["馆长门禁卡在案发前夜被借走，借用人登记模糊", "The curator's access card was borrowed the night before the incident; the borrower's registration is unclear"], ["展柜无撬痕：只有内部权限能无声开启展柜", "No pry marks on the display case: only internal access can open it silently"], ["馆长当晚在外地开会，机票与直播记录齐全", "The curator was away at an out-of-town meeting that night; flight tickets and livestream records all check out"], ["修复室地板上有一粒沙漏内部才有的时沙", "There is a grain of time sand found only inside hourglasses on the repair room floor"], ["日的深夜，反复经历同一个夜晚", "Late at night, reliving the same night over and over"], ["有人影走进修复室，身形像苏晚", "A figure walks into the repair room, looking like Su Wan"], ["能量不足，无法执行这次行动", "Not enough energy to perform this action"], ["2036年11月22日", "November 22, 2036"], ["2036年11月21日", "November 21, 2036"], ["回到过去，亲自阻止盗窃", "Travel back in time and stop the theft yourself"], ["跳到案发后清晨（耗能", "Jump to the morning after the incident (Energy:"], ["深度扫描展柜（耗能", "Deep Scan Display Case (Energy Cost"], ["翻馆长办公室登记簿", "Flip the curator's office register"], ["跳到案发当晚（耗能", "Jump to the night of the incident (Energy:"], ["跳回案发前夜（耗能", "Jump back to the eve of the incident (Energy:"], ["找修复师苏晚谈话", "Talk to restorer Su Wan"], ["前往博物馆现场", "Go to the museum site"], ["指认修复师苏晚", "Identify repairer Su Wan"], ["核查馆长的行程", "Verify the curator's schedule"], ["去停车场看看", "Go check the parking lot"], ["去监控室回看", "Review the footage in the monitoring room"], ["指认馆长陈默", "Identify curator Chen Mo"], ["指认保安阿劲", "Identify Guard A-Jing"], ["最佳结局评级", "Best ending rating"], ["检查展厅底座", "Check the exhibition hall pedestal"], ["查阿劲的赌债", "Check A-Jin's gambling debts"], ["询问保安阿劲", "Ask the guard A-Jing"], ["调看展厅监控", "Check the exhibition hall surveillance"], ["进修复室查看", "View in Repair Room"], ["博物馆现场", "Live at the Museum"], ["侦探手记", "Detective's Notes"], ["做出指认", "Make an Identification"], ["再查一次", "Check again"], ["守在侧门", "Guard the side door"], ["悖论行者", "Paradox Walker"], ["时光侦探", "Time Detective"], ["时光悖论", "Time Paradox"], ["时光能量", "Time energy"], ["暂无线索", "No clues yet"], ["案发前夜", "The night before the incident"], ["案发当晚", "The night of the incident"], ["检查展柜", "Check the display case"], ["清晨追踪", "Morning Tracking"], ["监控拍到", "Surveillance captured"], ["真相大白", "The truth revealed"], ["见习侦探", "Apprentice Detective"], ["获得线索", "Clue Obtained"], ["错失真凶", "Missed the real culprit"], ["第一章", "Chapter 1"], ["第三章", "Chapter 3"], ["第二章", "Chapter 2"], ["第四章", "Chapter 4"], ["线索袋", "Clue Bag"], ["之间", "between"], ["冒险", "Adventure"], ["委托", "Commission"], ["小时", "Hours"], ["序章", "Prologue"], ["执行", "Execute"], ["指认", "Identify"], ["撤销", "Undo"], ["时间", "Time"], ["暂无", "None"], ["最佳", "Best"], ["检查", "Check"], ["现在", "Now"], ["电话", "Phone"], ["神探", "Master Detective"], ["终章", "Final Chapter"], ["结局", "Ending"], ["线索", "Clue"], ["翻了", "Flipped"], ["耗能", "Energy consumption"], ["能量", "Energy"], ["评级", "Rating"], ["获得", "Obtained"], ["走了", "Gone"], ["跳跃", "Jump"], ["与", "and"], ["个", "items"], ["中", "in"], ["一", "One"], ["三", "Three"], ["上", "Up"], ["二", "Two"], ["人", "People"], ["下", "Down"], ["你", "You"], ["停", "Stop"], ["关", "Level"], ["内", "Within"], ["再", "Again"], ["像", "Like"], ["入", "Enter"], ["凶", "Fierce"], ["出", "Out"], ["到", "to"], ["反", "Reverse"], ["只", "Only"], ["四", "Four"], ["在", "In"], ["场", "Field"], ["块", "Piece"], ["名", "(unit of count)"], ["好", "Good"], ["对", "Correct"], ["小", "Small"], ["大", "Large"], ["天", "Day"], ["平", "Flat"], ["年", "Year"], ["应", "Should"], ["把", "Put"], ["店", "Shop"], ["度", "Degree"], ["座", "Seat"], ["开", "Open"], ["拍", "Beat"], ["无", "None"], ["日", "Day"], ["时", "Hour"], ["是", "Yes"], ["暗", "Dark"], ["月", "Month"], ["有", "Yes"], ["条", "items"], ["来", "rounds"], ["极", "Extreme"], ["次", "times"], ["正", "Positive"], ["步", "steps"], ["点", "Tap"], ["牌", "Cards"], ["用", "Use"], ["电", "Electricity"], ["白", "White"], ["看", "See"], ["稳", "Steady"], ["空", "Empty"], ["立", "Stand"], ["第", "No."], ["等", "Wait"], ["神", "God"], ["结", "Ending"], ["草", "Grass"], ["跃", "Leap"], ["跳", "Jump"], ["过", "Pass"], ["道", "Way"], ["近", "Near"], ["进", "Enter"], ["错", "Wrong"], ["黑", "Black"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>时光侦探</title>
 <style>

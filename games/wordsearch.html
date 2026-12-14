@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["字母网格里藏着英文单词：按住拖动划选一条直线（横、竖、斜线都行），划出的字母拼成单词即找到。单词可能倒着藏！找齐全部单词通关，中文意思是提示。", "English words are hidden in the letter grid: press and drag in a straight line (horizontal, vertical, or diagonal) to select letters that spell a word. Words may be hidden backwards! Find them all to clear the level; the Chinese meanings are your hints."], ["这里没有单词，换个方向试试", "No word here—try another direction"], ["无法布下单词，请重开一局", "Unable to place a word, please start a new game"], ["没有可提示的单词了", "No words left to hint"], ["点“新开一局”开始", "Tap \"New Game\" to start"], ["先点“新开一局”", "Tap \"New Game\" first"], ["的首字母在第", "first letter is in the"], ["列（已标橙", "Column (marked orange"], ["难度，找齐", "Difficulty, Find All"], ["✓（还剩", "✓ (Remaining:"], ["单词寻宝", "Word Treasure Hunt"], ["已找单词", "Words found"], ["提示（3", "Hint (3"], ["新开一局", "New Game"], ["最好成绩", "Best score"], ["重开一局", "Start a New Round"], ["难度用时", "Difficulty & Time"], ["个单词", "words"], ["图书馆", "Library"], ["圣诞节", "Christmas"], ["巧克力", "Chocolate"], ["找到了", "Found"], ["直升机", "Helicopter"], ["中等", "Medium"], ["冒险", "Adventure"], ["冬天", "Winter"], ["兔子", "Rabbit"], ["全部", "All"], ["困难", "Hard"], ["太阳", "Sun"], ["学校", "School"], ["夏天", "Summer"], ["已找", "Found"], ["大山", "Mountain"], ["大象", "Elephant"], ["彩虹", "Rainbow"], ["待找", "To Find"], ["找齐", "Collect all"], ["按住", "Hold"], ["开始", "Start"], ["提示", "Hint"], ["星星", "Star"], ["月亮", "Moon"], ["朋友", "Friend"], ["桃子", "Peach"], ["柠檬", "Lemon"], ["橙子", "Orange"], ["猴子", "Monkey"], ["烟花", "Fireworks"], ["熊猫", "Panda"], ["牛奶", "Milk"], ["用时", "Time"], ["电脑", "Computer"], ["电话", "Phone"], ["简单", "Easy"], ["篮球", "Basketball"], ["老虎", "Tiger"], ["蝴蝶", "Butterfly"], ["行第", "Row No."], ["词典", "Dictionary"], ["花园", "Garden"], ["苹果", "Apple"], ["草莓", "Strawberry"], ["葡萄", "Grape"], ["蛋糕", "Cake"], ["通关", "Level cleared"], ["重开", "Restart"], ["还剩", "Remaining"], ["难度", "Difficulty"], ["青蛙", "Frog"], ["香蕉", "Banana"], ["键盘", "Keyboard"], ["个", "items"], ["中", "in"], ["书", "Book"], ["一", "One"], ["下", "Down"], ["关", "Level"], ["克", "Counter"], ["出", "Out"], ["到", "to"], ["升", "Liter"], ["在", "In"], ["好", "Good"], ["始", "Start"], ["大", "Large"], ["天", "Day"], ["布", "Cloth"], ["待", "Pending"], ["成", "Success"], ["按", "Press"], ["度", "Degree"], ["开", "Open"], ["无", "None"], ["时", "Hour"], ["新", "New"], ["是", "Yes"], ["月", "Month"], ["有", "Yes"], ["树", "Tree"], ["格", "Grid"], ["条", "items"], ["橙", "Orange"], ["点", "Tap"], ["猫", "Cat"], ["球", "Ball"], ["狗", "Dog"], ["瓜", "Melon"], ["用", "Use"], ["电", "Electricity"], ["第", "No."], ["等", "Wait"], ["花", "Flower"], ["草", "Grass"], ["通", "Pass"], ["重", "Heavy"], ["雨", "Rain"], ["雪", "Snow"], ["青", "Cyan"], ["马", "Horse"], ["鱼", "Fish"], ["鸟", "Bird"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>单词寻宝</title>
 <style>

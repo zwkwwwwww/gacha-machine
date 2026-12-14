@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["放久了它会饿、会脏、会不开心，还会拉便便💩", "If left alone too long, it will get hungry, dirty, unhappy, and will even poop 💩"], ["坚持得越久、照顾得越好，爱心分越高", "The longer you persist and the better you care, the higher your heart score"], ["照顾好你的小猫，别让任何一项归零", "Take good care of your kitten — don't let any stat drop to zero"], ["小猫伤心地离家出走了！多陪它玩", "The kitten ran away from home sadly! Play with it more"], ["小猫饿晕过去了！记得按时喂食", "The kitten fainted from hunger! Remember to feed it on time"], ["小猫脏得生病了！记得勤洗澡", "The kitten got sick from being dirty! Remember to bathe it often"], ["洗澡加清洁但猫不乐意", "Bathing increases cleanliness but the cat isn't happy"], ["陪玩加心情但消耗体力", "Playing together boosts mood but consumes stamina"], ["喵？陪我待会儿嘛~", "Meow? Stay with me a while~"], ["好脏呀…想洗澡澡~", "So dirty… I want a bath~"], ["肚子饿扁了…快喂我", "I'm starving… feed me quick"], ["喂食加饱食会弄脏", "Feeding and satiety will cause dirtiness"], ["没人陪我玩，呜呜", "Nobody will play with me, sob sob"], ["便便要及时清理", "Clean up the poop promptly"], ["会随时间下降", "Decreases over time"], ["好开心！喵~", "So happy! Meow~"], ["最高纪录：🏆", "High score: 🏆"], ["小猫倒下了", "The kitten has fallen"], ["本次爱心分", "Heart points this time"], ["电子小宠物", "Electronic pet"], ["开始游戏", "Start Game"], ["最高纪录", "High score"], ["清洁、😊", "Clean, 😊"], ["照顾时长", "Care time"], ["重新开始", "Restart"], ["饱食、🛁", "Fullness, 🛁"], ["体力", "Stamina"], ["你的", "Your"], ["喂食", "Feed"], ["喵~", "Meow~"], ["失败", "Failed"], ["小猫", "Kitten"], ["心情", "Mood"], ["按钮", "Button"], ["开始", "Start"], ["时间", "Time"], ["最高", "Highest"], ["洗澡", "Bath"], ["清洁", "Clean"], ["照顾", "Care"], ["爱心", "Heart"], ["纪录", "Record"], ["走了", "Gone"], ["陪玩", "Play Together"], ["饱食", "Fullness"], ["与", "and"], ["一", "One"], ["人", "People"], ["下", "Down"], ["你", "You"], ["出", "Out"], ["分", "pts"], ["好", "Good"], ["始", "Start"], ["小", "Small"], ["待", "Pending"], ["戏", "Drama"], ["按", "Press"], ["开", "Open"], ["时", "Hour"], ["新", "New"], ["次", "times"], ["游", "Swim"], ["猫", "Cat"], ["玩", "Play"], ["电", "Electricity"], ["要", "Want"], ["过", "Pass"], ["重", "Heavy"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>电子小宠物 🐱</title>
 <style>

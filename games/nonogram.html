@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["按行列两边的数字提示填格子：数字是每段连续涂黑格子的长度，多段之间至少隔一格。点格子涂黑，右键或切到“标记×”模式点格子打叉排除，涂满整幅图案即通关。5×5 与 10×10 两档，每局图案都保证唯一解。", "Fill the grid using the number clues on each row and column: each number is the length of a run of filled cells, with at least one empty cell between runs. Click a cell to fill it; right-click or switch to \"Mark ×\" mode to cross out cells. Complete the picture to clear the level. 5×5 and 10×10 sizes, every puzzle has a unique solution."], ["两档，每局图案都保证唯一解", "two difficulty levels; each puzzle guarantees a unique solution"], ["”，按提示涂出来吧", "\", paint it out following the hints"], ["没有可提示的格子了", "No cells left to hint"], ["点“新开一局”开始", "Tap \"New Game\" to start"], ["已清空，重新涂吧", "Cleared, paint again"], ["检查：涂错", "Check: marked incorrectly"], ["模式：涂黑", "Mode: Fill in black"], ["像素数织", "Pixel Nonogram"], ["图案是“", "The pattern is \""], ["提示（3", "Hint (3"], ["提示：第", "Tip: Round"], ["新开一局", "New Game"], ["最好成绩", "Best score"], ["格，还差", "Grid, still short of"], ["”用时", "\" Time used"], ["列涂黑", "Column blacked out"], ["小房子", "Small house"], ["大爱心", "Big Heart"], ["格没涂", "Grid not marked"], ["标记×", "Mark×"], ["的数字", "number"], ["之间", "between"], ["十字", "Cross"], ["右键", "Right click"], ["小树", "Small tree"], ["小猫", "Kitten"], ["已涂", "Painted"], ["房子", "House"], ["开始", "Start"], ["提示", "Hint"], ["数字", "Numbers"], ["星星", "Star"], ["检查", "Check"], ["模式", "Mode"], ["杯子", "Cup"], ["标记", "Mark"], ["涂黑", "Black Out"], ["清空", "Clear"], ["火箭", "Rocket"], ["爱心", "Heart"], ["用时", "Time"], ["箭头", "Arrow"], ["蝴蝶", "Butterfly"], ["行第", "Row No."], ["花朵", "Flower"], ["蘑菇", "Mushroom"], ["通关", "Level cleared"], ["还差", "Short by"], ["钻石", "Diamond"], ["雨伞", "Umbrella"], ["长度", "Length"], ["与", "and"], ["两", "Two"], ["一", "One"], ["关", "Level"], ["像", "Like"], ["出", "Out"], ["到", "to"], ["右", "Right"], ["好", "Good"], ["始", "Start"], ["小", "Small"], ["大", "Large"], ["成", "Success"], ["或", "Or"], ["打", "Play"], ["按", "Press"], ["度", "Degree"], ["开", "Open"], ["时", "Hour"], ["新", "New"], ["是", "Yes"], ["有", "Yes"], ["树", "Tree"], ["格", "Grid"], ["来", "rounds"], ["杯", "cups"], ["火", "Fire"], ["点", "Tap"], ["猫", "Cat"], ["用", "Use"], ["空", "Empty"], ["第", "No."], ["素", "Plain"], ["花", "Flower"], ["通", "Pass"], ["重", "Heavy"], ["错", "Wrong"], ["雨", "Rain"], ["黑", "Black"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>像素数织</title>
 <style>

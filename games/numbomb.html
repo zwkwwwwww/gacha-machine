@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["电脑埋好了一颗炸弹，范围1~100", "The computer has planted a bomb, range 1~100"], ["你先手，请输入你的第一个数字", "You go first, please enter your first number"], ["轮流猜数，猜完电脑会提示范围", "Take turns guessing numbers; the computer will give a range hint after each guess"], ["之间埋了一颗炸弹，别猜中它", "a bomb is hidden; don't guess it"], ["机会，把自己猜爆就结束啦", "Chance, blow up your guess and it's over"], ["次猜中机会，否则算你赢", "chances to guess correctly, or you win"], ["然后挑最有把握的那个猜", "Then guess the one you're most confident about"], ["小了」，范围随之缩小", "Too small\", the range narrows accordingly"], ["排除掉已知不可能的数", "Rule out numbers known to be impossible"], ["电脑次数用完，你赢了", "Out of computer turns, you win"], ["电脑猜光次数即你获胜", "You win if the computer uses up all its guesses"], ["中埋了一颗数字炸弹", "hides a number bomb"], ["次机会仍没猜中炸弹", "times but still didn't find the bomb"], ["次），你赢了这一局", "times), you won this round"], ["电脑不会作弊：它会", "The computer won't cheat: it will"], ["次机会，没能猜中", "chances, but didn't guess it"], ["猜完会提示「大了", "After guessing, you'll be told \"Too high"], ["猜测机会；电脑有", "Guess chances; the computer has"], ["电脑踩雷，你赢了", "Computer hit a mine, you win"], ["请先输入一个数字", "Please enter a number first"], ["选一个数作为炸弹", "Pick a number as the bomb"], ["你的机会用完了", "You're out of chances"], ["不在当前范围", "Not in the current range"], ["你踩到炸弹了", "You stepped on a bomb"], ["你输入的数字", "The number you entered"], ["次机会用完了", "Out of chances"], ["炸弹数字就是", "The bomb number is"], ["猜中炸弹的人", "The one who guessed the bomb"], ["立刻输掉本局", "Lose this round immediately"], ["谁猜中炸弹数", "Whoever guesses the number of bombs"], ["你一共猜了", "You guessed a total of"], ["次数用完了", "Out of attempts"], ["炸弹数字是", "The bomb number is"], ["电脑思考中", "Computer thinking"], ["电脑猜中了", "Computer guessed it right"], ["电脑用完了", "Computer is out of moves"], ["电脑随机在", "Computer randomly at"], ["轮到你猜数", "Your turn to guess the number"], ["你与电脑", "You vs. Computer"], ["你太稳了", "You're so steady"], ["再来一局", "Play again"], ["准备开始", "Get ready to start"], ["剩余回合", "Remaining turns"], ["当前范围", "Current Range"], ["开始游戏", "Start Game"], ["数字炸弹", "Number Bomb"], ["正是炸弹", "It's a bomb"], ["游戏结束", "Game over"], ["玩法说明", "How to Play"], ["电脑有6", "The computer has 6"], ["电脑猜了", "Computer guessed"], ["踩到炸弹", "Stepped on a bomb"], ["轮流猜数", "Take turns guessing numbers"], ["输入无效", "Invalid input"], ["重新开始", "Restart"], ["你赢了！", "You won! "], ["你输了！", "You lost! "], ["你共有", "You have"], ["你猜了", "You guessed"], ["你赢了", "You won"], ["你输了", "You lost"], ["共猜了", "Total guesses"], ["明白了", "Got it"], ["炸弹数", "Bomb count"], ["电脑在", "The computer is at"], ["电脑猜", "Computer guesses"], ["的数字", "number"], ["看规则", "View rules"], ["请输入", "Please enter"], ["谁就输", "Whoever does loses"], ["个数", "numbers"], ["之间", "between"], ["保留", "Keep"], ["你有", "You have"], ["你猜", "You guess"], ["你的", "Your"], ["先手", "First move"], ["剩余", "Remaining"], ["删除", "Delete"], ["回合", "Round"], ["后手", "Second player"], ["小了", "Too small"], ["大了", "Too big"], ["开始", "Start"], ["提示", "Hint"], ["数字", "Numbers"], ["本局", "This round"], ["炸弹", "Bomb"], ["玩家", "Player"], ["玩法", "Gameplay"], ["电脑", "Computer"], ["确定", "Confirm"], ["立刻", "Immediately"], ["结束", "End"], ["缩小", "Shrink"], ["规则", "Rules"], ["说明", "Instructions"], ["获胜", "Victory"], ["输入", "Input"], ["重开", "Restart"], ["随机", "Random"], ["键盘", "Keyboard"], ["与", "and"], ["个", "items"], ["中", "in"], ["一", "One"], ["二", "Two"], ["人", "People"], ["优", "Excellent"], ["位", "digit"], ["你", "You"], ["共", "Total"], ["内", "Within"], ["再", "Again"], ["入", "Enter"], ["刻", "o'clock"], ["到", "to"], ["只", "Only"], ["和", "and"], ["在", "In"], ["合", "Merge"], ["好", "Good"], ["始", "Start"], ["小", "Small"], ["大", "Large"], ["戏", "Drama"], ["把", "Put"], ["挑", "Challenge"], ["开", "Open"], ["无", "None"], ["时", "Hour"], ["新", "New"], ["是", "Yes"], ["有", "Yes"], ["束", "bundles"], ["来", "rounds"], ["次", "times"], ["正", "Positive"], ["游", "Swim"], ["玩", "Play"], ["猜", "Guess"], ["用", "Use"], ["电", "Electricity"], ["白", "White"], ["看", "See"], ["稳", "Steady"], ["立", "Stand"], ["第", "No."], ["结", "Ending"], ["胜", "Win"], ["规", "Rule"], ["轮", "Round"], ["重", "Heavy"], ["近", "Near"], ["雷", "Thunder"], ["颗", "pieces"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>数字炸弹</title>
 <style>

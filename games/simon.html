@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["轮到你了，按相同的顺序依次点击四色按钮", "Your turn, click the four colored buttons in the same order"], ["点错则游戏结束，本轮得分即最终得分", "A wrong tap ends the game; your score for this round becomes your final score"], ["四个彩色方块会依次亮起并发出声音", "Four colored blocks will light up and make sounds in sequence"], ["序列会越来越长，看你能撑到第几轮", "The sequence gets longer and longer—see how many rounds you can last"], ["四色按钮会按顺序亮起并发声，请", "The four colored buttons will light up and make sounds in order. Please"], ["手机可直接触摸四色按钮游玩", "On mobile, play by touching the four color buttons directly"], ["轮到你了！按顺序点击（共", "Your turn! Click in order ("], ["记住顺序，然后原样复现", "Remember the order, then reproduce it exactly"], ["每复现成功一次，序列", "Each successful repeat, the sequence"], ["可再看一次（不扣分", "You can look again (no points deducted"], ["电脑演示时点击无效", "Clicks are disabled during computer demo"], ["先开始一局游戏吧", "Start a game first"], ["点击「开始游戏」", "Tap \"Start Game\""], ["的顺序依次点击", "order"], ["错了！游戏结束", "Wrong! Game over"], ["下一轮更长了", "The next round is longer"], ["对应四色按钮", "Corresponds to the four color buttons"], ["轮，序列长度", "Round, sequence length"], ["你复现到第", "You reproduced up to"], ["点击「开始", "Tap \"Start"], ["再来一局", "Play again"], ["准备开始", "Get ready to start"], ["加长一个", "Extend by one"], ["四色方块", "Four-Color Blocks"], ["当前轮次", "Current Round"], ["得分累加", "Score Accumulation"], ["开始游戏", "Start Game"], ["无限挑战", "Endless challenge"], ["最终得分", "Final score"], ["本轮得分", "Score this round"], ["游戏结束", "Game over"], ["玩法说明", "How to Play"], ["记住顺序", "Remember the order"], ["节奏记忆", "Rhythm Memory"], ["重播序列", "Replay Sequence"], ["键盘操作", "Keyboard Controls"], ["下一轮", "Next Round"], ["新纪录", "New Record"], ["最高分", "High score"], ["次点击", "times clicked"], ["音效关", "Sound effects off"], ["音效开", "Sound effects on"], ["得分", "Score"], ["手机", "Mobile phone"], ["按钮", "Button"], ["开始", "Start"], ["操作", "Controls"], ["最高", "Highest"], ["本轮", "This round"], ["正确", "Correct"], ["点击", "Tap"], ["玩家", "Player"], ["玩法", "Gameplay"], ["状态", "Status"], ["电脑", "Computer"], ["移动", "Move"], ["空格", "Space"], ["结束", "End"], ["纪录", "Record"], ["说明", "Instructions"], ["输入", "Input"], ["颜色", "Color"], ["键盘", "Keyboard"], ["长度", "Length"], ["个", "items"], ["一", "One"], ["下", "Down"], ["位", "digit"], ["你", "You"], ["共", "Total"], ["关", "Level"], ["再", "Again"], ["入", "Enter"], ["出", "Out"], ["击", "Hit"], ["分", "pts"], ["功", "Merit"], ["到", "to"], ["四", "Four"], ["块", "Piece"], ["始", "Start"], ["对", "Correct"], ["应", "Should"], ["戏", "Drama"], ["成", "Success"], ["或", "Or"], ["战", "Battle"], ["扣", "Deduct"], ["按", "Press"], ["挑", "Challenge"], ["度", "Degree"], ["开", "Open"], ["无", "None"], ["时", "Hour"], ["新", "New"], ["格", "Grid"], ["束", "bundles"], ["来", "rounds"], ["次", "times"], ["正", "Positive"], ["游", "Swim"], ["滚", "Get lost"], ["点", "Tap"], ["玩", "Play"], ["电", "Electricity"], ["看", "See"], ["空", "Empty"], ["第", "No."], ["结", "Ending"], ["紫", "Purple"], ["红", "Red"], ["蓝", "Blue"], ["轮", "Round"], ["重", "Heavy"], ["错", "Wrong"], ["黄", "Yellow"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>节奏记忆</title>
 <style>

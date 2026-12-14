@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["秒按「停止」。误差越小评级越高：S≤0.05s、A≤0.1s、B≤0.2s、C≤0.5s、D≤1s、F", "sec, then tap \"Stop\". The smaller the error, the higher the rating: S≤0.05s, A≤0.1s, B≤0.2s, C≤0.5s, D≤1s, F"], ["操作说明：按「开始」后数字隐藏，心里默数到", "How to Play: After tapping \"Start\", the numbers hide. Count silently to"], ["点击「开始」后计时器将隐藏", "The timer will hide after tapping \"Start\""], ["1s。手机可直接点按按钮", "1s. On mobile, you can tap buttons directly"], ["目标时间：10.000", "Target time: 10.000"], ["计时中…凭感觉数到", "Timing... count to"], ["凭感觉停在", "Stop by feel at"], ["点击「开始", "Tap \"Start"], ["再来一局", "Play again"], ["完美十秒", "Perfect Ten Seconds"], ["实际时间", "Actual Time"], ["操作说明", "How to Play"], ["最佳误差", "Best margin"], ["本局得分", "Score this round"], ["已停止", "Stopped"], ["计时中", "Timing"], ["得分：", "Score: "], ["停止", "Stop"], ["完美", "Perfect"], ["得分", "Score"], ["总分", "Total Score"], ["手机", "Mobile phone"], ["按钮", "Button"], ["开始", "Start"], ["操作", "Controls"], ["时间", "Time"], ["数字", "Numbers"], ["最佳", "Best"], ["本局", "This round"], ["点击", "Tap"], ["目标", "Target"], ["评级", "Rating"], ["误差", "Error"], ["说明", "Instructions"], ["轮数", "Rounds"], ["中", "in"], ["一", "One"], ["停", "Stop"], ["再", "Again"], ["击", "Hit"], ["分", "pts"], ["到", "to"], ["在", "In"], ["始", "Start"], ["小", "Small"], ["按", "Press"], ["开", "Open"], ["时", "Hour"], ["来", "rounds"], ["点", "Tap"], ["秒", "sec"], ["轮", "Round"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>完美十秒</title>
 <style>

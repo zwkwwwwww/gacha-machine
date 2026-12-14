@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["电脑会记你的出拳习惯（爱连出同一招、或石头后总接剪刀，都会被它学到），约", "The computer remembers your throwing habits (liking to repeat the same move, or always following rock with scissors, will all be learned), about"], ["点击下方按钮出拳。石头胜剪刀，剪刀胜布，布胜石头。平局不计分。先获得", "Tap the button below to throw a punch. Rock beats scissors, scissors beats paper, paper beats rock. Ties don't count. First to get"], ["局胜利即获胜。连胜统计连续获胜次数。手机可直接点按按钮，键盘也可用", "rounds wins the match. Streak counts consecutive wins. Tap buttons directly on mobile, keyboard also works"], ["的时候它会针对你最可能出的招出克制牌——想赢就多变招，别被它摸透", "the time, it will play a counter card against your most likely move — to win, vary your moves and don't let it read you"], ["已重置，点击「开始游戏」", "Reset, tap \"Start Game\""], ["💡AI猜中了你，你还赢了", "💡AI guessed you, but you still won"], ["正在学习你的出拳习惯", "Learning your punching habits"], ["点击「开始游戏」开始", "Tap \"Start Game\" to begin"], ["电脑获胜，再接再厉", "Computer wins, better luck next time"], ["和电脑猜拳，先赢", "Play rock-paper-scissors against the computer. First to win"], ["游戏开始，出拳吧", "Game start, throw your punch"], ["点击「开始游戏」", "Tap \"Start Game\""], ["💡AI猜中了你", "💡AI guessed you"], ["猜中了你会出", "If you guess right, you'll get"], ["猜错了（猜中", "Wrong (correct"], ["电脑正在出拳", "Computer is making a move"], ["以为你会出", "Thought you would play"], ["恭喜你获胜", "Congratulations, you win!"], ["点击「开始", "Tap \"Start"], ["石头剪刀布", "Rock Paper Scissors"], ["下方按钮", "Button below"], ["再接再厉", "Keep it up"], ["开始游戏", "Start Game"], ["最高连胜", "Longest win streak"], ["电脑获胜", "Computer wins"], ["赢得比赛", "Win the match"], ["重新开始", "Restart"], ["你赢了！", "You won! "], ["你输了！", "You lost! "], ["你赢了", "You won"], ["你输了", "You lost"], ["局获胜", "rounds won"], ["已猜中", "Guessed"], ["总场次", "Total Rounds"], ["游戏中", "In game"], ["猜错了", "You guessed wrong"], ["电脑猜", "Computer guesses"], ["你的", "Your"], ["剪刀", "Scissors"], ["平局", "Draw"], ["手机", "Mobile phone"], ["按钮", "Button"], ["开始", "Start"], ["最高", "Highest"], ["注意", "Attention"], ["点击", "Tap"], ["玩家", "Player"], ["猜错", "Wrong guess"], ["电脑", "Computer"], ["石头", "Stone"], ["胜利", "Victory"], ["规则", "Rules"], ["计分", "Score"], ["获得", "Obtained"], ["获胜", "Victory"], ["连胜", "Win Streak"], ["键盘", "Keyboard"], ["中", "in"], ["一", "One"], ["上", "Up"], ["下", "Down"], ["优", "Excellent"], ["你", "You"], ["再", "Again"], ["克", "Counter"], ["出", "Out"], ["击", "Hit"], ["分", "pts"], ["到", "to"], ["和", "and"], ["在", "In"], ["场", "Field"], ["始", "Start"], ["对", "Correct"], ["布", "Cloth"], ["平", "Flat"], ["应", "Should"], ["戏", "Drama"], ["或", "Or"], ["按", "Press"], ["开", "Open"], ["时", "Hour"], ["新", "New"], ["比", "Ratio"], ["次", "times"], ["正", "Positive"], ["游", "Swim"], ["点", "Tap"], ["玩", "Play"], ["牌", "Cards"], ["猜", "Guess"], ["用", "Use"], ["电", "Electricity"], ["胜", "Win"], ["规", "Rule"], ["负", "Negative"], ["重", "Heavy"], ["错", "Wrong"], ["马", "Horse"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>石头剪刀布</title>
 <style>

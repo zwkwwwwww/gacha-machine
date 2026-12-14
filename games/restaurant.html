@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["小技巧：同时制作多份同款食物，出餐台可一键连发；别让出餐台堆太久", "Tip: make multiple copies of the same dish at once, and the serving counter can send them out in one go; don't let the counter pile up too long"], ["制作需要时间，需等待出餐），做好后食物会出现在", "Crafting takes time, please wait for the dish to be served. Once done, the food will appear at"], ["看顾客的订单，做出正确的食物并及时上菜", "Check the customer's order, make the right food and serve it in time"], ["欢迎来到街角的小餐厅！你是唯一的厨师", "Welcome to the little restaurant on the corner! You're the only chef"], ["直接点菜单与出餐台即可完成全部操作", "Just tap the menu and the serving counter to complete all operations"], ["即可上菜；上对食物得分并获得小费", "to serve; serve the right food to score and earn tips"], ["点击下方菜单中对应的食物开始制作", "Tap the corresponding food in the menu below to start cooking"], ["顾客排着队来！你的手艺名扬整条街", "Customers are lining up! Your skills are famous all over the street"], ["给对应顾客上菜（连击出餐可加分", "Serve the corresponding customer (combo dishes earn bonus points"], ["顾客都跑光了……回去练练切菜吧", "All the customers ran away... Go practice your knife skills"], ["上菜又快又准，客人都笑着走了", "Serving dishes fast and accurate, guests leave with smiles"], ["营业，结束后结算总分与评价", "Open for business; settle total score and rating after closing"], ["先在下方「菜单」点击食物", "First tap the food in the \"Menu\" below"], ["手忙脚乱呀？多练练节奏吧", "Flustered? Practice your rhythm more"], ["生意不错，但还有进步空间", "Business is good, but there's room for improvement"], ["耐心条见底顾客会生气离场", "When the patience bar runs out, the customer leaves angry"], ["顾客耐心条变红即超时离场", "When a customer's patience bar turns red, they leave after timeout"], ["顾客入座后会用气泡显示", "After customers are seated, they will show in a speech bubble"], ["额外小费按剩余耐心增加", "Extra tips increase with remaining patience"], ["顾客入座后头顶会显示", "After customers are seated, it will appear above their heads"], ["做好后进入出餐台", "Once done, send it to the serving counter"], ["有顾客在等待上菜", "A customer is waiting for their order"], ["点击菜单制作食物", "Tap the menu to make food"], ["出餐台上的食物", "Food on the serving counter"], ["没有顾客点这个", "No customer ordered this"], ["空位，等待顾客", "Vacant, waiting for customers"], ["再来一天营业", "Open for business another day"], ["出餐台是空的", "The serving counter is empty"], ["制作对应食物", "Craft the corresponding food"], ["制作需要时间", "Crafting takes time"], ["有时要点多份", "Sometimes multiple orders needed"], ["点击食物上菜", "Tap the food to serve it"], ["重新开始（R", "Restart (R"], ["上菜第一份", "Serve the first dish"], ["上菜（空格", "Serve (space"], ["今日营业中", "Open for Business Today"], ["并中断连击", "and break the combo"], ["忙碌小餐厅", "Busy Little Restaurant"], ["想吃的食物", "Food you want to eat"], ["米其林大厨", "Michelin Chef"], ["顾客生气了", "The customer is angry"], ["｜流失顾客", "| Lost customers"], ["最高连击：", "Max combo: "], ["五星厨师", "Five-Star Chef"], ["厨房灾难", "Kitchen Disaster"], ["合格厨师", "Qualified Chef"], ["开张营业", "Open for Business"], ["开始制作", "Start Crafting"], ["开始营业", "Open for Business"], ["操作说明", "How to Play"], ["收到小费", "Tip received"], ["最高连击", "Max combo"], ["服务顾客", "Serve customers"], ["等待顾客", "Waiting for customers"], ["见习厨师", "Apprentice Chef"], ["营业结束", "Business Closed"], ["还没做好", "Not Ready Yet"], ["重新开始", "Restart"], ["上菜得", "Serve it up"], ["做好了", "It's done"], ["再点击", "Tap again"], ["出餐台", "Serving counter"], ["制作中", "Crafting"], ["小费+", "Tip+"], ["总得分", "Total Points"], ["扣10", "Deduct 10"], ["座位4", "Seat 4"], ["数字键", "Number Keys"], ["得分：", "Score: "], ["不错", "Nice"], ["你的", "Your"], ["全部", "All"], ["制作", "Craft"], ["剩余", "Remaining"], ["加分", "Bonus points"], ["完成", "Complete"], ["寿司", "Sushi"], ["得分", "Score"], ["总分", "Total Score"], ["开始", "Start"], ["披萨", "Pizza"], ["操作", "Controls"], ["时间", "Time"], ["数字", "Numbers"], ["最高", "Highest"], ["检查", "Check"], ["汉堡", "Hamburger"], ["正确", "Correct"], ["沙拉", "Salad"], ["点击", "Tap"], ["现在", "Now"], ["状态", "Status"], ["空格", "Space"], ["结束", "End"], ["结算", "Settlement"], ["触屏", "Touchscreen"], ["说明", "Instructions"], ["获得", "Obtained"], ["薯条", "French fries"], ["蛋糕", "Cake"], ["走了", "Gone"], ["超时", "Time's up"], ["重开", "Restart"], ["还有", "There's More"], ["连击", "Combo"], ["金币", "Coins"], ["面条", "Noodles"], ["额外", "Extra"], ["饮料", "Drinks"], ["键盘", "Keyboard"], ["限时", "Time Limit"], ["与", "and"], ["个", "items"], ["中", "in"], ["一", "One"], ["上", "Up"], ["五", "Five"], ["人", "People"], ["下", "Down"], ["优", "Excellent"], ["位", "digit"], ["你", "You"], ["再", "Again"], ["入", "Enter"], ["出", "Out"], ["击", "Hit"], ["分", "pts"], ["到", "to"], ["在", "In"], ["场", "Field"], ["吃", "Eat"], ["合", "Merge"], ["名", "(unit of count)"], ["好", "Good"], ["始", "Start"], ["对", "Correct"], ["小", "Small"], ["大", "Large"], ["天", "Day"], ["币", "Coins"], ["应", "Should"], ["张", "cards"], ["待", "Pending"], ["成", "Success"], ["扣", "Deduct"], ["按", "Press"], ["座", "Seat"], ["开", "Open"], ["日", "Day"], ["时", "Hour"], ["新", "New"], ["是", "Yes"], ["有", "Yes"], ["格", "Grid"], ["束", "bundles"], ["条", "items"], ["来", "rounds"], ["次", "times"], ["正", "Positive"], ["步", "steps"], ["点", "Tap"], ["用", "Use"], ["看", "See"], ["空", "Empty"], ["第", "No."], ["等", "Wait"], ["秒", "sec"], ["米", "Meters"], ["结", "Ending"], ["红", "Red"], ["要", "Want"], ["超", "Super"], ["跑", "Run"], ["重", "Heavy"], ["进", "Enter"], ["金", "Gold"], ["错", "Wrong"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>忙碌小餐厅</title>
 <style>

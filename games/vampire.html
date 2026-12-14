@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["升级武器，看你能存活多久", "Upgrade your weapon and see how long you can survive"], ["暗夜降临，怪物源源不断", "Night falls, monsters keep coming"], ["WASD/方向键移动", "WASD/Arrow keys to move"], ["手机：拖动左下摇杆", "Mobile: Drag the joystick at the bottom left"], ["你被黑夜吞没了", "You were swallowed by the darkness"], ["升级！选择强化", "Level Up! Choose an Upgrade"], ["电脑：WASD", "Computer: WASD"], ["同时飞出的刀", "Knives thrown simultaneously"], ["你的武器会", "Your weapon will"], ["方向键移动", "Move with arrow keys"], ["暗夜幸存者", "Night Survivor"], ["飞刀可穿透", "Throwing knives can pierce through"], ["刀刃伤害", "Blade damage"], ["存活时间", "Survival Time"], ["多重飞刀", "Multiple Throwing Knives"], ["强健体魄", "Build Strength"], ["快速投掷", "Quick Throw"], ["开始游戏", "Start Game"], ["拾取磁石", "Pick Up the Magnet"], ["拾取范围", "Pickup Range"], ["攻击伤害", "Attack damage"], ["攻击间隔", "Attack interval"], ["最大生命", "Max HP"], ["灵活走位", "Move flexibly"], ["移动速度", "Move speed"], ["穿甲利刃", "Armor-Piercing Blade"], ["经验宝石", "EXP Gem"], ["自动攻击", "Auto attack"], ["躲避怪群", "Dodge the monster horde"], ["迅捷身法", "Swift Footwork"], ["重新开始", "Restart"], ["个敌人", "enemies"], ["你只需", "You only need"], ["并回满", "and fully restore"], ["方向键", "Arrow keys"], ["键移动", "Key to move"], ["你的", "Your"], ["击杀", "Kill"], ["升级", "Level Up"], ["存活", "Survive"], ["宝石", "Gem"], ["手机", "Mobile phone"], ["开始", "Start"], ["拾取", "Pick Up"], ["攻击", "Attack"], ["敌人", "Enemy"], ["时间", "Time"], ["玩家", "Player"], ["生命", "Lives"], ["电脑", "Computer"], ["移动", "Move"], ["等级", "Level"], ["经验", "EXP"], ["精英", "Elite"], ["输入", "Input"], ["选择", "Select"], ["速度", "Speed"], ["键盘", "Keyboard"], ["个", "items"], ["人", "People"], ["下", "Down"], ["位", "digit"], ["你", "You"], ["入", "Enter"], ["出", "Out"], ["击", "Hit"], ["升", "Liter"], ["只", "Only"], ["命", "Lives"], ["始", "Start"], ["左", "Left"], ["大", "Large"], ["戏", "Drama"], ["成", "Success"], ["度", "Degree"], ["开", "Open"], ["时", "Hour"], ["新", "New"], ["暗", "Dark"], ["格", "Grid"], ["游", "Swim"], ["滚", "Get lost"], ["玩", "Play"], ["电", "Electricity"], ["看", "See"], ["等", "Wait"], ["速", "Speed"], ["重", "Heavy"], ["黑", "Black"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>暗夜幸存者</title>
 <style>

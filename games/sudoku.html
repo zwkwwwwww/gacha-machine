@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["次判负；填满且全对即通关。简单/中等/困难对应已知数", "times means you lose; fill the grid with all correct answers to win. Easy/Medium/Hard correspond to given numbers"], ["次，失败！正确答案已标红，换一局再战", "times, failed! The correct answer is marked in red. Start a new round and try again"], ["且不重复。点格子再点数字填入，填错", "and must not repeat. Tap a cell then a number to fill it in; if wrong"], ["已有数字的格子不能记笔记，先擦除", "Cells with numbers can't have notes, erase first"], ["检查：目前填的都对，继续", "Check: everything filled in so far is correct. Keep going"], ["数独：每行、每列、每个", "Sudoku: Each row, column, and"], ["个格子填错了（已标红", "cells filled in wrong (marked in red"], ["29，每局保证唯一解", "29, each round guarantees a unique solution"], ["不是这里的答案（错误", "That's not the answer here (wrong"], ["与同行/列/宫冲突", "Conflicts with the same row/column/box"], ["没有可提示的格子了", "No cells left to hint"], ["点“新开一局”开始", "Tap \"New Game\" to start"], ["这是已知数，不能改", "This is a given number and can't be changed"], ["已知数不能擦", "Given numbers can't be erased"], ["难度，已知", "Difficulty, Known"], ["宫都填入", "Fill in the palace grid"], ["提示（3", "Hint (3"], ["提示：第", "Tip: Round"], ["数独大师", "Sudoku Master"], ["新开一局", "New Game"], ["最好成绩", "Best score"], ["检查：有", "Check: has"], ["正确答案", "Correct answer"], ["笔记：关", "Notes: Off"], ["难度用时", "Difficulty & Time"], ["填对了", "Correct"], ["填错了", "Incorrect"], ["个数", "numbers"], ["中等", "Medium"], ["列是", "Column is"], ["困难", "Hard"], ["失败", "Failed"], ["对了", "By the way"], ["已填", "Filled"], ["大师", "Master"], ["开始", "Start"], ["提示", "Hint"], ["擦除", "Erase"], ["数字", "Numbers"], ["检查", "Check"], ["正确", "Correct"], ["注意", "Attention"], ["点数", "Points"], ["用时", "Time"], ["笔记", "Notes"], ["简单", "Easy"], ["继续", "Continue"], ["行第", "Row No."], ["通关", "Level cleared"], ["这是", "This is"], ["错满", "Full of mistakes"], ["错误", "Error"], ["难度", "Difficulty"], ["与", "and"], ["个", "items"], ["中", "in"], ["一", "One"], ["关", "Level"], ["再", "Again"], ["入", "Enter"], ["好", "Good"], ["始", "Start"], ["宫", "Palace"], ["对", "Correct"], ["大", "Large"], ["应", "Should"], ["成", "Success"], ["战", "Battle"], ["度", "Degree"], ["开", "Open"], ["时", "Hour"], ["新", "New"], ["是", "Yes"], ["有", "Yes"], ["格", "Grid"], ["次", "times"], ["正", "Positive"], ["点", "Tap"], ["用", "Use"], ["第", "No."], ["等", "Wait"], ["红", "Red"], ["负", "Negative"], ["通", "Pass"], ["重", "Heavy"], ["错", "Wrong"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>数独大师</title>
 <style>

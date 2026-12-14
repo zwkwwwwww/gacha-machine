@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["分，撞车会大幅减速，冲出赛道也会变慢。氮气用完要等它慢慢回满", "points, collisions slow you down drastically, and going off track slows you too. When nitro runs out, wait for it to refill"], ["弯道赛车：三场比赛按总积分决出冠军。←", "Curve Racing: Champion decided by total points across three races. ←"], ["目标：三场总积分第一，捧起冠军奖杯", "Goal: rank first in total points across three matches and lift the championship trophy"], ["场：阳光海岸、山间弯道、夜城霓虹", "Rounds: Sunny Coast, Mountain Curves, Neon Night City"], ["还没有完赛记录，先跑完第一场吧", "No race records yet—finish your first race!"], ["按开始，迎战第一场：阳光海岸", "Press Start, first match: Sunny Coast"], ["刹车，空格氮气加速；超车", "Brake, Space for nitro boost; overtake"], ["三场比赛，总积分定冠军", "Three matches; total score decides the champion"], ["分。点“下一场”继续", "pts. Click \"Next Match\" to continue"], ["锦标赛结束！总积分", "Tournament Over! Total Score"], ["撞车了！速度大减", "Crashed! Speed greatly reduced"], ["名对手，赛道", "opponents, track"], ["三场总积分", "Total score of three rounds"], ["分，总积分", "points, total points"], ["场结束：第", "Round over: No."], ["赛车锦标赛", "Racing Championship"], ["重开锦标赛", "Restart Tournament"], ["锦标赛结束", "Tournament Over"], ["再比一次", "Compete again"], ["分（超车", " points (overtakes"], ["分，获得", " points, earned"], ["分，超车", "points, overtake"], ["山间弯道", "Mountain Curve"], ["夜城霓虹", "Neon Night City"], ["开始比赛", "Start Match"], ["次，用时", "times, time used"], ["油门，↓", "Throttle, ↓"], ["转向，↑", "Turn, ↑"], ["锦标赛共", "Total tournaments"], ["阳光海岸", "Sunny Coast"], ["⚡氮气", "⚡Nitro"], ["下一场", "Next Match"], ["名，+", ", +"], ["待开始", "Ready to Start"], ["总冠军", "Grand Champion"], ["撞车了", "Crash!"], ["积分榜", "Leaderboard"], ["亚军", "Runner-Up"], ["公里", "Kilometer"], ["冠军", "Champion"], ["出发", "Depart"], ["季军", "Third Place"], ["总分", "Total Score"], ["开始", "Start"], ["氮气", "Nitrogen"], ["用时", "Time"], ["目标", "Target"], ["空格", "Space"], ["结束", "End"], ["结算", "Settlement"], ["继续", "Continue"], ["获得", "Obtained"], ["超车", "Overtake"], ["速度", "Speed"], ["重开", "Restart"], ["一", "One"], ["三", "Three"], ["下", "Down"], ["伪", "Fake"], ["共", "Total"], ["再", "Again"], ["出", "Out"], ["分", "pts"], ["场", "Field"], ["名", "(unit of count)"], ["始", "Start"], ["对", "Correct"], ["大", "Large"], ["待", "Pending"], ["战", "Battle"], ["按", "Press"], ["度", "Degree"], ["开", "Open"], ["时", "Hour"], ["有", "Yes"], ["格", "Grid"], ["束", "bundles"], ["杯", "cups"], ["比", "Ratio"], ["次", "times"], ["点", "Tap"], ["用", "Use"], ["空", "Empty"], ["第", "No."], ["等", "Wait"], ["秒", "sec"], ["结", "Ending"], ["要", "Want"], ["超", "Super"], ["跑", "Run"], ["速", "Speed"], ["道", "Way"], ["重", "Heavy"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>赛车锦标赛</title>
 <style>

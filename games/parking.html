@@ -1,7 +1,96 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+
 <meta charset="UTF-8">
+<script>/*gacha-i18n-v1*/
+(function(){
+var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
+addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
+if(LANG!=='en')return;
+var DICT=[["和停着的车，撞到就重开本关。步数越少星越多", "and parked cars. Hit one and the level restarts. Fewer moves, more stars"], ["或点屏幕方向盘开车，把小车停进绿色车位", "Or tap the steering wheel to drive and park the car in the green spot"], ["把车开进绿色车位，别撞路锥和停着的车", "Drive the car into the green parking spot without hitting cones or parked cars"], ["点“开始游戏”，把车开进绿色车位", "Tap \"Start Game\" and drive the car into the green parking spot"], ["撞到障碍物！重开本关（已撞", "Hit an obstacle! Restarting this level (crashes so far:"], ["前面是墙，过不去", "Wall ahead, can't pass"], ["操作说明：方向键", "How to Play: Arrow keys"], ["🅿️。别撞上路锥", "🅿️. Don't hit the traffic cones"], ["全部通关！总分", "All levels cleared! Total score"], ["停车大师", "Parking Master"], ["开始游戏", "Start Game"], ["操作说明", "How to Play"], ["重开本关", "Restart This Level"], ["下一关", "Next Level"], ["停好了", "Parked nicely"], ["方向键", "Arrow keys"], ["星，+", "Star, +"], ["全部", "All"], ["屏幕", "Screen"], ["大师", "Master"], ["总分", "Total Score"], ["开始", "Start"], ["撞了", "Crashed"], ["操作", "Controls"], ["最优", "Optimal"], ["步数", "Steps"], ["绿色", "Green"], ["说明", "Instructions"], ["通关", "Level cleared"], ["重开", "Restart"], ["一", "One"], ["上", "Up"], ["下", "Down"], ["优", "Excellent"], ["位", "digit"], ["停", "Stop"], ["关", "Level"], ["分", "pts"], ["到", "to"], ["和", "and"], ["好", "Good"], ["始", "Start"], ["小", "Small"], ["大", "Large"], ["戏", "Drama"], ["或", "Or"], ["把", "Put"], ["开", "Open"], ["是", "Yes"], ["次", "times"], ["步", "steps"], ["游", "Swim"], ["点", "Tap"], ["第", "No."], ["绿", "Green"], ["过", "Pass"], ["通", "Pass"], ["重", "Heavy"], ["进", "Enter"]];
+var PATS=[];
+var cache=new Map();
+var CJK=/[\u4e00-\u9fff]/;
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var patRes=PATS.map(function(p){
+  var src=p[0].map(esc).join('(.+?)');
+  return {re:new RegExp(src),en:p[1]};
+});
+function tr(s){
+  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  var out=s;
+  for(var i=0;i<patRes.length;i++){
+    var p=patRes[i];
+    out=out.replace(p.re,function(m){
+      var caps=[].slice.call(arguments,1,1+p.en.length-1),r=p.en[0];
+      for(var j=0;j<caps.length;j++)r+=(caps[j]==null?'':caps[j])+p.en[j+1];
+      return r;
+    });
+  }
+  for(var k=0;k<DICT.length;k++){
+    if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
+  }
+  if(cache.size<4000)cache.set(s,out);
+  return out;
+}
+window.__gachaTr=tr;
+// canvas text
+if(window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(m){
+    var orig=CanvasRenderingContext2D.prototype[m];
+    CanvasRenderingContext2D.prototype[m]=function(t){
+      var a=[].slice.call(arguments);a[0]=tr(String(t));
+      return orig.apply(this,a);
+    };
+  });
+}
+['alert','confirm','prompt'].forEach(function(m){
+  var orig=window[m];
+  window[m]=function(t){var a=[].slice.call(arguments);a[0]=tr(String(t));return orig.apply(window,a)};
+});
+var ATTRS=['title','placeholder','aria-label','alt'];
+function trNode(node){
+  if(node.nodeType===3){
+    var p=node.parentNode;
+    if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'))return;
+    var v=tr(node.nodeValue);
+    if(v!==node.nodeValue)node.nodeValue=v;
+  }else if(node.nodeType===1){
+    if(node.tagName==='SCRIPT'||node.tagName==='STYLE')return;
+    ATTRS.forEach(function(a){
+      if(node.hasAttribute&&node.hasAttribute(a)){
+        var v=tr(node.getAttribute(a));
+        if(v!==node.getAttribute(a))node.setAttribute(a,v);
+      }
+    });
+    if(node.tagName==='INPUT'&&(node.type==='button'||node.type==='submit')){
+      var vv=tr(node.value);if(vv!==node.value)node.value=vv;
+    }
+    for(var i=0;i<node.childNodes.length;i++)trNode(node.childNodes[i]);
+  }
+}
+function boot(){
+  document.title=tr(document.title);
+  if(document.body)trNode(document.body);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData')trNode(m.target);
+      else if(m.type==='attributes')trNode(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j]);
+    }
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>停车大师</title>
 <style>
