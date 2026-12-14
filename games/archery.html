@@ -147,7 +147,7 @@ function fire(px,py){
 }
 
 function getPos(e){const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};}
-canvas.addEventListener('pointerdown',e=>{if(state!=='playing'||arrowFlying||arrowsLeft<=0)return;aiming=true;drag=getPos(e);canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener('pointerdown',e=>{if(state!=='playing'||arrowFlying||arrowsLeft<=0)return;aiming=true;drag=getPos(e);try{canvas.setPointerCapture(e.pointerId);}catch(_){}});
 canvas.addEventListener('pointermove',e=>{if(aiming)drag=getPos(e);});
 canvas.addEventListener('pointerup',e=>{if(!aiming)return;const p=getPos(e);fire(p.x,p.y);});
 canvas.addEventListener('pointercancel',()=>{aiming=false;});

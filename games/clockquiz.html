@@ -345,7 +345,8 @@ function makeQuestion(){
     let c;
     const r = Math.random();
     if(r<0.55){
-      // 邻近小时      let hh = h + (Math.random()<0.5?1:-1);
+      // 邻近小时
+      let hh = h + (Math.random()<0.5?1:-1);
       if(hh>12) hh=1; if(hh<1) hh=12;
       c = fmtTime(hh, m);
     } else if(r<0.85){

@@ -156,8 +156,8 @@ function spawn(){
  var isBomb=Math.random()<0.13;
  var f,sp=FRUITS[(Math.random()*FRUITS.length)|0];
  var x=40+Math.random()*(W-80);
- var vy=-(H*0.011+Math.random()*H*0.0038)-(isBomb?0:H*0.001);
- var vx=(W/2-x)/((2*-vy)/980)*0.9;
+ var vy=-(15.5+Math.random()*3)*Math.sqrt(Math.max(H,400)/600)-(isBomb?0:0.5);
+ var vx=(W/2-x)/((2*-vy)/0.35)*0.9+(Math.random()-0.5)*1.2;
  if(!isBomb){f={bomb:false,x:x,y:H+sp.s,s:sp.s,c1:sp.c1,c2:sp.c2,r:sp.r,vx:vx,vy:vy,rot:Math.random()*6,vr:(Math.random()-0.5)*4,cut:false,warned:false};}
  else{f={bomb:true,x:x,y:H+40,s:38,c1:'#222',c2:'#555',r:0,vx:vx,vy:vy,rot:0,vr:3,cut:false,warned:false};}
  fruits.push(f);

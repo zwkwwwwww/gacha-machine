@@ -595,10 +595,8 @@ function playAuto(demo){
   };
   step();
 }
-document.getElementById('btnPlay').onclick = ()=>{
-  if(playing){ stopAuto(); return; }
-  playAuto(false);
-};
+function togglePlay(){ if(playing){ stopAuto(); return; } playAuto(false); }
+document.getElementById('btnPlay').onclick = togglePlay;
 document.getElementById('btnStop').onclick = ()=>{ stopAuto(); };
 document.getElementById('btnDemo').onclick = ()=>{
   if(playing){ stopAuto(); return; }

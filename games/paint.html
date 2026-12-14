@@ -216,7 +216,7 @@ document.getElementById('restart').addEventListener('click',()=>{
 
 function getPos(e){const rect=canvas.getBoundingClientRect();return{x:e.clientX-rect.left,y:e.clientY-rect.top};}
 canvas.addEventListener('pointerdown',e=>{
-  canvas.setPointerCapture(e.pointerId);
+  try{canvas.setPointerCapture(e.pointerId);}catch(_){}
   drawing=true;
   const p=getPos(e);
   snapshot();
