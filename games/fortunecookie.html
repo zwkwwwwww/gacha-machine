@@ -8,7 +8,7 @@
 var LANG=(localStorage.getItem('gacha_lang')||((navigator.language||'').toLowerCase().indexOf('en')===0?'en':'zh'));
 addEventListener('storage',function(e){if(e.key==='gacha_lang')location.reload()});
 if(LANG!=='en')return;
-var DICT=[["操作说明：点击饼干掰开，随机获得一张运势签文；新签文会自动收录进收藏图鉴。手机可直接触屏点击。点击「再抽一次」继续", "Instructions: Tap the cookie to break it open and randomly get a fortune slip; new fortunes are automatically added to your collection. On mobile, just tap the screen. Tap \"Draw Again\" to continue"], ["诸事顺利，心想事成，今日宜大胆行动", "Everything goes smoothly and wishes come true; today is a good day to act boldly"], ["人际和谐，合作顺利，沟通带来好运", "Harmony in relationships, smooth cooperation, communication brings good luck"], ["稳中求进，渐入佳境，耐心会有回报", "Steady progress leads to mastery—patience will pay off"], ["小有波折转为机遇，保持乐观前行", "Small setbacks turn into opportunities; stay optimistic and move forward"], ["可能有小摩擦，退一步海阔天空", "Minor friction may happen; take a step back and the world opens up"], ["学习进步，灵感涌现，适合创作", "Learning improves, inspiration flows—great for creative work"], ["小有收获，内心平和，平和是福", "Small gains, inner peace; peace is a blessing"], ["小有收获，心情不错，保持节奏", "Small gains, good mood; keep up the rhythm"], ["平淡是福，按部就班，无须强求", "Plainness is a blessing; take it step by step, no need to force anything"], ["福星高照，所求皆得，心情愉悦", "Blessed with luck, all wishes granted, feeling joyful"], ["贵人相助，财运亨通，机不可失", "With help from a benefactor and fortune flowing, don't miss this chance"], ["小惊喜降临，朋友带来好消息", "A little surprise arrives; a friend brings good news"], ["小有阻碍，耐心等待，勿急躁", "Minor obstacles; wait patiently, don't rush"], ["平平淡淡的一天，保持平常心", "An ordinary day, keep a calm mind"], ["收集全部签文，解锁完整图鉴", "Collect all fortune slips to unlock the complete gallery"], ["日常任务顺利，细节决定成败", "Daily tasks done smoothly, details determine success"], ["沟通可能出小差错，先听后说", "Communication may have minor hiccups; listen first, then speak"], ["没有大起大落，稳定即是幸运", "No big ups and downs; stability is fortune"], ["点击饼干，掰开揭晓今日运势", "Tap the cookie to crack it open and reveal today's fortune"], ["小确幸降临，注意适当休息", "Little Joy has arrived, remember to take a proper break"], ["风平浪静，适合整理与规划", "Calm and peaceful, perfect for organizing and planning"], ["可能有小损失，谨慎理财", "Small losses may occur; invest with caution"], ["手机触屏可玩，祝你好运", "Playable on mobile touchscreens—good luck"], ["掰开饼干，收获今日运势", "Crack open the cookie to reveal today's fortune"], ["稍有延误，调整计划即可", "A slight delay—just adjust your plan"], ["张签文集齐！图鉴完成", "fortunes collected! Collection complete"], ["略感疲惫，早睡早起", "Feeling a bit tired, early to bed and early to rise"], ["稳步前行，今日无妨", "Move forward steadily; today is fine"], ["确定清空所有收藏", "Are you sure you want to clear all favorites?"], ["图鉴集齐！全部", "Collection Complete! All"], ["新签文已收录", "New Fortune Slip Collected"], ["幸运饼干签", "Fortune Cookie Slip"], ["张签文到手", "fortunes obtained"], ["收藏已清空", "Collection cleared"], ["再抽一次", "Draw again"], ["图鉴完成", "Collection Complete"], ["开始游戏", "Start Game"], ["操作说明", "How to Play"], ["收藏图鉴", "Collection Gallery"], ["渐入佳境", "Getting better"], ["重置收藏", "Reset Collection"], ["块饼干", "cookies"], ["小确幸", "Little Joy"], ["新收录", "Newly Collected"], ["未解锁", "Locked"], ["中吉", "Moderate luck"], ["不错", "Nice"], ["关闭", "Close"], ["决定", "Decide"], ["全部", "All"], ["图鉴", "Collection"], ["完成", "Complete"], ["小吉", "Minor luck"], ["已抽", "Drawn"], ["大吉", "Great Luck"], ["心情", "Mood"], ["手机", "Mobile phone"], ["开始", "Start"], ["操作", "Controls"], ["收获", "Harvest"], ["收藏", "Collection"], ["朋友", "Friend"], ["注意", "Attention"], ["清空", "Clear"], ["点击", "Tap"], ["确定", "Confirm"], ["继续", "Continue"], ["触屏", "Touchscreen"], ["说明", "Instructions"], ["获得", "Obtained"], ["随机", "Random"], ["与", "and"], ["中", "in"], ["一", "One"], ["人", "People"], ["下", "Down"], ["你", "You"], ["关", "Level"], ["内", "Within"], ["再", "Again"], ["入", "Enter"], ["凶", "Fierce"], ["出", "Out"], ["击", "Hit"], ["到", "to"], ["和", "and"], ["块", "Piece"], ["合", "Merge"], ["吉", "Lucky"], ["好", "Good"], ["始", "Start"], ["宜", "Favorable"], ["小", "Small"], ["大", "Large"], ["天", "Day"], ["平", "Flat"], ["张", "cards"], ["待", "Pending"], ["慎", "Caution"], ["戏", "Drama"], ["成", "Success"], ["按", "Press"], ["开", "Open"], ["无", "None"], ["日", "Day"], ["新", "New"], ["是", "Yes"], ["有", "Yes"], ["来", "rounds"], ["次", "times"], ["步", "steps"], ["波", "Wave"], ["游", "Swim"], ["点", "Tap"], ["玩", "Play"], ["稳", "Steady"], ["空", "Empty"], ["等", "Wait"], ["规", "Rule"], ["通", "Pass"], ["重", "Heavy"], ["进", "Enter"], ["错", "Wrong"], ["风", "Wind"]];
+var DICT=[["操作说明：点击饼干掰开，随机获得一张运势签文；新签文会自动收录进收藏图鉴。手机可直接触屏点击。点击「再抽一次」继续。", "Instructions: Tap the cookie to break it open and randomly get a fortune slip; new fortunes are automatically added to your collection. On mobile, just tap the screen. Tap \"Draw Again\" to continue."], ["操作说明：点击饼干掰开，随机获得一张运势签文；新签文会自动收录进收藏图鉴。手机可直接触屏点击。点击「再抽一次」继续", "Instructions: Tap the cookie to break it open and randomly get a fortune slip; new fortunes are automatically added to your collection. On mobile, just tap the screen. Tap \"Draw Again\" to continue"], ["诸事顺利，心想事成，今日宜大胆行动。", "Everything goes smoothly and wishes come true; today is a good day to act boldly."], ["诸事顺利，心想事成，今日宜大胆行动", "Everything goes smoothly and wishes come true; today is a good day to act boldly"], ["人际和谐，合作顺利，沟通带来好运。", "Harmony in relationships, smooth cooperation, communication brings good luck."], ["稳中求进，渐入佳境，耐心会有回报。", "Steady progress leads to mastery—patience will pay off."], ["人际和谐，合作顺利，沟通带来好运", "Harmony in relationships, smooth cooperation, communication brings good luck"], ["稳中求进，渐入佳境，耐心会有回报", "Steady progress leads to mastery—patience will pay off"], ["小有波折转为机遇，保持乐观前行。", "Small setbacks turn into opportunities; stay optimistic and move forward."], ["小有波折转为机遇，保持乐观前行", "Small setbacks turn into opportunities; stay optimistic and move forward"], ["可能有小摩擦，退一步海阔天空。", "Minor friction may happen; take a step back and the world opens up."], ["学习进步，灵感涌现，适合创作。", "Learning improves, inspiration flows—great for creative work."], ["小有收获，内心平和，平和是福。", "Small gains, inner peace; peace is a blessing."], ["小有收获，心情不错，保持节奏。", "Small gains, good mood; keep up the rhythm."], ["平淡是福，按部就班，无须强求。", "Plainness is a blessing; take it step by step, no need to force anything."], ["福星高照，所求皆得，心情愉悦。", "Blessed with luck, all wishes granted, feeling joyful."], ["贵人相助，财运亨通，机不可失。", "With help from a benefactor and fortune flowing, don't miss this chance."], ["可能有小摩擦，退一步海阔天空", "Minor friction may happen; take a step back and the world opens up"], ["学习进步，灵感涌现，适合创作", "Learning improves, inspiration flows—great for creative work"], ["小有收获，内心平和，平和是福", "Small gains, inner peace; peace is a blessing"], ["小有收获，心情不错，保持节奏", "Small gains, good mood; keep up the rhythm"], ["平淡是福，按部就班，无须强求", "Plainness is a blessing; take it step by step, no need to force anything"], ["福星高照，所求皆得，心情愉悦", "Blessed with luck, all wishes granted, feeling joyful"], ["贵人相助，财运亨通，机不可失", "With help from a benefactor and fortune flowing, don't miss this chance"], ["小惊喜降临，朋友带来好消息。", "A little surprise arrives; a friend brings good news."], ["小有阻碍，耐心等待，勿急躁。", "Minor obstacles; wait patiently, don't rush."], ["平平淡淡的一天，保持平常心。", "An ordinary day, keep a calm mind."], ["日常任务顺利，细节决定成败。", "Daily tasks done smoothly, details determine success."], ["沟通可能出小差错，先听后说。", "Communication may have minor hiccups; listen first, then speak."], ["没有大起大落，稳定即是幸运。", "No big ups and downs; stability is fortune."], ["小惊喜降临，朋友带来好消息", "A little surprise arrives; a friend brings good news"], ["小有阻碍，耐心等待，勿急躁", "Minor obstacles; wait patiently, don't rush"], ["平平淡淡的一天，保持平常心", "An ordinary day, keep a calm mind"], ["收集全部签文，解锁完整图鉴", "Collect all fortune slips to unlock the complete gallery"], ["日常任务顺利，细节决定成败", "Daily tasks done smoothly, details determine success"], ["沟通可能出小差错，先听后说", "Communication may have minor hiccups; listen first, then speak"], ["没有大起大落，稳定即是幸运", "No big ups and downs; stability is fortune"], ["点击饼干，掰开揭晓今日运势", "Tap the cookie to crack it open and reveal today's fortune"], ["小确幸降临，注意适当休息。", "Little Joy has arrived, remember to take a proper break."], ["风平浪静，适合整理与规划。", "Calm and peaceful, perfect for organizing and planning."], ["小确幸降临，注意适当休息", "Little Joy has arrived, remember to take a proper break"], ["风平浪静，适合整理与规划", "Calm and peaceful, perfect for organizing and planning"], ["可能有小损失，谨慎理财。", "Small losses may occur; invest with caution."], ["稍有延误，调整计划即可。", "A slight delay—just adjust your plan."], ["可能有小损失，谨慎理财", "Small losses may occur; invest with caution"], ["手机触屏可玩，祝你好运", "Playable on mobile touchscreens—good luck"], ["掰开饼干，收获今日运势", "Crack open the cookie to reveal today's fortune"], ["稍有延误，调整计划即可", "A slight delay—just adjust your plan"], ["张签文集齐！图鉴完成", "fortunes collected! Collection complete"], ["略感疲惫，早睡早起。", "Feeling a bit tired, early to bed and early to rise."], ["稳步前行，今日无妨。", "Move forward steadily; today is fine."], ["略感疲惫，早睡早起", "Feeling a bit tired, early to bed and early to rise"], ["稳步前行，今日无妨", "Move forward steadily; today is fine"], ["确定清空所有收藏", "Are you sure you want to clear all favorites?"], ["图鉴集齐！全部", "Collection Complete! All"], ["新签文已收录", "New Fortune Slip Collected"], ["幸运饼干签", "Fortune Cookie Slip"], ["张签文到手", "fortunes obtained"], ["收藏已清空", "Collection cleared"], ["收藏图鉴。", "Collection Gallery."], ["再抽一次", "Draw again"], ["图鉴完成", "Collection Complete"], ["开始游戏", "Start Game"], ["操作说明", "How to Play"], ["收藏图鉴", "Collection Gallery"], ["渐入佳境", "Getting better"], ["重置收藏", "Reset Collection"], ["块饼干", "cookies"], ["小确幸", "Little Joy"], ["新收录", "Newly Collected"], ["未解锁", "Locked"], ["图鉴。", "Collection."], ["点击。", "Tap."], ["继续。", "Continue."], ["已抽：", "Drawn: "], ["收藏：", "Collection: "], ["中吉", "Moderate luck"], ["不错", "Nice"], ["关闭", "Close"], ["决定", "Decide"], ["全部", "All"], ["图鉴", "Collection"], ["完成", "Complete"], ["小吉", "Minor luck"], ["已抽", "Drawn"], ["大吉", "Great Luck"], ["心情", "Mood"], ["手机", "Mobile phone"], ["开始", "Start"], ["操作", "Controls"], ["收获", "Harvest"], ["收藏", "Collection"], ["朋友", "Friend"], ["注意", "Attention"], ["清空", "Clear"], ["点击", "Tap"], ["确定", "Confirm"], ["继续", "Continue"], ["触屏", "Touchscreen"], ["说明", "Instructions"], ["获得", "Obtained"], ["随机", "Random"], ["击。", "Hit."], ["空。", "Empty."], ["与", "and"], ["中", "in"], ["一", "One"], ["人", "People"], ["下", "Down"], ["你", "You"], ["关", "Level"], ["内", "Within"], ["再", "Again"], ["入", "Enter"], ["凶", "Bad luck"], ["出", "Out"], ["击", "Hit"], ["到", "to"], ["和", "and"], ["块", "Piece"], ["合", "Merge"], ["吉", "Lucky"], ["好", "Good"], ["始", "Start"], ["宜", "Favorable"], ["小", "Small"], ["大", "Large"], ["天", "Day"], ["平", "Neutral"], ["张", "cards"], ["待", "Pending"], ["慎", "Caution"], ["戏", "Drama"], ["成", "Success"], ["按", "Press"], ["开", "Open"], ["无", "None"], ["日", "Day"], ["新", "New"], ["是", "Yes"], ["有", "Yes"], ["来", "rounds"], ["次", "times"], ["步", "steps"], ["波", "Wave"], ["游", "Swim"], ["点", "Tap"], ["玩", "Play"], ["稳", "Steady"], ["空", "Empty"], ["等", "Wait"], ["规", "Rule"], ["通", "Pass"], ["重", "Heavy"], ["进", "Enter"], ["错", "Wrong"], ["风", "Wind"]];
 var PATS=[];
 var cache=new Map();
 var CJK=/[\u4e00-\u9fff]/;
@@ -91,6 +91,8 @@ else boot();
 </script>
 
 
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>幸运饼干签</title>
 <style>
@@ -140,6 +142,7 @@ button.ghost{background:rgba(255,255,255,.7);color:#333;}
 .start button{margin-top:16px;font-size:18px;padding:12px 28px;}
 .toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#fff;padding:8px 14px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:30;}
 .toast.show{opacity:1;}
+.item.newest{outline:3px solid #f59e0b;box-shadow:0 0 12px rgba(245,158,11,.7)}
 </style>
 </head>
 <body>
@@ -228,6 +231,8 @@ document.getElementById('total').textContent=total;
 
 let draws=0;
 let busy=false;
+let lastIdx=-1;
+let lastNewIdx=-1;
 
 const cookie=document.getElementById('cookie');
 const paper=document.getElementById('paper');
@@ -248,14 +253,16 @@ function crackCookie(){
  cookie.classList.add('cracking');
  setTimeout(()=>{
    cookie.classList.remove('cracking');
-   // pick random
-   const idx=Math.floor(Math.random()*FORTUNES.length);
+   // pick random, never the same fortune twice in a row
+   let idx=Math.floor(Math.random()*FORTUNES.length);
+   if(FORTUNES.length>1){while(idx===lastIdx)idx=Math.floor(Math.random()*FORTUNES.length);}
+   lastIdx=idx;
    const f=FORTUNES[idx];
    levelEl.textContent=f.l;
    levelEl.className='level '+f.l;
    textEl.textContent=f.t;
    const isNew=!collected.has(idx);
-   if(isNew){collected.add(idx);save();newtag.innerHTML='<span class="newtag">NEW 新收录</span>';toast(collected.size===total?'🎉 图鉴集齐！全部 23 张签文到手！':'新签文已收录！');}
+   if(isNew){collected.add(idx);lastNewIdx=idx;save();newtag.innerHTML='<span class="newtag">NEW 新收录</span>';toast(collected.size===total?'🎉 图鉴集齐！全部 23 张签文到手！':'新签文已收录！');}
    else{newtag.innerHTML='';}
    paper.classList.add('show');
    draws++;
@@ -288,11 +295,15 @@ function openAlbum(){
 function renderGrid(){
  const grid=document.getElementById('grid');
  grid.innerHTML='';
- FORTUNES.forEach((f,i)=>{
+ // newest fortune first, highlighted, so it is easy to find
+ const order=FORTUNES.map((f,i)=>i);
+ if(lastNewIdx>=0){order.splice(order.indexOf(lastNewIdx),1);order.unshift(lastNewIdx);}
+ order.forEach(i=>{
+   const f=FORTUNES[i];
    const div=document.createElement('div');
    if(collected.has(i)){
-     div.className='item';
-     div.innerHTML=`<div class="lvl ${f.l}">${f.l}</div><div>${f.t}</div>`;
+     div.className='item'+(i===lastNewIdx?' newest':'');
+     div.innerHTML=`<div class="lvl ${f.l}">${f.l}</div><div>${f.t}</div>`+(i===lastNewIdx?'<span class="newtag">NEW 新收录</span>':'');
    } else {
      div.className='item locked';
      div.innerHTML=`<div class="lvl">???</div><div>未解锁</div>`;
