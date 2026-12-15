@@ -410,7 +410,10 @@ else boot();
   var bestKey = 'gacha_best_' + id;
   var bestAtLoad = null;
   try { bestAtLoad = localStorage.getItem(bestKey); } catch(e) {}
-  var WIN = /通关|你赢了|胜利|恭喜|过关成功|挑战成功|派送完成|You win|You won|Victory|Congratulations|Level complete|Delivery complete/gi;
+  var altKey = 'reaction_best_ms';
+  var altAtLoad = null;
+  try { altAtLoad = localStorage.getItem(altKey); } catch(e) {}
+  var WIN = /通关|你赢了|胜利|恭喜|过关成功|挑战成功|派送完成|本局成绩|新纪录|图鉴完成|集齐|新签文已收录|大吉|中吉|小吉|You win|You won|Victory|Congratulations|Level complete|Delivery complete|Your time|New record|Great Luck|Good Luck|Small Luck|fortune collected/gi;
   var done = false;
   function countWin(text) { var r = text.match(WIN); return r ? r.length : 0; }
   var baseCount = null;
@@ -453,6 +456,8 @@ else boot();
     try {
       var v = localStorage.getItem(bestKey);
       if (bestAtLoad === null && v !== null && parseFloat(v) > 0) award();
+      var av = localStorage.getItem(altKey);
+      if (av !== null && av !== altAtLoad && av !== '[]' && av !== '0') award();
     } catch(e) {}
   }
   function init() {

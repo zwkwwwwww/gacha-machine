@@ -98,9 +98,9 @@ else boot();
 <style>
 *{box-sizing:border-box;margin:0;padding:0;}
 html,body{height:100%;font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(135deg,#f6d365,#fda085,#fbc2eb);color:#333;}
-body{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:16px;overflow:hidden;}
+body{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-height:100vh;padding:18px 16px 28px;overflow-x:hidden;overflow-y:auto;}
 .container{width:100%;max-width:420px;text-align:center;}
-h1{font-size:28px;margin-bottom:6px;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.2);}
+h1{font-size:clamp(22px,6.5vw,28px);line-height:1.25;margin-bottom:6px;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.2);}
 .subtitle{color:#fff;font-size:14px;margin-bottom:14px;opacity:.9;}
 .card{background:rgba(255,255,255,.85);border-radius:20px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,.15);backdrop-filter:blur(6px);}
 .stats{display:flex;justify-content:space-around;margin-bottom:14px;font-size:14px;color:#555;}
@@ -329,7 +329,10 @@ updateStats();
   var bestKey = 'gacha_best_' + id;
   var bestAtLoad = null;
   try { bestAtLoad = localStorage.getItem(bestKey); } catch(e) {}
-  var WIN = /通关|你赢了|胜利|恭喜|过关成功|挑战成功|派送完成|You win|You won|Victory|Congratulations|Level complete|Delivery complete/gi;
+  var altKey = 'lucky_cookie_collection_v1';
+  var altAtLoad = null;
+  try { altAtLoad = localStorage.getItem(altKey); } catch(e) {}
+  var WIN = /通关|你赢了|胜利|恭喜|过关成功|挑战成功|派送完成|本局成绩|新纪录|图鉴完成|集齐|新签文已收录|大吉|中吉|小吉|You win|You won|Victory|Congratulations|Level complete|Delivery complete|Your time|New record|Great Luck|Good Luck|Small Luck|fortune collected/gi;
   var done = false;
   function countWin(text) { var r = text.match(WIN); return r ? r.length : 0; }
   var baseCount = null;
@@ -372,6 +375,8 @@ updateStats();
     try {
       var v = localStorage.getItem(bestKey);
       if (bestAtLoad === null && v !== null && parseFloat(v) > 0) award();
+      var av = localStorage.getItem(altKey);
+      if (av !== null && av !== altAtLoad && av !== '[]' && av !== '0') award();
     } catch(e) {}
   }
   function init() {

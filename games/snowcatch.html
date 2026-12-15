@@ -49,9 +49,10 @@ function draw(){ctx.clearRect(0,0,W,H);
  ctx.font='40px serif';ctx.textAlign='center';ctx.fillText('🧺',basket.x+basket.w/2,H-14)}
 function moveTo(clientX){const r=cv.getBoundingClientRect();basket.x=(clientX-r.left)/r.width*W-basket.w/2;
  basket.x=Math.max(0,Math.min(W-basket.w,basket.x));if(!running)draw()}
-cv.addEventListener('pointermove',e=>moveTo(e.clientX));
-cv.addEventListener('pointerdown',e=>moveTo(e.clientX));
-addEventListener('keydown',e=>{keys[e.key]=true;if(['ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault()});
+let kbMode=false;
+cv.addEventListener('pointermove',e=>{if(kbMode&&!e.buttons)return;moveTo(e.clientX)});
+cv.addEventListener('pointerdown',e=>{kbMode=false;moveTo(e.clientX)});
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight')kbMode=true;keys[e.key]=true;if(['ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault()});
 addEventListener('keyup',e=>keys[e.key]=false);
 $('startBtn').onclick=start;hud();draw();
 </script><script>/*gacha-clear-v1*/

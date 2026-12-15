@@ -95,7 +95,8 @@ else boot();
 <title>切水果高手</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{width:100%;height:100%;overflow:hidden;background:#1a0f2e;font-family:"PingFang SC","Microsoft YaHei",sans-serif;touch-action:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#1a0f2e;font-family:"PingFang SC","Microsoft YaHei",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas,#overlay,#hud{user-select:none;-webkit-user-select:none;touch-action:none}
 #wrap{position:relative;width:100%;height:100%}
 canvas{display:block;width:100%;height:100%}
 #hud{position:absolute;top:8px;left:0;width:100%;display:flex;justify-content:space-between;padding:0 12px;pointer-events:none;z-index:5}
@@ -118,7 +119,7 @@ canvas{display:block;width:100%;height:100%}
 <canvas id="cv"></canvas>
 <div id="hud">
   <div class="hudBox">得分 <b id="score">0</b></div>
-  <div class="hudBox" id="hearts">❤❤❤</div>
+  <div class="hudBox" id="hearts">❤❤❤❤❤</div>
 </div>
 <div id="comboPop"></div>
 <div id="overlay">
@@ -128,7 +129,7 @@ canvas{display:block;width:100%;height:100%}
     用 <span class="hl">鼠标滑动</span> 或 <span class="hl">手指滑动</span> 切开飞起的水果得分。<br>
     连续快速切中可获得 <span class="hl">连击加分</span>！<br>
     ⚠️ 千万别切到 <span class="warn">💣 炸弹</span>，游戏立刻结束！<br>
-    水果掉落没切到会 <span class="warn">扣一颗心</span>，共 3 颗心。
+    水果掉落没切到会 <span class="warn">扣一颗心</span>，共 5 颗心。
   </p>
   <button id="startBtn">开始游戏</button>
 </div>
@@ -148,7 +149,7 @@ var FRUITS=[
  {n:'蓝莓',c1:'#5b6ee1',c2:'#9aa8ff',s:34,r:1.5},
  {n:'猕猴桃',c1:'#8e6e2f',c2:'#a8e063',s:42,r:1}
 ];
-var state='idle',score=0,lives=3,fruits=[],parts=[],juices=[],slashes=[],trail=[];
+var state='idle',score=0,lives=5,fruits=[],parts=[],juices=[],slashes=[],trail=[];
 var lastSpawn=0,spawnInt=900,combo=0,comboTimer=0,shakeT=0;
 var popEl=document.getElementById('comboPop');
 
@@ -181,7 +182,7 @@ function cutFruit(f,mx,my){
  if(gain>1)showPop('连击 x'+combo+'！+'+gain,'#7ee787');
 }
 function missFruit(f){lives--;updateHearts();showPop('漏切 -1 ❤','#ff8a8a');if(lives<=0)gameOver('生命耗尽！');}
-function updateHearts(){var s='';for(var i=0;i<3;i++)s+=i<lives?'❤':'🖤';document.getElementById('hearts').textContent=s;}
+function updateHearts(){var s='';for(var i=0;i<5;i++)s+=i<lives?'❤':'🖤';document.getElementById('hearts').textContent=s;}
 function gameOver(reason){
  state='over';
  document.getElementById('finalScore').style.display='block';
@@ -222,7 +223,7 @@ cv.addEventListener('mousedown',down);addEventListener('mousemove',move);addEven
 cv.addEventListener('touchstart',down,{passive:false});addEventListener('touchmove',move,{passive:false});addEventListener('touchend',up);
 document.getElementById('startBtn').addEventListener('click',start);
 function start(){
- score=0;lives=3;fruits=[];parts=[];juices=[];slashes=[];combo=0;
+ score=0;lives=5;fruits=[];parts=[];juices=[];slashes=[];combo=0;
  spawnInt=900;lastSpawn=0;
  updateHearts();document.getElementById('score').textContent='0';
  document.getElementById('overlay').style.display='none';
