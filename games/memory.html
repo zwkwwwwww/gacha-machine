@@ -18,7 +18,7 @@ var patRes=PATS.map(function(p){
   return {re:new RegExp(src),en:p[1]};
 });
 function tr(s){
-  if(typeof s!=='string'||!CJK.test(s))return s;
+  if(typeof s!=='string'||(!CJK.test(s)&&!/[\u3002\uff0c\uff01\uff1f\uff1a\uff1b]/.test(s)))return s;
   if(cache.has(s))return cache.get(s);
   var out=s;
   for(var i=0;i<patRes.length;i++){
@@ -32,6 +32,7 @@ function tr(s){
   for(var k=0;k<DICT.length;k++){
     if(out.indexOf(DICT[k][0])!==-1)out=out.split(DICT[k][0]).join(DICT[k][1]);
   }
+  out=out.replace(/[\u3002\uff0c\uff01\uff1f\uff1a\uff1b]/g,function(m,off,str){var a={'\u3002':'.','\uff0c':',','\uff01':'!','\uff1f':'?','\uff1a':':','\uff1b':';'}[m];var n=str[off+1];return a+((!n||(!/\s/.test(n)&&'.,!?:;)'.indexOf(n)===-1))?' ':'');});
   if(cache.size<4000)cache.set(s,out);
   return out;
 }
