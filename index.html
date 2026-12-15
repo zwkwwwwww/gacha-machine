@@ -142,6 +142,7 @@
     <div id="challengeBanner"></div>
     <div id="playerBar"><span id="playerTitle"></span><span><button id="shareBtn">🔗 分享挑战</button><button id="closePlayer">✖ 关闭游戏</button></span></div>
     <iframe id="playerFrame" sandbox="allow-scripts allow-same-origin"></iframe>
+    <div id="controlsHint" style="margin-top:8px;text-align:center;font-size:14px;color:#ffd98a;background:rgba(255,255,255,.08);border:1px solid rgba(255,217,138,.4);border-radius:999px;padding:7px 14px"></div>
   </div></div>
 
 <script src="games/manifest.js"></script>
@@ -173,7 +174,7 @@ const I18N = {
     isNew:'🎉 新游戏加入图鉴！', dup:'重复啦，补偿 🍪+1', play:'▶ 开始玩',
     hintNew:'好手气！继续扭，集齐图鉴！', hintRetry:'再接再厉，传说款在等你！',
     challengeScore:(t,sc)=>`🏆 有人在《${t}》拿了 ${sc} 分，你能超过吗？`,
-    challengePlain:t=>`🏆 有人挑战你玩《${t}》，来试试！`, langBtn:'EN', fAll:'全部', fOwned:'已收集', fLocked:'未收集', prev:'‹ 上一页', next:'下一页 ›', trade:'🍪 30 饼干兑换隐藏款', tradeShort:n=>`🍪 兑换隐藏款还差 ${n} 饼干`, tradeDone:'🎅 隐藏款《圣诞老人送礼物》已解锁，去图鉴里玩吧！' },
+    challengePlain:t=>`🏆 有人挑战你玩《${t}》，来试试！`, langBtn:'EN', fAll:'全部', fOwned:'已收集', fLocked:'未收集', prev:'‹ 上一页', next:'下一页 ›', trade:'🍪 30 饼干兑换隐藏款', tradeShort:n=>`🍪 兑换隐藏款还差 ${n} 饼干`, tradeDone:'🎅 隐藏款《圣诞老人送礼物》已解锁，去图鉴里玩吧！', controls:'⌨️ 操作：先点一下游戏画面，再用 ← → ↑ ↓ / 空格；手机上可滑动、轻触，或用屏幕按钮' },
   en: { title:'🎄 Christmas Gacha Machine', docTitle:'🎄 Christmas Gacha Machine · 圣诞扭蛋机',
     sub:'Christmas edition · 107 mini-games · luck decides your pull', pull:'Pull!',
     hint0:'Tap the button and a capsule drops!', shelf:'📚 My Collection', close:'✖ Close', share:'🔗 Share challenge',
@@ -184,7 +185,7 @@ const I18N = {
     isNew:'🎉 New game added to your collection!', dup:'Duplicate! 🍪+1 compensation', play:'▶ Play',
     hintNew:'Great luck! Keep pulling to complete the collection!', hintRetry:'Keep going — a Legendary awaits!',
     challengeScore:(t,sc)=>`🏆 Someone scored ${sc} in "${t}". Can you beat it?`,
-    challengePlain:t=>`🏆 Someone challenged you to play "${t}". Give it a try!`, langBtn:'中文', fAll:'All', fOwned:'Owned', fLocked:'Locked', prev:'‹ Prev', next:'Next ›', trade:'🍪 Trade 30 cookies for the hidden game', tradeShort:n=>`🍪 ${n} more cookies for the hidden game`, tradeDone:"🎅 Hidden game \"Santa's Delivery\" unlocked — find it in your collection!" },
+    challengePlain:t=>`🏆 Someone challenged you to play "${t}". Give it a try!`, langBtn:'中文', fAll:'All', fOwned:'Owned', fLocked:'Locked', prev:'‹ Prev', next:'Next ›', trade:'🍪 Trade 30 cookies for the hidden game', tradeShort:n=>`🍪 ${n} more cookies for the hidden game`, tradeDone:"🎅 Hidden game \"Santa's Delivery\" unlocked — find it in your collection!", controls:"⌨️ Controls: click the game first, then use ← → ↑ ↓ / Space; on phones swipe, tap, or use the on-screen buttons" },
 };
 let lang = localStorage.getItem('gacha_lang') || ((navigator.language||'').toLowerCase().startsWith('en') ? 'en' : 'zh');
 if (lang !== 'en' && lang !== 'zh') lang = 'zh';
@@ -339,8 +340,12 @@ function playGameById(id) { const g = games.find(x => x.id === id); if (g) playG
 function playGame(g) {
   currentGame = g;
   $('playerTitle').textContent = g.emoji + ' ' + titleOf(g);
-  $('playerFrame').src = g.file;
+  const frame = $('playerFrame');
+  frame.onload = () => { try { frame.focus(); frame.contentWindow && frame.contentWindow.focus(); } catch (e) {} };
+  frame.src = g.file;
+  $('controlsHint').textContent = T().controls;
   $('playerWrap').style.display = 'block';
+  setTimeout(() => { try { frame.focus(); } catch (e) {} }, 50);
   document.body.style.overflow = 'hidden';
 }
 $('closePlayer').onclick = () => { $('playerWrap').style.display = 'none'; $('playerFrame').src = 'about:blank';
@@ -376,6 +381,7 @@ function applyLang() {
   $('shelfTitle').textContent = T().shelf;
   $('closePlayer').textContent = T().close;
   $('shareBtn').textContent = T().share;
+  $('controlsHint').textContent = T().controls;
   $('capsuleBall').title = T().capsule;
   $('langBtn').textContent = T().langBtn;
   renderStats(); renderShelf(); renderTrade(); renderChallenge();
